@@ -28,7 +28,7 @@ Only the server command can promote an owner. Keep console access and a producti
 
 ## Development on the NAS
 
-`docker-compose.nas-dev.yml` runs the same bundled image with `AUTH_MODE=dev`. Set `DEV_IMAGE`, `DEV_PUBLIC_BASE_URL`, `DEV_ADMIN_PASSWORD`, `DEV_POSTGRES_PASSWORD`, `DEV_APP_DB_PASSWORD`, and `DEV_DATABASE_URL`. It uses the separate `quiz_dev` database by default and binds port `8082` on the NAS. The public origin should point to its dedicated development hostname, with HTTPS if exposed outside your private network. Development passwords are only for this deployment and must not be copied to production.
+`docker-compose.nas-dev.yml` runs the same bundled image with `AUTH_MODE=google` (like production). Set `DEV_IMAGE`, an HTTPS `DEV_PUBLIC_BASE_URL`, `DEV_GOOGLE_CLIENT_ID`, `DEV_GOOGLE_CLIENT_SECRET`, `DEV_POSTGRES_PASSWORD`, `DEV_APP_DB_PASSWORD`, and `DEV_DATABASE_URL`. Register `https://YOUR-DEV-HOST/auth/google/callback` on a separate Google OAuth client from production. It uses the separate `quiz_dev` database by default and binds port `8082` on the NAS. Promote the first owner with `docker compose -f docker-compose.nas-dev.yml exec app ./server auth list-users` and `docker compose -f docker-compose.nas-dev.yml exec app ./server auth promote-owner --user-id ID`.
 
 Local `docker-compose.yml` uses the Vite server at `http://localhost:8081`. Set `DEV_ADMIN_PASSWORD`, `DEV_POSTGRES_PASSWORD`, `DEV_APP_DB_PASSWORD`, and `DEV_DATABASE_URL` in a local `.env`. Vite proxies API, authentication, and WebSocket requests to the Go backend to preserve same-origin cookies.
 

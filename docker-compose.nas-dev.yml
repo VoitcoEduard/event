@@ -28,10 +28,12 @@ services:
     platform: linux/amd64
     restart: unless-stopped
     environment:
+      PORT: "8080"
       APP_ENV: development
-      AUTH_MODE: dev
-      PUBLIC_BASE_URL: ${DEV_PUBLIC_BASE_URL:?Set the development public origin}
-      DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:?Set a development password}
+      AUTH_MODE: google
+      PUBLIC_BASE_URL: ${DEV_PUBLIC_BASE_URL:?Set the HTTPS development public origin}
+      GOOGLE_CLIENT_ID: ${DEV_GOOGLE_CLIENT_ID:?Set development Google OAuth client ID}
+      GOOGLE_CLIENT_SECRET: ${DEV_GOOGLE_CLIENT_SECRET:?Set development Google OAuth client secret}
       DATABASE_URL: ${DEV_DATABASE_URL:?Set the development PostgreSQL URL}
       MEDIA_ROOT: /app/data/media
     volumes:

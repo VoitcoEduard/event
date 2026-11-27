@@ -49,11 +49,14 @@ After the first successful `develop` workflow run:
 ```dotenv
 DEV_IMAGE=ghcr.io/OWNER/REPOSITORY:dev
 DEV_PUBLIC_BASE_URL=https://dev.example.com
-DEV_ADMIN_PASSWORD=use-a-long-development-password
+DEV_GOOGLE_CLIENT_ID=your-dev-google-client-id
+DEV_GOOGLE_CLIENT_SECRET=your-dev-google-client-secret
 DEV_POSTGRES_PASSWORD=development-admin-password
 DEV_APP_DB_PASSWORD=development-app-password
 DEV_DATABASE_URL=postgresql://quiz_app:development-app-password@postgres:5432/quiz_dev?sslmode=disable
 ```
+
+Register `https://dev.example.com/auth/google/callback` in a separate development Google OAuth client (do not reuse the production OAuth client). After signing in with Google for the first time, promote the first owner inside the `quiz-dev` app container (`./server auth list-users` and `./server auth promote-owner --user-id ID`).
 
 The development app binds NAS port `8082`. Its PostgreSQL and media folders are separate from production. Create the media
 folder with ownership UID/GID 10001 and use different development credentials.
