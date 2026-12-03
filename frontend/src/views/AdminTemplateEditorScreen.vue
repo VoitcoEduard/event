@@ -86,6 +86,63 @@
             </div>
           </section>
 
+          <section
+            v-if="effectiveModuleType === 'quiz' || effectiveModuleType === 'wrong_pictures'"
+            class="template-meta-card solo-mode-card"
+            data-testid="template-solo-mode-card"
+          >
+            <div class="solo-mode-header">
+              <div>
+                <h2 class="solo-mode-title">{{ $t('template_editor.solo_title') }}</h2>
+                <p class="solo-mode-desc">{{ $t('template_editor.solo_desc') }}</p>
+              </div>
+              <label class="solo-toggle-label">
+                <input
+                  v-model="form.soloConfig.enabled"
+                  type="checkbox"
+                  class="solo-checkbox"
+                  data-testid="solo-enabled-checkbox"
+                />
+                <span>{{ $t('template_editor.solo_enabled') }}</span>
+              </label>
+            </div>
+
+            <div v-if="form.soloConfig.enabled" class="solo-options-grid">
+              <label class="solo-option-item">
+                <input
+                  v-model="form.soloConfig.leaderboardEnabled"
+                  type="checkbox"
+                  class="solo-checkbox"
+                />
+                <span>{{ $t('template_editor.solo_leaderboard_enabled') }}</span>
+              </label>
+              <label class="solo-option-item">
+                <input
+                  v-model="form.soloConfig.useQuestionTimers"
+                  type="checkbox"
+                  class="solo-checkbox"
+                />
+                <span>{{ $t('template_editor.solo_use_timers') }}</span>
+              </label>
+              <label class="solo-option-item">
+                <input
+                  v-model="form.soloConfig.showCorrectAnswer"
+                  type="checkbox"
+                  class="solo-checkbox"
+                />
+                <span>{{ $t('template_editor.solo_show_correct') }}</span>
+              </label>
+              <label class="solo-option-item">
+                <input
+                  v-model="form.soloConfig.shuffleQuestions"
+                  type="checkbox"
+                  class="solo-checkbox"
+                />
+                <span>{{ $t('template_editor.solo_shuffle_questions') }}</span>
+              </label>
+            </div>
+          </section>
+
           <div v-if="validationBannerText" class="validation-banner" role="alert">
             <AppIcon name="alert" :size="18" aria-hidden="true" />
             <span>{{ validationBannerText }}</span>
@@ -187,13 +244,31 @@ const activeIndex = ref(-1)
 const nameInputRef = ref(null)
 const initialSnapshot = ref('')
 
+const defaultSoloConfig = () => ({
+  enabled: false,
+  leaderboardEnabled: true,
+  useQuestionTimers: true,
+  showCorrectAnswer: true,
+  shuffleQuestions: false
+})
+
+const normalizeSoloConfig = (raw) => ({
+  ...(raw && typeof raw === 'object' ? raw : {}),
+  enabled: Boolean(raw?.enabled),
+  leaderboardEnabled: raw?.leaderboardEnabled !== false,
+  useQuestionTimers: raw?.useQuestionTimers !== false,
+  showCorrectAnswer: raw?.showCorrectAnswer !== false,
+  shuffleQuestions: Boolean(raw?.shuffleQuestions)
+})
+
 const form = reactive({
   id: '',
   name: '',
   description: '',
   moduleType: tabConfig.value.moduleType,
   questions: [],
-  timeline: []
+  timeline: [],
+  soloConfig: defaultSoloConfig()
 })
 
 const effectiveModuleType = computed(() => form.moduleType || tabConfig.value.moduleType)
@@ -221,7 +296,10 @@ const currentSnapshot = computed(() => JSON.stringify({
   description: form.description,
   moduleType: effectiveModuleType.value,
   questions: form.questions,
-  timeline: form.timeline
+  timeline: form.timeline,
+  soloConfig: (effectiveModuleType.value === 'quiz' || effectiveModuleType.value === 'wrong_pictures')
+    ? form.soloConfig
+    : null
 }))
 
 const isDirty = computed(() => (
@@ -263,6 +341,7 @@ const resetBlankForm = () => {
   form.moduleType = tabConfig.value.moduleType
   form.questions = []
   form.timeline = []
+  form.soloConfig = defaultSoloConfig()
   nameError.value = ''
   loadError.value = ''
   hasAttemptedValidation.value = false
@@ -314,6 +393,9 @@ const loadTemplate = async () => {
     form.timeline = inferredType === 'form'
       ? JSON.parse(JSON.stringify(match.data?.timeline || []))
       : []
+    form.soloConfig = (inferredType === 'quiz' || inferredType === 'wrong_pictures')
+      ? normalizeSoloConfig(match.soloConfig)
+      : defaultSoloConfig()
     initialSnapshot.value = currentSnapshot.value
   } catch (err) {
     console.error(err)
@@ -449,6 +531,29 @@ const saveTemplate = async () => {
     }
   }
 
+  if (isQuizOrWrongPictures && form.soloConfig.enabled) {
+    if (form.questions.length === 0) {
+      error(t('template_editor.solo_requires_questions', 'Add at least one question before publishing as a solo game.'))
+      return
+    }
+    const supportedSoloTypes = new Set([
+      '',
+      'classic',
+      'true_false',
+      'multi_select',
+      'number',
+      'range',
+      'correct_picture',
+      'wrong_pictures'
+    ])
+    const unsupportedIdx = form.questions.findIndex((q) => !supportedSoloTypes.has(q?.type || ''))
+    if (unsupportedIdx !== -1) {
+      activeIndex.value = unsupportedIdx
+      error(t('template_editor.solo_unsupported_question_type', 'Solo mode does not support this question type.'))
+      return
+    }
+  }
+
   saving.value = true
   try {
     const payload = {
@@ -457,7 +562,8 @@ const saveTemplate = async () => {
       moduleType: type,
       data: isQuizOrWrongPictures
         ? { questions: form.questions }
-        : { timeline: form.timeline }
+        : { timeline: form.timeline },
+      ...(isQuizOrWrongPictures ? { soloConfig: { ...form.soloConfig } } : {})
     }
 
     const url = isEditMode.value
@@ -488,7 +594,7 @@ const saveTemplate = async () => {
     form.name = trimmedName
     initialSnapshot.value = currentSnapshot.value
     success(t('template_editor.saved'))
-    await router.push(libraryTabLocation.value)
+    await router.push(safeReturnTo.value || libraryTabLocation.value)
   } catch (err) {
     console.error(err)
     error(t('template_editor.save_failed'))
@@ -603,6 +709,54 @@ const saveTemplate = async () => {
   display: grid;
   gap: 16px;
   box-shadow: var(--admin-shadow, none);
+}
+
+.solo-mode-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.solo-mode-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--admin-text, #ffffff);
+}
+
+.solo-mode-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--admin-text-muted, #c5c5ca);
+}
+
+.solo-toggle-label,
+.solo-option-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--admin-text, #ffffff);
+  cursor: pointer;
+}
+
+.solo-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--admin-primary-solid, #0969da);
+  cursor: pointer;
+}
+
+.solo-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-border, #333333);
 }
 
 .field-group {

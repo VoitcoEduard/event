@@ -50,6 +50,17 @@
         </button>
       </div>
 
+      <RouterLink to="/play" class="solo-cta">
+        <span class="solo-cta-icon" aria-hidden="true">
+          <AppIcon name="quiz" :size="22" />
+        </span>
+        <span class="solo-cta-text">
+          <span class="solo-cta-title">{{ $t('main.solo_cta') }}</span>
+          <span class="solo-cta-desc">{{ $t('main.solo_desc') }}</span>
+        </span>
+        <AppIcon class="solo-cta-arrow" name="arrowRight" :size="18" aria-hidden="true" />
+      </RouterLink>
+
       <button class="admin-link" @click="goToAdmin">
         {{ $t('main.admin_link') }}
       </button>
@@ -378,6 +389,75 @@ const goToAdmin = () => {
 .admin-link:focus-visible {
   outline: 2px solid #75b7ff;
   outline-offset: 2px;
+}
+
+.solo-cta {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: #16161d;
+  border: 1px solid #35354a;
+  color: #ffffff;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.solo-cta:hover {
+  background: #1d1d28;
+  border-color: #6366f1;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(99, 102, 241, 0.22);
+}
+
+.solo-cta:focus-visible {
+  outline: 2px solid #75b7ff;
+  outline-offset: 2px;
+}
+
+.solo-cta-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.22);
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  color: #c7d2fe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.solo-cta-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+}
+
+.solo-cta-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.solo-cta-desc {
+  font-size: 12.5px;
+  color: #c4c7d4;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.solo-cta-arrow {
+  color: #c7d2fe;
+  flex-shrink: 0;
 }
 
 .loading-spinner {

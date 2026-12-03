@@ -1,0 +1,697 @@
+{
+  "otIds": [
+    "gen",
+    "exo",
+    "lev",
+    "num",
+    "deu",
+    "jos",
+    "jdg",
+    "rut",
+    "1sa",
+    "2sa",
+    "1ki",
+    "2ki",
+    "1ch",
+    "2ch",
+    "ezr",
+    "neh",
+    "est",
+    "job",
+    "psa",
+    "pro",
+    "ecc",
+    "sng",
+    "isa",
+    "jer",
+    "lam",
+    "ezk",
+    "dan",
+    "hos",
+    "jol",
+    "amo",
+    "oba",
+    "jon",
+    "mic",
+    "nam",
+    "hab",
+    "zep",
+    "hag",
+    "zec",
+    "mal"
+  ],
+  "ntWesternIds": [
+    "mat",
+    "mrk",
+    "luk",
+    "jhn",
+    "act",
+    "rom",
+    "1co",
+    "2co",
+    "gal",
+    "eph",
+    "php",
+    "col",
+    "1th",
+    "2th",
+    "1ti",
+    "2ti",
+    "tit",
+    "phm",
+    "heb",
+    "jas",
+    "1pe",
+    "2pe",
+    "1jn",
+    "2jn",
+    "3jn",
+    "jud",
+    "rev"
+  ],
+  "ntSynodalIds": [
+    "mat",
+    "mrk",
+    "luk",
+    "jhn",
+    "act",
+    "jas",
+    "1pe",
+    "2pe",
+    "1jn",
+    "2jn",
+    "3jn",
+    "jud",
+    "rom",
+    "1co",
+    "2co",
+    "gal",
+    "eph",
+    "php",
+    "col",
+    "1th",
+    "2th",
+    "1ti",
+    "2ti",
+    "tit",
+    "phm",
+    "heb",
+    "rev"
+  ],
+  "books": [
+    {
+      "id": "gen",
+      "testament": "ot",
+      "names": {
+        "en": "Genesis",
+        "ro": "Geneza",
+        "ru": "Бытие"
+      }
+    },
+    {
+      "id": "exo",
+      "testament": "ot",
+      "names": {
+        "en": "Exodus",
+        "ro": "Exodul",
+        "ru": "Исход"
+      }
+    },
+    {
+      "id": "lev",
+      "testament": "ot",
+      "names": {
+        "en": "Leviticus",
+        "ro": "Leviticul",
+        "ru": "Левит"
+      }
+    },
+    {
+      "id": "num",
+      "testament": "ot",
+      "names": {
+        "en": "Numbers",
+        "ro": "Numeri",
+        "ru": "Числа"
+      }
+    },
+    {
+      "id": "deu",
+      "testament": "ot",
+      "names": {
+        "en": "Deuteronomy",
+        "ro": "Deuteronomul",
+        "ru": "Второзаконие"
+      }
+    },
+    {
+      "id": "jos",
+      "testament": "ot",
+      "names": {
+        "en": "Joshua",
+        "ro": "Iosua",
+        "ru": "Иисус Навин"
+      }
+    },
+    {
+      "id": "jdg",
+      "testament": "ot",
+      "names": {
+        "en": "Judges",
+        "ro": "Judecători",
+        "ru": "Судьи"
+      }
+    },
+    {
+      "id": "rut",
+      "testament": "ot",
+      "names": {
+        "en": "Ruth",
+        "ro": "Rut",
+        "ru": "Руфь"
+      }
+    },
+    {
+      "id": "1sa",
+      "testament": "ot",
+      "names": {
+        "en": "1 Samuel",
+        "ro": "1 Samuel",
+        "ru": "1 Царств"
+      }
+    },
+    {
+      "id": "2sa",
+      "testament": "ot",
+      "names": {
+        "en": "2 Samuel",
+        "ro": "2 Samuel",
+        "ru": "2 Царств"
+      }
+    },
+    {
+      "id": "1ki",
+      "testament": "ot",
+      "names": {
+        "en": "1 Kings",
+        "ro": "1 Împărați",
+        "ru": "3 Царств"
+      }
+    },
+    {
+      "id": "2ki",
+      "testament": "ot",
+      "names": {
+        "en": "2 Kings",
+        "ro": "2 Împărați",
+        "ru": "4 Царств"
+      }
+    },
+    {
+      "id": "1ch",
+      "testament": "ot",
+      "names": {
+        "en": "1 Chronicles",
+        "ro": "1 Cronici",
+        "ru": "1 Паралипоменон"
+      }
+    },
+    {
+      "id": "2ch",
+      "testament": "ot",
+      "names": {
+        "en": "2 Chronicles",
+        "ro": "2 Cronici",
+        "ru": "2 Паралипоменон"
+      }
+    },
+    {
+      "id": "ezr",
+      "testament": "ot",
+      "names": {
+        "en": "Ezra",
+        "ro": "Ezra",
+        "ru": "Ездра"
+      }
+    },
+    {
+      "id": "neh",
+      "testament": "ot",
+      "names": {
+        "en": "Nehemiah",
+        "ro": "Neemia",
+        "ru": "Неемия"
+      }
+    },
+    {
+      "id": "est",
+      "testament": "ot",
+      "names": {
+        "en": "Esther",
+        "ro": "Estera",
+        "ru": "Есфирь"
+      }
+    },
+    {
+      "id": "job",
+      "testament": "ot",
+      "names": {
+        "en": "Job",
+        "ro": "Iov",
+        "ru": "Иов"
+      }
+    },
+    {
+      "id": "psa",
+      "testament": "ot",
+      "names": {
+        "en": "Psalms",
+        "ro": "Psalmii",
+        "ru": "Псалтирь"
+      }
+    },
+    {
+      "id": "pro",
+      "testament": "ot",
+      "names": {
+        "en": "Proverbs",
+        "ro": "Proverbele",
+        "ru": "Притчи"
+      }
+    },
+    {
+      "id": "ecc",
+      "testament": "ot",
+      "names": {
+        "en": "Ecclesiastes",
+        "ro": "Eclesiastul",
+        "ru": "Екклесиаст"
+      }
+    },
+    {
+      "id": "sng",
+      "testament": "ot",
+      "names": {
+        "en": "Song of Solomon",
+        "ro": "Cântarea Cântărilor",
+        "ru": "Песнь Песней"
+      }
+    },
+    {
+      "id": "isa",
+      "testament": "ot",
+      "names": {
+        "en": "Isaiah",
+        "ro": "Isaia",
+        "ru": "Исаия"
+      }
+    },
+    {
+      "id": "jer",
+      "testament": "ot",
+      "names": {
+        "en": "Jeremiah",
+        "ro": "Ieremia",
+        "ru": "Иеремия"
+      }
+    },
+    {
+      "id": "lam",
+      "testament": "ot",
+      "names": {
+        "en": "Lamentations",
+        "ro": "Plângerile lui Ieremia",
+        "ru": "Плач Иеремии"
+      }
+    },
+    {
+      "id": "ezk",
+      "testament": "ot",
+      "names": {
+        "en": "Ezekiel",
+        "ro": "Ezechiel",
+        "ru": "Иезекииль"
+      }
+    },
+    {
+      "id": "dan",
+      "testament": "ot",
+      "names": {
+        "en": "Daniel",
+        "ro": "Daniel",
+        "ru": "Даниил"
+      }
+    },
+    {
+      "id": "hos",
+      "testament": "ot",
+      "names": {
+        "en": "Hosea",
+        "ro": "Osea",
+        "ru": "Осия"
+      }
+    },
+    {
+      "id": "jol",
+      "testament": "ot",
+      "names": {
+        "en": "Joel",
+        "ro": "Ioel",
+        "ru": "Иоиль"
+      }
+    },
+    {
+      "id": "amo",
+      "testament": "ot",
+      "names": {
+        "en": "Amos",
+        "ro": "Amos",
+        "ru": "Амос"
+      }
+    },
+    {
+      "id": "oba",
+      "testament": "ot",
+      "names": {
+        "en": "Obadiah",
+        "ro": "Obadia",
+        "ru": "Авдий"
+      }
+    },
+    {
+      "id": "jon",
+      "testament": "ot",
+      "names": {
+        "en": "Jonah",
+        "ro": "Iona",
+        "ru": "Иона"
+      }
+    },
+    {
+      "id": "mic",
+      "testament": "ot",
+      "names": {
+        "en": "Micah",
+        "ro": "Mica",
+        "ru": "Михей"
+      }
+    },
+    {
+      "id": "nam",
+      "testament": "ot",
+      "names": {
+        "en": "Nahum",
+        "ro": "Naum",
+        "ru": "Наум"
+      }
+    },
+    {
+      "id": "hab",
+      "testament": "ot",
+      "names": {
+        "en": "Habakkuk",
+        "ro": "Habacuc",
+        "ru": "Аввакум"
+      }
+    },
+    {
+      "id": "zep",
+      "testament": "ot",
+      "names": {
+        "en": "Zephaniah",
+        "ro": "Țefania",
+        "ru": "Софония"
+      }
+    },
+    {
+      "id": "hag",
+      "testament": "ot",
+      "names": {
+        "en": "Haggai",
+        "ro": "Hagai",
+        "ru": "Аггей"
+      }
+    },
+    {
+      "id": "zec",
+      "testament": "ot",
+      "names": {
+        "en": "Zechariah",
+        "ro": "Zaharia",
+        "ru": "Захария"
+      }
+    },
+    {
+      "id": "mal",
+      "testament": "ot",
+      "names": {
+        "en": "Malachi",
+        "ro": "Maleahi",
+        "ru": "Малахия"
+      }
+    },
+    {
+      "id": "mat",
+      "testament": "nt",
+      "names": {
+        "en": "Matthew",
+        "ro": "Matei",
+        "ru": "От Матфея"
+      }
+    },
+    {
+      "id": "mrk",
+      "testament": "nt",
+      "names": {
+        "en": "Mark",
+        "ro": "Marcu",
+        "ru": "От Марка"
+      }
+    },
+    {
+      "id": "luk",
+      "testament": "nt",
+      "names": {
+        "en": "Luke",
+        "ro": "Luca",
+        "ru": "От Луки"
+      }
+    },
+    {
+      "id": "jhn",
+      "testament": "nt",
+      "names": {
+        "en": "John",
+        "ro": "Ioan",
+        "ru": "От Иоанна"
+      }
+    },
+    {
+      "id": "act",
+      "testament": "nt",
+      "names": {
+        "en": "Acts",
+        "ro": "Faptele Apostolilor",
+        "ru": "Деяния"
+      }
+    },
+    {
+      "id": "rom",
+      "testament": "nt",
+      "names": {
+        "en": "Romans",
+        "ro": "Romani",
+        "ru": "Римлянам"
+      }
+    },
+    {
+      "id": "1co",
+      "testament": "nt",
+      "names": {
+        "en": "1 Corinthians",
+        "ro": "1 Corinteni",
+        "ru": "1 Коринфянам"
+      }
+    },
+    {
+      "id": "2co",
+      "testament": "nt",
+      "names": {
+        "en": "2 Corinthians",
+        "ro": "2 Corinteni",
+        "ru": "2 Коринфянам"
+      }
+    },
+    {
+      "id": "gal",
+      "testament": "nt",
+      "names": {
+        "en": "Galatians",
+        "ro": "Galateni",
+        "ru": "Галатам"
+      }
+    },
+    {
+      "id": "eph",
+      "testament": "nt",
+      "names": {
+        "en": "Ephesians",
+        "ro": "Efeseni",
+        "ru": "Ефесянам"
+      }
+    },
+    {
+      "id": "php",
+      "testament": "nt",
+      "names": {
+        "en": "Philippians",
+        "ro": "Filipeni",
+        "ru": "Филиппийцам"
+      }
+    },
+    {
+      "id": "col",
+      "testament": "nt",
+      "names": {
+        "en": "Colossians",
+        "ro": "Coloseni",
+        "ru": "Колоссянам"
+      }
+    },
+    {
+      "id": "1th",
+      "testament": "nt",
+      "names": {
+        "en": "1 Thessalonians",
+        "ro": "1 Tesaloniceni",
+        "ru": "1 Фессалоникийцам"
+      }
+    },
+    {
+      "id": "2th",
+      "testament": "nt",
+      "names": {
+        "en": "2 Thessalonians",
+        "ro": "2 Tesaloniceni",
+        "ru": "2 Фессалоникийцам"
+      }
+    },
+    {
+      "id": "1ti",
+      "testament": "nt",
+      "names": {
+        "en": "1 Timothy",
+        "ro": "1 Timotei",
+        "ru": "1 Тимофею"
+      }
+    },
+    {
+      "id": "2ti",
+      "testament": "nt",
+      "names": {
+        "en": "2 Timothy",
+        "ro": "2 Timotei",
+        "ru": "2 Тимофею"
+      }
+    },
+    {
+      "id": "tit",
+      "testament": "nt",
+      "names": {
+        "en": "Titus",
+        "ro": "Tit",
+        "ru": "Титу"
+      }
+    },
+    {
+      "id": "phm",
+      "testament": "nt",
+      "names": {
+        "en": "Philemon",
+        "ro": "Filimon",
+        "ru": "Филимону"
+      }
+    },
+    {
+      "id": "heb",
+      "testament": "nt",
+      "names": {
+        "en": "Hebrews",
+        "ro": "Evrei",
+        "ru": "Евреям"
+      }
+    },
+    {
+      "id": "jas",
+      "testament": "nt",
+      "names": {
+        "en": "James",
+        "ro": "Iacov",
+        "ru": "Иакова"
+      }
+    },
+    {
+      "id": "1pe",
+      "testament": "nt",
+      "names": {
+        "en": "1 Peter",
+        "ro": "1 Petru",
+        "ru": "1 Петра"
+      }
+    },
+    {
+      "id": "2pe",
+      "testament": "nt",
+      "names": {
+        "en": "2 Peter",
+        "ro": "2 Petru",
+        "ru": "2 Петра"
+      }
+    },
+    {
+      "id": "1jn",
+      "testament": "nt",
+      "names": {
+        "en": "1 John",
+        "ro": "1 Ioan",
+        "ru": "1 Иоанна"
+      }
+    },
+    {
+      "id": "2jn",
+      "testament": "nt",
+      "names": {
+        "en": "2 John",
+        "ro": "2 Ioan",
+        "ru": "2 Иоанна"
+      }
+    },
+    {
+      "id": "3jn",
+      "testament": "nt",
+      "names": {
+        "en": "3 John",
+        "ro": "3 Ioan",
+        "ru": "3 Иоанна"
+      }
+    },
+    {
+      "id": "jud",
+      "testament": "nt",
+      "names": {
+        "en": "Jude",
+        "ro": "Iuda",
+        "ru": "Иуды"
+      }
+    },
+    {
+      "id": "rev",
+      "testament": "nt",
+      "names": {
+        "en": "Revelation",
+        "ro": "Apocalipsa",
+        "ru": "Откровение"
+      }
+    }
+  ]
+}

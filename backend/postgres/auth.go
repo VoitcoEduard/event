@@ -42,10 +42,16 @@ func scanUser(row scanner) (AuthUser, error) {
 	return u, translate(err)
 }
 func (s *Store) UpsertGoogleUser(ctx context.Context, issuer, subject, email, name string) (AuthUser, error) {
-	return scanUser(s.Pool.QueryRow(ctx, `INSERT INTO auth_users(id,issuer,subject,email,name,role,status,created_at) VALUES ($1,$2,$3,$4,$5,'admin','pending',now()) ON CONFLICT(issuer,subject) DO UPDATE SET email=excluded.email,name=excluded.name RETURNING `+userColumns, uuid.NewString(), issuer, subject, email, name))
+	return scanUser(s.Pool.QueryRow(ctx, `INSERT INTO auth_users(id,issuer,subject,email,name,role,status,created_at) VALUES ($1,$2,$3,$4,$5,'host','pending',now()) ON CONFLICT(issuer,subject) DO UPDATE SET email=excluded.email,name=excluded.name RETURNING `+userColumns, uuid.NewString(), issuer, subject, email, name))
 }
-func (s *Store) EnsureDevUser(ctx context.Context) (AuthUser, error) {
-	return scanUser(s.Pool.QueryRow(ctx, `INSERT INTO auth_users(id,issuer,subject,email,name,role,status,created_at) VALUES ('development-owner','development','owner','','Development owner','owner','active',now()) ON CONFLICT(issuer,subject) DO UPDATE SET email='',name='Development owner',role='owner',status='active' RETURNING `+userColumns))
+func (s *Store) EnsureDevUser(ctx context.Context, role string) (AuthUser, error) {
+	switch role {
+	case "owner", "admin", "host":
+	default:
+		return AuthUser{}, errors.New("invalid dev role")
+	}
+	name := "Development " + role
+	return scanUser(s.Pool.QueryRow(ctx, `INSERT INTO auth_users(id,issuer,subject,email,name,role,status,created_at) VALUES ($1,'development',$2,'',$3,$4,'active',now()) ON CONFLICT(issuer,subject) DO UPDATE SET email='',name=$3,role=$4,status='active' RETURNING `+userColumns, "development-"+role, role, name, role))
 }
 func (s *Store) CreateAuthSession(ctx context.Context, v AuthSession) error {
 	_, err := s.Pool.Exec(ctx, `INSERT INTO auth_sessions(hash,user_id,csrf,expires_at) VALUES($1,$2,$3,$4)`, v.Hash, v.UserID, v.CSRF, v.ExpiresAt)
@@ -89,9 +95,15 @@ func (s *Store) AuthUsers(ctx context.Context, offset, limit int) ([]AuthUser, e
 func (s *Store) AuthUser(ctx context.Context, id string) (AuthUser, error) {
 	return scanUser(s.Pool.QueryRow(ctx, `SELECT `+userColumns+` FROM auth_users WHERE id=$1`, id))
 }
-func (s *Store) SetAuthUserStatus(ctx context.Context, actor, id, status string) error {
-	if status != "active" && status != "disabled" {
+func (s *Store) UpdateAuthUser(ctx context.Context, actor, id, status, role string) error {
+	if status != "" && status != "active" && status != "disabled" {
 		return errors.New("invalid user status")
+	}
+	if role != "" && role != "host" && role != "admin" {
+		return errors.New("invalid user role")
+	}
+	if status == "" && role == "" {
+		return errors.New("status or role required")
 	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
@@ -102,21 +114,41 @@ func (s *Store) SetAuthUserStatus(ctx context.Context, actor, id, status string)
 	if err != nil {
 		return err
 	}
-	if u.Role != "admin" || u.Issuer == "development" {
+	if u.Role == "owner" || u.Issuer == "development" {
 		return ErrForbidden
 	}
-	if _, err = tx.Exec(ctx, `UPDATE auth_users SET status=$2 WHERE id=$1`, id, status); err != nil {
-		return translate(err)
+	if status != "" {
+		if _, err = tx.Exec(ctx, `UPDATE auth_users SET status=$2 WHERE id=$1`, id, status); err != nil {
+			return translate(err)
+		}
 	}
+	if role != "" {
+		if _, err = tx.Exec(ctx, `UPDATE auth_users SET role=$2 WHERE id=$1`, id, role); err != nil {
+			return translate(err)
+		}
+	}
+	// Role changes keep sessions alive: every request re-checks auth_users
+	// live, so a promoted or demoted session picks up its new role at once.
 	if status == "disabled" {
 		if _, err = tx.Exec(ctx, `DELETE FROM auth_sessions WHERE user_id=$1`, id); err != nil {
 			return translate(err)
 		}
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO auth_audit(actor,target,action,at) VALUES ($1,$2,$3,now())`, actor, id, "set-status:"+status); err != nil {
-		return translate(err)
+	if status != "" {
+		if _, err = tx.Exec(ctx, `INSERT INTO auth_audit(actor,target,action,at) VALUES ($1,$2,$3,now())`, actor, id, "set-status:"+status); err != nil {
+			return translate(err)
+		}
+	}
+	if role != "" {
+		if _, err = tx.Exec(ctx, `INSERT INTO auth_audit(actor,target,action,at) VALUES ($1,$2,$3,now())`, actor, id, "set-role:"+role); err != nil {
+			return translate(err)
+		}
 	}
 	return translate(tx.Commit(ctx))
+}
+
+func (s *Store) SetAuthUserStatus(ctx context.Context, actor, id, status string) error {
+	return s.UpdateAuthUser(ctx, actor, id, status, "")
 }
 func (s *Store) PromoteOwner(ctx context.Context, id string) (AuthUser, error) {
 	tx, err := s.Pool.Begin(ctx)

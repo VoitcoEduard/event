@@ -26,15 +26,15 @@
         </nav>
         <section class="toolbar">
           <label>{{ t('data_library.show') }} <select v-model="target" :disabled="busy || dirty"><option value="players">{{ t('data_library.players') }}</option><option value="teams">{{ t('data_library.teams') }}</option></select></label>
-          <label v-if="selectedModule">{{ t('data_library.manual_points_for') }}
+          <label v-if="selectedModule && canEditScores">{{ t('data_library.manual_points_for') }}
             <select :value="manualTarget(selectedModule)" :disabled="busy || dirty" @change="saveTarget($event.target.value)">
               <option value="players">{{ t('data_library.players') }}</option><option value="teams">{{ t('data_library.teams') }}</option><option value="both">{{ t('data_library.players_and_teams') }}</option>
             </select>
           </label>
           <span class="record-count">{{ t(target === 'players' ? 'data_library.players_count' : 'data_library.teams_count', { count: rows.length }, rows.length) }}</span>
         </section>
-        <p class="sheet-hint" v-if="!selectedModule">{{ t('data_library.edit_hint') }}</p>
-        <p class="sheet-hint" v-else-if="!allowsManual(selectedModule, target)">{{ t('data_library.manual_disabled', { target: target === 'players' ? t('data_library.players') : t('data_library.teams') }) }}</p>
+        <p class="sheet-hint" v-if="!selectedModule && canEditScores">{{ t('data_library.edit_hint') }}</p>
+        <p class="sheet-hint" v-else-if="canEditScores && !allowsManual(selectedModule, target)">{{ t('data_library.manual_disabled', { target: target === 'players' ? t('data_library.players') : t('data_library.teams') }) }}</p>
 
         <template v-if="rows.length">
           <div class="table-shell">
@@ -45,21 +45,21 @@
                     <th v-if="target === 'players' && isGame(module)" scope="col" class="score-heading">{{ module.name }}<span>{{ t('data_library.latest_game') }}</span></th>
                     <th v-if="module.type === 'teams'" scope="col" class="score-heading">{{ module.name }}<span>{{ t(target === 'players' ? 'teams_module.earned' : 'teams_module.team_score') }}</span></th>
                     <th scope="col" class="score-heading">{{ module.name }}<span>{{ t('data_library.manual_adjustments') }}</span></th>
-                  </template><th scope="col" class="total-cell">{{ t('data_library.total_points') }}</th><th scope="col" class="actions-cell">{{ t('data_library.actions') }}</th>
+                  </template><th scope="col" class="total-cell">{{ t('data_library.total_points') }}</th><th v-if="canEditScores" scope="col" class="actions-cell">{{ t('data_library.actions') }}</th>
                 </tr></thead>
                 <tbody><tr v-for="(row, index) in rows" :key="row.id" :class="{ edited: hasDraft(row) }">
                   <td class="row-number" data-label="#">{{ index + 1 }}</td>
-                  <th scope="row" class="name-cell" :title="row.id"><input v-if="target === 'players' && row.registered" :aria-label="t('data_library.aria.player_name', { name: row.name })" :disabled="busy" :value="drafts[row.id]?.name ?? row.name" @input="setDraft(row, 'name', $event.target.value)" /><span v-else>{{ row.name }}</span><small>{{ row.id }}</small></th>
+                  <th scope="row" class="name-cell" :title="row.id"><input v-if="canEditScores && target === 'players' && row.registered" :aria-label="t('data_library.aria.player_name', { name: row.name })" :disabled="busy" :value="drafts[row.id]?.name ?? row.name" @input="setDraft(row, 'name', $event.target.value)" /><span v-else>{{ row.name }}</span><small>{{ row.id }}</small></th>
                   <template v-for="module in visibleModules" :key="module.id">
                     <td v-if="target === 'players' && isGame(module)" :data-label="`${module.name} · ${t('data_library.latest_game')}`">
-                      <input v-if="selectedModule && isEditableGameScore(module) && row.game[module.id] !== undefined" :aria-label="t('data_library.aria.game_points', { name: row.name })" type="number" step="1" :disabled="busy" :value="draft(row, 'game')" @input="setDraft(row, 'game', $event.target.value)" />
+                      <input v-if="canEditScores && selectedModule && isEditableGameScore(module) && row.game[module.id] !== undefined" :aria-label="t('data_library.aria.game_points', { name: row.name })" type="number" step="1" :disabled="busy" :value="draft(row, 'game')" @input="setDraft(row, 'game', $event.target.value)" />
                       <span v-else>{{ row.game[module.id] ?? '—' }}</span>
                     </td>
                     <td v-if="module.type === 'teams'" :data-label="`${module.name} · ${t(target === 'players' ? 'teams_module.earned' : 'teams_module.team_score')}`">{{ row.awards[module.id] ?? 0 }}</td>
-                    <td :data-label="`${module.name} · ${t('data_library.manual_adjustments')}`"><input v-if="selectedModule && row.registered && allowsManual(module, target)" :aria-label="t('data_library.aria.manual_points', { name: row.name })" type="number" step="any" :disabled="busy" :value="draft(row, 'manual')" @input="setDraft(row, 'manual', $event.target.value)" /><span v-else>{{ row.manual[module.id] ?? 0 }}</span></td>
+                    <td :data-label="`${module.name} · ${t('data_library.manual_adjustments')}`"><input v-if="canEditScores && selectedModule && row.registered && allowsManual(module, target)" :aria-label="t('data_library.aria.manual_points', { name: row.name })" type="number" step="any" :disabled="busy" :value="draft(row, 'manual')" @input="setDraft(row, 'manual', $event.target.value)" /><span v-else>{{ row.manual[module.id] ?? 0 }}</span></td>
                   </template>
                   <td class="total-cell" :data-label="t('data_library.total_points')"><strong>{{ row.total }}</strong></td>
-                  <td class="actions-cell" :data-label="t('data_library.actions')"><button type="button" :disabled="busy || !hasDraft(row)" @click="saveRow(row)">{{ t('data_library.save') }}</button><button v-if="hasDraft(row)" type="button" :disabled="busy" @click="delete drafts[row.id]">{{ t('common.cancel') }}</button></td>
+                  <td v-if="canEditScores" class="actions-cell" :data-label="t('data_library.actions')"><button type="button" :disabled="busy || !hasDraft(row)" @click="saveRow(row)">{{ t('data_library.save') }}</button><button v-if="hasDraft(row)" type="button" :disabled="busy" @click="delete drafts[row.id]">{{ t('common.cancel') }}</button></td>
                 </tr></tbody>
               </table>
             </div>
@@ -85,7 +85,8 @@
           <article v-for="response in responses" :key="response.id">
             <h3>{{ response.userId }}</h3>
             <label v-for="(value, key) in response.data" :key="key">{{ fieldLabel(key) }}
-              <input :value="typeof value === 'object' ? JSON.stringify(value) : value" :disabled="busy || typeof value === 'object'" @change="saveResponse(response, key, $event.target.value)" />
+              <input v-if="canEditScores" :value="typeof value === 'object' ? JSON.stringify(value) : value" :disabled="busy || typeof value === 'object'" @change="saveResponse(response, key, $event.target.value)" />
+              <span v-else>{{ typeof value === 'object' ? JSON.stringify(value) : value }}</span>
             </label>
           </article>
         </section>
@@ -98,6 +99,7 @@
 import { ref, computed, watch, getCurrentInstance } from 'vue'
 import { useRoute, onBeforeRouteUpdate } from 'vue-router'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { session, isAdminOrAbove } from '../session'
 import AdminLayout from '../components/AdminLayout.vue'
 import { extractLabel } from '../utils/labelExtractor'
 import { isGame, isEditableGameScore, manualTarget, allowsManual, scoreRows, parsePoints } from '../utils/eventScores'
@@ -106,6 +108,9 @@ import { useUnsavedChanges } from '../composables/useUnsavedChanges'
 const route = useRoute()
 const instance = getCurrentInstance()
 const t = (...args) => instance?.appContext.config.globalProperties.$t?.(...args) ?? args[0]
+
+// Hosts browse the Data Library read-only; score editing stays with admins.
+const canEditScores = computed(() => isAdminOrAbove(session.user))
 
 const eventId = computed(() => {
   const raw = route.params?.eventId ?? route.params?.id ?? route.query?.eventId

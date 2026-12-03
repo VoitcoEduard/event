@@ -30,7 +30,7 @@ func TestPublicQuizResponsesAndAdminCacheIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := auth.Store{DB: db}
-	owner, err := store.EnsureDevUser(ctx)
+	owner, err := store.EnsureDevUser(ctx, "owner")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,7 +13,7 @@
         <button type="button" class="push-btn" @click="pushToScreen" :disabled="!activeSlide">
           {{ $t('screen_manager.editor.push_current') }}
         </button>
-        <button type="button" class="save-btn" @click="saveSlides">
+        <button v-if="canManageContent" type="button" class="save-btn" @click="saveSlides">
           {{ $t('screen_manager.editor.save_all') }}
         </button>
       </div>
@@ -94,7 +94,7 @@
         <div class="sr-only" aria-live="polite">{{ liveAnnouncement }}</div>
       </div>
 
-      <div class="mobile-panel-tabs" role="tablist" :aria-label="$t('screen_manager.editor.title')">
+      <div v-if="canManageContent" class="mobile-panel-tabs" role="tablist" :aria-label="$t('screen_manager.editor.title')">
         <button
           id="tab-slides"
           ref="slidesTabRef"
@@ -111,6 +111,7 @@
           {{ $t('screen_manager.editor.mobile_slides') }}
         </button>
         <button
+          v-if="canManageContent"
           id="tab-properties"
           ref="propertiesTabRef"
           type="button"
@@ -151,7 +152,7 @@
                 {{ slide.name || slide.type }}
               </button>
               <button
-                v-if="slide.type === 'custom'"
+                v-if="canManageContent && slide.type === 'custom'"
                 type="button"
                 class="icon-btn delete-slide"
                 :aria-label="`${$t('admin.delete_btn')}: ${slide.name || slide.type}`"
@@ -162,10 +163,11 @@
             </div>
           </li>
         </ul>
-        <button type="button" class="add-slide-btn" @click="addCustomSlide">{{ $t('screen_manager.editor.add_custom_slide') }}</button>
+        <button v-if="canManageContent" type="button" class="add-slide-btn" @click="addCustomSlide">{{ $t('screen_manager.editor.add_custom_slide') }}</button>
       </div>
 
       <div
+        v-if="canManageContent"
         id="panel-properties"
         class="sidebar right-sidebar"
         :class="{ 'mobile-panel-hidden': mobileTab !== 'properties', 'desktop-hidden': !activeSlide }"
@@ -327,6 +329,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import QRCodeVue from 'qrcode.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { session, isAdminOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 import { getImageUrl, getScreensavers } from '../services/media'
@@ -338,6 +341,9 @@ const router = useRouter()
 const route = useRoute()
 const { success, error } = useToast()
 const { confirm: confirmDialog, prompt: promptDialog } = useDialog()
+
+// Hosts push existing slides to the projector but do not edit slide content.
+const canManageContent = computed(() => isAdminOrAbove(session.user))
 
 const eventId = computed(() => {
   const raw = route.params?.eventId ?? route.params?.id ?? route.query?.eventId
@@ -404,6 +410,8 @@ const round1 = (value) => Math.round(value * 10) / 10
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
 const switchMobileTab = (tab) => {
+  // Hosts have no Properties panel; never let the slide list collapse.
+  if (tab === 'properties' && !canManageContent.value) return
   mobileTab.value = tab
   nextTick(() => {
     const target = tab === 'slides' ? slidesTabRef.value : propertiesTabRef.value
@@ -715,8 +723,11 @@ const saveSlides = async () => {
 const pushToScreen = async () => {
   if (!activeSlide.value || !eventId.value) return
 
-  const saved = await saveSlides()
-  if (!saved) return
+  // Slides are admin-managed content; hosts only project the current state.
+  if (canManageContent.value) {
+    const saved = await saveSlides()
+    if (!saved) return
+  }
 
   const payload = {
     currentView: 'slide',
@@ -809,6 +820,7 @@ const addElement = (type) => {
 }
 
 const selectElement = (id) => {
+  if (!canManageContent.value) return
   selectedElementId.value = id
   mobileTab.value = 'properties'
 }
@@ -838,6 +850,7 @@ const getCanvasRect = () => {
 }
 
 const startDrag = (item, e) => {
+  if (!canManageContent.value) return
   if (activeSlide.value?.type === 'screensaver') return
   if (e.pointerType === 'mouse' && e.button !== 0) return
   if (activePointerId.value !== null && activePointerId.value !== e.pointerId) return
@@ -864,6 +877,7 @@ const startDrag = (item, e) => {
 }
 
 const startResize = (item, e) => {
+  if (!canManageContent.value) return
   if (activeSlide.value?.type === 'screensaver') return
   if (e.pointerType === 'mouse' && e.button !== 0) return
   if (activePointerId.value !== null && activePointerId.value !== e.pointerId) return
@@ -941,6 +955,7 @@ const onPointerUp = (e) => {
 }
 
 const onElementKeydown = (element, e) => {
+  if (!canManageContent.value) return
   if (e.key === 'Escape') {
     e.preventDefault()
     e.stopPropagation()

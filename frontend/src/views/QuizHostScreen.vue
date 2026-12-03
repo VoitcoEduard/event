@@ -451,6 +451,7 @@ import { copyTextToClipboard } from '../utils/clipboard'
 import WrongPictureTargetCrop from '../components/WrongPictureTargetCrop.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AdminThemeToggle from '../components/AdminThemeToggle.vue'
+import { session, isAdminOrAbove } from '../session'
 
 const props = defineProps({
   eventName: { type: String, default: '' },
@@ -805,9 +806,11 @@ const nextState = () => {
 }
 
 const exitQuiz = async () => {
-    quizWS.send('host:reset_quiz', { moduleId })
-    
-    await new Promise(resolve => setTimeout(resolve, 300))
+    // Resetting a finished quiz destroys its results and stays admin-only.
+    if (isAdminOrAbove(session.user)) {
+        quizWS.send('host:reset_quiz', { moduleId })
+        await new Promise(resolve => setTimeout(resolve, 300))
+    }
     router.push(backToEventUrl)
 }
 

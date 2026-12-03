@@ -48,12 +48,13 @@ type Module struct {
 }
 
 type Template struct {
-	ID          string         `json:"id"`
-	Name        string         `json:"name"`
-	Description string         `json:"description"`
-	ModuleType  ModuleType     `json:"moduleType"`
-	Data        map[string]any `json:"data"`
-	CreatedAt   time.Time      `json:"createdAt"`
+	ID          string              `json:"id"`
+	Name        string              `json:"name"`
+	Description string              `json:"description"`
+	ModuleType  ModuleType          `json:"moduleType"`
+	Data        map[string]any      `json:"data"`
+	SoloConfig  *TemplateSoloConfig `json:"soloConfig,omitempty"`
+	CreatedAt   time.Time           `json:"createdAt"`
 }
 
 type ScreensaverConfig struct {

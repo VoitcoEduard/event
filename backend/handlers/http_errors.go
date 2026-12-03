@@ -52,6 +52,10 @@ func writeRequestError(w http.ResponseWriter, err error, status int) {
 		http.Error(w, "Conflict", http.StatusConflict)
 		return
 	}
+	if errors.Is(err, postgres.ErrUnauthorized) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 	if errors.Is(err, postgres.ErrNotFound) {
 		http.Error(w, "Not found", http.StatusNotFound)
 		return

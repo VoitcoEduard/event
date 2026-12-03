@@ -33,3 +33,6 @@ plans/
 # Local performance bundles and captures
 backend/perf-kit
 backend/perf/results
+
+# Offline Content Forge (build-time only, never shipped to NAS)
+tools/

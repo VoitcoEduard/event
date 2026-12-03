@@ -34,6 +34,10 @@ services:
       AUTH_MODE: dev
       PUBLIC_BASE_URL: http://localhost:8081
       DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:?Set a development password}
+      ML_JUDGE_PROVIDER: ${ML_JUDGE_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_DECISION_MODEL: ${GEMINI_DECISION_MODEL:-gemini-decision-1}
+      GEMINI_ESCALATION_MODEL: ${GEMINI_ESCALATION_MODEL:-gemini-4-hydrogen}
     volumes:
       - media_data_dev:/app/data/media
     ports:

@@ -50,11 +50,15 @@ const { mockSessionState, mockLoadSession, mockQuizWS, mockSimpleQuizApi, toastM
   return { mockSessionState, mockLoadSession, mockQuizWS, mockSimpleQuizApi, toastMock }
 })
 
-vi.mock('../src/session.js', () => ({
-  session: mockSessionState,
-  loadSession: mockLoadSession,
-  signOut: vi.fn(),
-}))
+vi.mock('../src/session.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    session: mockSessionState,
+    loadSession: mockLoadSession,
+    signOut: vi.fn(),
+  }
+})
 
 vi.mock('../src/services/websocket', () => ({ quizWS: mockQuizWS }))
 vi.mock('../src/services/simpleQuiz', () => ({ simpleQuizApi: mockSimpleQuizApi }))
@@ -196,6 +200,70 @@ describe('Phase 2 canonical routing and legacy redirects', () => {
     mockSessionState.user = { id: 'u1', role: 'admin', status: 'active' }
     await router.push('/admin')
     expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-9/modules/mod-4/host')
+  })
+})
+
+describe('Role-based admin route guards', () => {
+  const roleCases = [
+    { role: 'host', allowed: ['/admin/events', '/admin/events/evt-1', '/admin/events/evt-1/modules/mod-1/host', '/admin/events/evt-1/projector', '/admin/events/evt-1/teams', '/admin/events/evt-1/data'], denied: ['/admin/events/evt-1/modules/mod-1/edit', '/admin/library/quizzes', '/admin/library/quizzes/new', '/admin/library/quizzes/tpl-1/edit', '/admin/solo', '/admin/users'] },
+    { role: 'admin', allowed: ['/admin/events', '/admin/events/evt-1/modules/mod-1/edit', '/admin/library/quizzes', '/admin/library/quizzes/new', '/admin/library/quizzes/tpl-1/edit', '/admin/solo'], denied: ['/admin/users'] },
+    { role: 'owner', allowed: ['/admin/events', '/admin/library/quizzes', '/admin/solo', '/admin/users'], denied: [] },
+  ]
+
+  for (const { role, allowed, denied } of roleCases) {
+    it(`enforces minRole gates for ${role}`, async () => {
+      mockSessionState.user = { id: 'u1', role, status: 'active' }
+      const router = createAppRouter(createMemoryHistory())
+
+      for (const path of allowed) {
+        await router.push(path)
+        expect(router.currentRoute.value.fullPath, `${role} should reach ${path}`).toBe(path)
+      }
+      for (const path of denied) {
+        await router.push(path)
+        expect(router.currentRoute.value.name, `${role} should be redirected from ${path}`).toBe('admin-events')
+      }
+    })
+  }
+
+  it('sanitizes returnTo targets the current role cannot reach', async () => {
+    mockSessionState.user = { id: 'u1', role: 'host', status: 'active' }
+    const router = createAppRouter(createMemoryHistory())
+
+    expect(sanitizeAdminReturnTo('/admin/events/evt-1', router)).toBe('/admin/events/evt-1')
+    expect(sanitizeAdminReturnTo('/admin/library/quizzes', router)).toBeNull()
+    expect(sanitizeAdminReturnTo('/admin/users', router)).toBeNull()
+
+    mockSessionState.user = { id: 'u1', role: 'admin', status: 'active' }
+    expect(sanitizeAdminReturnTo('/admin/library/quizzes', router)).toBe('/admin/library/quizzes')
+    expect(sanitizeAdminReturnTo('/admin/users', router)).toBeNull()
+
+    mockSessionState.user = { id: 'u1', role: 'owner', status: 'active' }
+    expect(sanitizeAdminReturnTo('/admin/users', router)).toBe('/admin/users')
+  })
+
+  it('does not resume a stored return path that exceeds the signed-in role', async () => {
+    mockSessionState.user = null
+    const router = createAppRouter(createMemoryHistory())
+
+    await router.push('/admin/library/quizzes/tpl-2/edit')
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(sessionStorage.getItem('adminReturnPath')).toBe('/admin/library/quizzes/tpl-2/edit')
+
+    mockSessionState.user = { id: 'u1', role: 'host', status: 'active' }
+    await router.push('/admin')
+    expect(router.currentRoute.value.fullPath).toBe('/admin/events')
+  })
+
+  it('sends an active user with an unknown role to login instead of looping', async () => {
+    mockSessionState.user = { id: 'u1', role: 'member', status: 'active' }
+    const router = createAppRouter(createMemoryHistory())
+
+    await router.push('/admin/users')
+    expect(router.currentRoute.value.name).toBe('login')
+
+    await router.push('/admin/events')
+    expect(router.currentRoute.value.name).toBe('login')
   })
 })
 

@@ -69,7 +69,7 @@ func (c *Client) readPump() {
 				c.hub.mu.RLock()
 				privileged := c.IsHost || c.IsTeamsAdmin
 				c.hub.mu.RUnlock()
-				if privileged && !c.hub.AdminActive(c.AdminToken) {
+				if privileged && !c.hub.HostActive(c.AdminToken) {
 					c.Reject()
 					return
 				}

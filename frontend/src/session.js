@@ -5,6 +5,21 @@ export const session = reactive({ loaded: false, user: null, csrfToken: '', expi
 let requestVersion = 0
 let pendingLoad = null
 
+// Global role hierarchy: owner > admin > host. Unknown roles rank 0 and
+// never satisfy a requirement; unknown requirements are never satisfied.
+export const ROLE_RANK = { host: 1, admin: 2, owner: 3 }
+
+export function hasMinRole(userOrRole, minRole) {
+  const required = ROLE_RANK[minRole]
+  if (!required) return false
+  const role = typeof userOrRole === 'string' ? userOrRole : userOrRole?.role
+  return (ROLE_RANK[role] ?? 0) >= required
+}
+
+export const isHostOrAbove = (user) => hasMinRole(user, 'host')
+export const isAdminOrAbove = (user) => hasMinRole(user, 'admin')
+export const isOwner = (user) => hasMinRole(user, 'owner')
+
 export function loadSession(force = false) {
   safeLocalRemove('adminToken')
   if (session.loaded && !force) return Promise.resolve(session.user)
@@ -69,12 +84,16 @@ export async function listAdminUsers(page = 0) {
   return response.json()
 }
 
-export async function setAdminStatus(id, status) {
+export async function updateAdminUser(id, payload) {
   const response = await fetch(`/auth/users/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrfToken },
-    body: JSON.stringify({ status })
+    body: JSON.stringify(payload)
   })
   if (!response.ok) throw new Error('User update failed')
+}
+
+export async function setAdminStatus(id, status) {
+  return updateAdminUser(id, { status })
 }

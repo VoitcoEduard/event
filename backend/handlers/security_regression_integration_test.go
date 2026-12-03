@@ -40,7 +40,7 @@ func TestResultsAndParticipantRenameAuthorization(t *testing.T) {
 		t.Fatal(err)
 	}
 	authStore := auth.Store{DB: db}
-	owner, err := authStore.EnsureDevUser(ctx)
+	owner, err := authStore.EnsureDevUser(ctx, "owner")
 	if err != nil {
 		t.Fatal(err)
 	}

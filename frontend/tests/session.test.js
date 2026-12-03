@@ -1,6 +1,73 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { session, loadSession, loadAuthMode, signOut, listAdminUsers, setAdminStatus } from '../src/session.js'
+import { session, loadSession, loadAuthMode, signOut, listAdminUsers, setAdminStatus, updateAdminUser, ROLE_RANK, hasMinRole, isHostOrAbove, isAdminOrAbove, isOwner } from '../src/session.js'
+
+test('role helpers enforce the owner > admin > host hierarchy', () => {
+  assert.deepEqual(ROLE_RANK, { host: 1, admin: 2, owner: 3 })
+
+  assert.equal(hasMinRole('owner', 'host'), true)
+  assert.equal(hasMinRole('owner', 'admin'), true)
+  assert.equal(hasMinRole('owner', 'owner'), true)
+  assert.equal(hasMinRole('admin', 'host'), true)
+  assert.equal(hasMinRole('admin', 'admin'), true)
+  assert.equal(hasMinRole('admin', 'owner'), false)
+  assert.equal(hasMinRole('host', 'host'), true)
+  assert.equal(hasMinRole('host', 'admin'), false)
+  assert.equal(hasMinRole('host', 'owner'), false)
+
+  // Unknown roles and unknown requirements never pass.
+  assert.equal(hasMinRole('member', 'host'), false)
+  assert.equal(hasMinRole('', 'host'), false)
+  assert.equal(hasMinRole('owner', 'superuser'), false)
+  assert.equal(hasMinRole('owner', ''), false)
+
+  // Users may be passed directly.
+  assert.equal(hasMinRole({ role: 'admin' }, 'host'), true)
+  assert.equal(hasMinRole({ role: 'admin' }, 'owner'), false)
+  assert.equal(hasMinRole(null, 'host'), false)
+  assert.equal(hasMinRole({ }, 'host'), false)
+
+  assert.equal(isHostOrAbove({ role: 'host' }), true)
+  assert.equal(isHostOrAbove({ role: 'owner' }), true)
+  assert.equal(isHostOrAbove({ role: 'member' }), false)
+  assert.equal(isAdminOrAbove({ role: 'host' }), false)
+  assert.equal(isAdminOrAbove({ role: 'admin' }), true)
+  assert.equal(isAdminOrAbove({ role: 'owner' }), true)
+  assert.equal(isOwner({ role: 'admin' }), false)
+  assert.equal(isOwner({ role: 'owner' }), true)
+  assert.equal(isOwner(null), false)
+})
+
+test('updateAdminUser sends status and/or role with the session CSRF token', async () => {
+  const original = global.fetch
+  const calls = []
+  session.csrfToken = 'role-csrf'
+  global.fetch = async (url, options) => {
+    calls.push({ url, options })
+    if (JSON.parse(options.body).status === 'nope') {
+      return new Response('Invalid status', { status: 400 })
+    }
+    return new Response(null, { status: 204 })
+  }
+  try {
+    await updateAdminUser('user-3', { status: 'active', role: 'admin' })
+    await setAdminStatus('user-3', 'disabled')
+    await updateAdminUser('user-4', { role: 'host' })
+
+    assert.equal(calls.length, 3)
+    assert.equal(calls[0].url, '/auth/users/user-3')
+    assert.equal(calls[0].options.method, 'PATCH')
+    assert.equal(calls[0].options.headers['X-CSRF-Token'], 'role-csrf')
+    assert.deepEqual(JSON.parse(calls[0].options.body), { status: 'active', role: 'admin' })
+    assert.deepEqual(JSON.parse(calls[1].options.body), { status: 'disabled' })
+    assert.deepEqual(JSON.parse(calls[2].options.body), { role: 'host' })
+
+    await assert.rejects(updateAdminUser('user-3', { status: 'nope' }), /User update failed/)
+  } finally {
+    global.fetch = original
+    calls.length = 0
+  }
+})
 
 test('restores the server session and CSRF token', async () => {
   session.loaded = false

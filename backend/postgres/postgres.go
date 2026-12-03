@@ -20,7 +20,7 @@ import (
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-const schemaVersion int64 = 2
+const schemaVersion int64 = 3
 const migrationLockID int64 = 0x70676d6967726174
 
 type Store struct {

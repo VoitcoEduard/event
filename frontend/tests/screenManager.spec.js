@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import ScreenManagerScreen from '../src/views/ScreenManagerScreen.vue'
 import { clearDialogQueue, resolveActiveDialog, useDialog } from '../src/composables/useDialog'
+import { session } from '../src/session.js'
 
 const { toastMock, routerMock } = vi.hoisted(() => ({
   toastMock: { success: vi.fn(), error: vi.fn() },
@@ -61,6 +62,7 @@ const sampleSlide = {
 
 beforeEach(() => {
   vi.useFakeTimers()
+  session.user = { id: 'u1', role: 'admin', status: 'active' }
   toastMock.success.mockClear()
   toastMock.error.mockClear()
   routerMock.push.mockClear()
@@ -69,6 +71,7 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = null
+  session.user = null
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })

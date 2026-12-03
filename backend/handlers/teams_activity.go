@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/hub"
 	"github.com/user/go-expo-sample/backend/models"
@@ -311,7 +312,7 @@ func (h *Handler) TeamsActivityAction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Authentication unavailable", 503)
 		return
 	}
-	_, actor, ok := h.deps.Auth.Authorize(w, r, false)
+	_, actor, ok := h.deps.Auth.AuthorizeRole(w, r, auth.RoleHost)
 	if !ok {
 		return
 	}

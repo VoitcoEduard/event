@@ -37,6 +37,10 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set the production PostgreSQL connection URL}
       MEDIA_ROOT: /app/data/media
       DATABASE_MAX_CONNECTIONS: ${DATABASE_MAX_CONNECTIONS:-10}
+      ML_JUDGE_PROVIDER: ${ML_JUDGE_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_DECISION_MODEL: ${GEMINI_DECISION_MODEL:-gemini-decision-1}
+      GEMINI_ESCALATION_MODEL: ${GEMINI_ESCALATION_MODEL:-gemini-4-hydrogen}
     volumes:
       - /volume1/Docker/quiz-prod/media:/app/data/media
     depends_on:

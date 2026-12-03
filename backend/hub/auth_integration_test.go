@@ -140,3 +140,84 @@ func TestWebSocketAdminCannotBeSelfAssigned(t *testing.T) {
 		}
 	}
 }
+
+func TestWebSocketHostRoleGate(t *testing.T) {
+	store := auth.Store{DB: testutils.SetupPostgres(t)}
+	ctx := context.Background()
+	makeUser := func(subject, role string) string {
+		user, err := store.UpsertGoogleUser(ctx, "issuer", subject, subject+"@example.test", subject)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = store.DB.Pool.Exec(ctx, `UPDATE auth_users SET role=$2,status='active' WHERE id=$1`, user.ID, role); err != nil {
+			t.Fatal(err)
+		}
+		token, _, err := store.NewSession(ctx, user.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
+	}
+	hostToken := makeUser("ws-host", "host")
+	adminToken := makeUser("ws-admin", "admin")
+	ownerToken := makeUser("ws-owner", "owner")
+	service := &auth.Service{Store: store, Config: auth.Config{Mode: "dev", Environment: "development"}}
+	hub := NewQuizHub(Dependencies{AuthService: service})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { ServeWs(hub, w, r) }))
+	defer server.Close()
+	service.Config.BaseURL = server.URL
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
+	connect := func(cookie string) *websocket.Conn {
+		t.Helper()
+		header := http.Header{"Origin": []string{server.URL}}
+		header.Set("Cookie", "admin_session_dev="+cookie)
+		conn, resp, err := websocket.DefaultDialer.Dial(wsURL, header)
+		if err != nil {
+			t.Fatalf("dial: %v (%v)", err, resp)
+		}
+		conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+		return conn
+	}
+
+	// A host may run live hosting messages. start_quiz on an empty session
+	// sends no reply, so a follow-up host:join doubles as the liveness probe.
+	joinProbe := func(conn *websocket.Conn, kind string) {
+		t.Helper()
+		if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:join","payload":{"moduleId":"quiz-1","eventId":"event-1"}}`)); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := conn.ReadMessage(); err != nil {
+			t.Fatalf("%s closed the host socket: %v", kind, err)
+		}
+	}
+	hostConn := connect(hostToken)
+	defer hostConn.Close()
+	joinProbe(hostConn, "host:join")
+	if err := hostConn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:start_quiz","payload":{"moduleId":"quiz-1","eventId":"event-1"}}`)); err != nil {
+		t.Fatal(err)
+	}
+	joinProbe(hostConn, "host:start_quiz")
+
+	// ...but the destructive reset stays admin-only.
+	if err := hostConn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:reset_quiz","payload":{"moduleId":"quiz-1"}}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := hostConn.ReadMessage(); !websocket.IsCloseError(err, websocket.ClosePolicyViolation) {
+		t.Fatalf("host reset_quiz not rejected: %v", err)
+	}
+
+	// Admins and owners may send the reset.
+	for name, token := range map[string]string{"admin": adminToken, "owner": ownerToken} {
+		conn := connect(token)
+		if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:reset_quiz","payload":{"moduleId":"quiz-1"}}`)); err != nil {
+			t.Fatal(err)
+		}
+		if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:join","payload":{"moduleId":"quiz-1"}}`)); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := conn.ReadMessage(); err != nil {
+			t.Fatalf("%s reset_quiz closed connection: %v", name, err)
+		}
+		conn.Close()
+	}
+}

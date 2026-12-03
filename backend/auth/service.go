@@ -19,6 +19,30 @@ import (
 const sessionCookie = "__Host-admin_session"
 const loginCookie = "__Host-oauth_login"
 
+// Global role hierarchy: owner > admin > host.
+const (
+	RoleHost  = "host"
+	RoleAdmin = "admin"
+	RoleOwner = "owner"
+)
+
+var roleRank = map[string]int{RoleHost: 1, RoleAdmin: 2, RoleOwner: 3}
+
+// HasRole reports whether userRole satisfies minRole in the global role
+// hierarchy (owner >= admin >= host). Unknown roles never satisfy a
+// requirement, and unknown requirements are never satisfied.
+func HasRole(userRole, minRole string) bool {
+	userRank, userOK := roleRank[userRole]
+	minRank, minOK := roleRank[minRole]
+	return userOK && minOK && userRank >= minRank
+}
+
+// ValidAssignableRole reports whether role may be assigned to a user through
+// the owner-only user management API. Owner promotion stays CLI-only.
+func ValidAssignableRole(role string) bool {
+	return role == RoleHost || role == RoleAdmin
+}
+
 type Service struct {
 	Config   Config
 	Store    Store
@@ -83,7 +107,7 @@ func unsafeMethod(method string) bool {
 	return method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions
 }
 
-func (s *Service) Authorize(w http.ResponseWriter, r *http.Request, owner bool) (Session, User, bool) {
+func (s *Service) AuthorizeRole(w http.ResponseWriter, r *http.Request, minRole string) (Session, User, bool) {
 	session, user, err := s.Current(r)
 	if errors.Is(err, ErrNoSession) {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -93,7 +117,7 @@ func (s *Service) Authorize(w http.ResponseWriter, r *http.Request, owner bool) 
 		http.Error(w, "Session unavailable", http.StatusServiceUnavailable)
 		return Session{}, User{}, false
 	}
-	if user.Status != "active" || (user.Role != "owner" && user.Role != "admin") || (owner && user.Role != "owner") {
+	if user.Status != "active" || !HasRole(user.Role, minRole) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return Session{}, User{}, false
 	}
@@ -102,6 +126,15 @@ func (s *Service) Authorize(w http.ResponseWriter, r *http.Request, owner bool) 
 		return Session{}, User{}, false
 	}
 	return session, user, true
+}
+
+// Authorize keeps the legacy two-tier entry point: owner=false requires
+// admin or above, owner=true requires the owner role.
+func (s *Service) Authorize(w http.ResponseWriter, r *http.Request, owner bool) (Session, User, bool) {
+	if owner {
+		return s.AuthorizeRole(w, r, RoleOwner)
+	}
+	return s.AuthorizeRole(w, r, RoleAdmin)
 }
 
 func (s *Service) issueSession(w http.ResponseWriter, r *http.Request, userID string) error {
@@ -263,6 +296,7 @@ func (s *Service) DevLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	var input struct {
 		Password string `json:"password"`
+		Role     string `json:"role"`
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&input) != nil {
 		http.Error(w, "Invalid request", 400)
@@ -272,7 +306,15 @@ func (s *Service) DevLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unauthorized", 401)
 		return
 	}
-	user, err := s.Store.EnsureDevUser(r.Context())
+	role := input.Role
+	if role == "" {
+		role = RoleOwner
+	}
+	if role != RoleOwner && role != RoleAdmin && role != RoleHost {
+		http.Error(w, "Invalid role", 400)
+		return
+	}
+	user, err := s.Store.EnsureDevUser(r.Context(), role)
 	if err != nil {
 		http.Error(w, "Login unavailable", 503)
 		return
@@ -353,19 +395,39 @@ func (s *Service) ListUsers(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) SetUserStatus(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
-	_, actor, ok := s.Authorize(w, r, true)
+	_, actor, ok := s.AuthorizeRole(w, r, RoleOwner)
 	if !ok {
 		return
 	}
 	var input struct {
-		Status string `json:"status"`
+		Status *string `json:"status"`
+		Role   *string `json:"role"`
 	}
-	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&input) != nil || (input.Status != "active" && input.Status != "disabled") {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&input) != nil {
+		http.Error(w, "Invalid request", 400)
+		return
+	}
+	if input.Status == nil && input.Role == nil {
+		http.Error(w, "Status or role required", 400)
+		return
+	}
+	if input.Status != nil && *input.Status != "active" && *input.Status != "disabled" {
 		http.Error(w, "Invalid status", 400)
 		return
 	}
+	if input.Role != nil && !ValidAssignableRole(*input.Role) {
+		http.Error(w, "Invalid role", 400)
+		return
+	}
+	status, role := "", ""
+	if input.Status != nil {
+		status = *input.Status
+	}
+	if input.Role != nil {
+		role = *input.Role
+	}
 	id := r.PathValue("id")
-	err := s.Store.DB.SetAuthUserStatus(r.Context(), actor.ID, id, input.Status)
+	err := s.Store.DB.UpdateAuthUser(r.Context(), actor.ID, id, status, role)
 	if errors.Is(err, postgres.ErrNotFound) {
 		http.NotFound(w, r)
 		return

@@ -41,6 +41,15 @@
           </button>
         </div>
 
+        <div class="input-group">
+          <label for="dev-role">{{ $t('login.dev_role_label') }}</label>
+          <select id="dev-role" v-model="devRole" :disabled="loading">
+            <option value="owner">{{ $t('auth.roles.owner') }}</option>
+            <option value="admin">{{ $t('auth.roles.admin') }}</option>
+            <option value="host">{{ $t('auth.roles.host') }}</option>
+          </select>
+        </div>
+
         <button type="submit" class="login-btn" :disabled="loading || !password">
           <span v-if="loading" class="spinner"></span>
           <span v-else>{{ $t('login.signin_btn') }}</span>
@@ -64,6 +73,7 @@ import AdminThemeToggle from '../components/AdminThemeToggle.vue'
 const { t, locale } = useI18n()
 const router = useRouter()
 const password = ref('')
+const devRole = ref('owner')
 const error = ref('')
 const loading = ref(false)
 const showPassword = ref(false)
@@ -87,7 +97,7 @@ async function handleLogin() {
     const res = await fetch(`${API_BASE_URL}/auth/dev/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: password.value })
+      body: JSON.stringify({ password: password.value, role: devRole.value })
     })
     if (!res.ok) {
       error.value = t('login.errors.incorrect')
@@ -238,6 +248,31 @@ async function handleLogin() {
   color: rgba(255,255,255,0.25);
 }
 
+.input-group select {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.25;
+  padding: 12px 16px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.input-group select:focus {
+  border-color: rgba(20, 127, 245, 0.7);
+  background: rgba(255,255,255,0.08);
+}
+
+.input-group select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .toggle-pw {
   position: absolute;
   right: 6px;
@@ -348,6 +383,10 @@ async function handleLogin() {
   .input-group input {
     min-block-size: 44px;
     padding: 13px 48px 13px 16px;
+  }
+
+  .input-group select {
+    min-block-size: 44px;
   }
 
   .toggle-pw {

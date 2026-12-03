@@ -208,27 +208,76 @@ func (s *Store) UpdateSharedState(ctx context.Context, v *models.SharedStateValu
 func scanTemplate(row scanner) (*models.Template, error) {
 	var v models.Template
 	var data []byte
-	if err := row.Scan(&v.ID, &v.Name, &v.Description, &v.ModuleType, &data, &v.CreatedAt); err != nil {
+	var sgSlug, sgTitle, sgDesc *string
+	var sgPublished, sgLB *bool
+	var sgSort *int
+	var sgConfigRaw []byte
+	if err := row.Scan(&v.ID, &v.Name, &v.Description, &v.ModuleType, &data, &v.CreatedAt,
+		&sgSlug, &sgTitle, &sgDesc, &sgPublished, &sgLB, &sgSort, &sgConfigRaw); err != nil {
 		return nil, translate(err)
 	}
 	if err := unmarshal(data, &v.Data); err != nil {
 		return nil, err
 	}
+	if sgSlug != nil {
+		cfg := &models.TemplateSoloConfig{
+			Enabled:            sgPublished != nil && *sgPublished,
+			Slug:               *sgSlug,
+			LeaderboardEnabled: sgLB,
+			SortOrder:          sgSort,
+		}
+		if sgTitle != nil {
+			cfg.Title = *sgTitle
+		}
+		if sgDesc != nil {
+			cfg.Description = *sgDesc
+		}
+		if len(sgConfigRaw) > 0 {
+			var cfgMap map[string]any
+			if err := unmarshal(sgConfigRaw, &cfgMap); err == nil {
+				if val, ok := cfgMap["useQuestionTimers"].(bool); ok {
+					cfg.UseQuestionTimers = &val
+				}
+				if val, ok := cfgMap["shuffleQuestions"].(bool); ok {
+					cfg.ShuffleQuestions = val
+				}
+				if val, ok := cfgMap["showCorrectAnswer"].(bool); ok {
+					cfg.ShowCorrectAnswer = &val
+				}
+			}
+		}
+		v.SoloConfig = cfg
+	}
 	return &v, nil
 }
 
-const templateColumns = `id::text,name,description,module_type,data,created_at`
+const templateColumns = `t.id::text,t.name,t.description,t.module_type,t.data,t.created_at,sg.slug,sg.title,sg.description,sg.is_published,sg.leaderboard_enabled,sg.sort_order,sg.config`
 
 func (s *Store) CreateTemplate(ctx context.Context, v *models.Template) error {
 	data, err := marshal(v.Data)
 	if err != nil {
 		return err
 	}
-	_, err = s.Pool.Exec(ctx, `INSERT INTO templates(id,name,description,module_type,data,created_at) VALUES ($1,$2,$3,$4,$5,$6)`, v.ID, v.Name, v.Description, v.ModuleType, data, v.CreatedAt)
-	return translate(err)
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `INSERT INTO templates(id,name,description,module_type,data,created_at) VALUES ($1,$2,$3,$4,$5,$6)`, v.ID, v.Name, v.Description, v.ModuleType, data, v.CreatedAt); err != nil {
+		return translate(err)
+	}
+	if v.SoloConfig != nil {
+		if err = upsertTemplateSoloGameTx(ctx, tx, v); err != nil {
+			return err
+		}
+	}
+	return translate(tx.Commit(ctx))
+}
+func (s *Store) TemplateByID(ctx context.Context, id string) (*models.Template, error) {
+	return scanTemplate(s.Pool.QueryRow(ctx, `SELECT `+templateColumns+` FROM templates t LEFT JOIN solo_games sg ON sg.template_id = t.id WHERE t.id=$1`, id))
 }
 func (s *Store) Templates(ctx context.Context) ([]models.Template, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT `+templateColumns+` FROM templates ORDER BY created_at,id`)
+	rows, err := s.Pool.Query(ctx, `SELECT `+templateColumns+` FROM templates t LEFT JOIN solo_games sg ON sg.template_id = t.id ORDER BY t.created_at,t.id`)
 	if err != nil {
 		return nil, translate(err)
 	}
@@ -248,8 +297,23 @@ func (s *Store) UpdateTemplate(ctx context.Context, id string, v *models.Templat
 	if err != nil {
 		return err
 	}
-	tag, err := s.Pool.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5 WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data)
-	return affected(tag, err)
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5 WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data)
+	if err := affected(tag, err); err != nil {
+		return err
+	}
+	if v.SoloConfig != nil {
+		vCopy := *v
+		vCopy.ID = id
+		if err = upsertTemplateSoloGameTx(ctx, tx, &vCopy); err != nil {
+			return err
+		}
+	}
+	return translate(tx.Commit(ctx))
 }
 func (s *Store) DeleteTemplate(ctx context.Context, id string) error {
 	tag, err := s.Pool.Exec(ctx, `DELETE FROM templates WHERE id=$1`, id)

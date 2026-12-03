@@ -47,6 +47,7 @@
                 <span class="copy-link-label">{{ $t('event_details.copy_projector_link') }}</span>
               </button>
               <button
+                v-if="canManageContent"
                 type="button"
                 class="nav-button library-btn"
                 @click="goToLibrary"
@@ -149,7 +150,7 @@
                 <p class="card-title">{{ $t('admin.details.modules') }}</p>
                 <p class="card-description">{{ $t('admin.details.modules_desc') }}</p>
               </div>
-              <button type="button" class="add-button" @click="openModuleModal">
+              <button v-if="canManageContent" type="button" class="add-button" @click="openModuleModal">
                 {{ $t('admin.details.add_module') }}
               </button>
             </div>
@@ -177,6 +178,7 @@
 
                 <div class="module-actions">
                   <button
+                    v-if="canManageContent"
                     type="button"
                     class="module-btn config-btn"
                     @click="editModule(module)"
@@ -200,6 +202,7 @@
                     {{ module.isActive ? $t('admin.details.stop') : $t('admin.details.start') }}
                   </button>
                   <button
+                    v-if="canManageContent"
                     type="button"
                     class="module-btn delete-btn"
                     @click="deleteModule(module)"
@@ -218,6 +221,7 @@
       </main>
 
       <AddModuleModal
+        v-if="canManageContent"
         :visible="showModuleModal"
         :event-id="currentEvent?.id || routeEventId"
         @close="closeModuleModal"
@@ -236,6 +240,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import AddModuleModal from '../components/AddModuleModal.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { session, isAdminOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 
@@ -259,6 +264,10 @@ const isLoadingEvent = ref(false)
 const eventLoadError = ref('')
 const showModuleModal = ref(false)
 const shareDrawerOpen = ref(false)
+
+// Hosts toggle module active state without the admin-only destructive quiz
+// resets; module configuration stays with admins and owners.
+const canManageContent = computed(() => isAdminOrAbove(session.user))
 
 let eventFetchSeq = 0
 
@@ -446,7 +455,9 @@ const toggleModuleStatus = async (module) => {
   const eId = encodeURIComponent(targetEventId)
   const mId = encodeURIComponent(module.id)
 
-  if (module.isActive && (module.type === 'quiz' || module.type === 'wrong_pictures' || module.type === 'simple_quiz')) {
+  // Deactivating a live quiz module normally resets its results first. That
+  // reset is admin-only, so hosts just flip the active flag.
+  if (canManageContent.value && module.isActive && (module.type === 'quiz' || module.type === 'wrong_pictures' || module.type === 'simple_quiz')) {
     try {
       const resetPath = module.type === 'simple_quiz'
         ? `${API_BASE_URL}/events/${eId}/modules/${mId}/simple-quiz/reset`

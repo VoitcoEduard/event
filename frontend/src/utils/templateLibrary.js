@@ -55,7 +55,7 @@ export function resolveSafeReturnTo(rawReturnTo, targetRouter) {
   }
 
   const hasAuthMeta = targetRouter.getRoutes?.().some(
-    record => Boolean(record.meta?.requiresAuth || record.meta?.requiresOwner)
+    record => Boolean(record.meta?.requiresAuth || record.meta?.requiresOwner || record.meta?.minRole)
   )
   if (hasAuthMeta) {
     return sanitizeAdminReturnTo(trimmed, targetRouter)

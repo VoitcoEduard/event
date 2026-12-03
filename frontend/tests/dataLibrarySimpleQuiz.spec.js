@@ -3,6 +3,7 @@ import { reactive } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import DataLibraryScreen from '../src/views/DataLibraryScreen.vue'
 import i18n from '../src/i18n.js'
+import { session } from '../src/session.js'
 
 const mockRoute = reactive({ query: { eventId: 'evt-1' } })
 const mockRouter = { push: vi.fn() }
@@ -33,6 +34,7 @@ const mountOpts = {
 
 beforeEach(() => {
   i18n.global.locale.value = 'en'
+  session.user = { id: 'u1', role: 'admin', status: 'active' }
   mockRoute.query = { eventId: 'evt-1' }
   mockRouter.push.mockClear()
 })
@@ -40,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = null
+  session.user = null
   vi.unstubAllGlobals()
 })
 

@@ -1,0 +1,1016 @@
+{
+  "lang": "ro",
+  "translation": "Cornilescu",
+  "items": [
+    {
+      "id": "ro-easy-001",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "Ioan 3:16",
+      "prompt": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu,",
+      "missing": "pentru ca oricine crede în El să nu piară, ci să aibă viață veșnică.",
+      "suffix": "",
+      "distractors": [
+        "pentru ca lumea întreagă să-L slăvească și să-I aducă jertfe de laudă.",
+        "ca să judece neamurile pământului și să răsplătească fiecăruia după fapte.",
+        "pentru ca ucenicii Lui să vestească Împărăția până la marginile pământului."
+      ],
+      "acceptedAnswers": [
+        "pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică."
+      ],
+      "keywords": ["crede", "piară", "veșnică"],
+      "hint": "Isus vorbind cu Nicodim despre dragostea lui Dumnezeu.",
+      "context": "Versetul central al Evangheliei despre dragostea lui Dumnezeu și mântuirea prin credință."
+    },
+    {
+      "id": "ro-easy-002",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "Ioan 14:6",
+      "prompt": "Isus i-a zis: „Eu sunt Calea, Adevărul și Viața.",
+      "missing": "Nimeni nu vine la Tatăl decât prin Mine.",
+      "suffix": "",
+      "distractors": [
+        "Cine Mă urmează nu va umbla niciodată în întuneric.",
+        "Orice veți cere în Numele Meu, Eu voi face.",
+        "Cine ascultă cuvintele Mele își zidește casa pe stâncă."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["Tatăl", "Mine", "vine"],
+      "hint": "Răspunsul lui Isus către Toma la Cina cea de Taină.",
+      "context": "Afirmația lui Isus că El este singura cale către Dumnezeu Tatăl."
+    },
+    {
+      "id": "ro-easy-003",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "Matei 11:28",
+      "prompt": "Veniți la Mine, toți cei trudiți și împovărați,",
+      "missing": "și Eu vă voi da odihnă.",
+      "suffix": "",
+      "distractors": [
+        "și veți primi răsplata voastră în ceruri.",
+        "căci Împărăția cerurilor este aproape de voi.",
+        "și sufletele voastre vor vedea slava Domnului."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["Eu", "da", "odihnă"],
+      "hint": "Chemarea plină de blândețe a lui Isus pentru cei obosiți.",
+      "context": "Isus îi invită pe cei apăsați de poveri să găsească liniște și odihnă în El."
+    },
+    {
+      "id": "ro-easy-004",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "Matei 6:33",
+      "prompt": "Căutați mai întâi Împărăția lui Dumnezeu și neprihănirea Lui,",
+      "missing": "și toate aceste lucruri vi se vor da pe deasupra.",
+      "suffix": "",
+      "distractors": [
+        "și Tatăl vostru vă va deschide ușile cerului.",
+        "căci Dumnezeu cunoaște inimile tuturor oamenilor.",
+        "și pacea Lui va umple casele voastre."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["lucruri", "da", "deasupra"],
+      "hint": "Din Predica de pe Munte, despre îngrijorarea pentru cele zilnice.",
+      "context": "Isus îi învață pe ucenici să pună prioritățile spirituale pe primul loc."
+    },
+    {
+      "id": "ro-easy-005",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalmul 23:1",
+      "prompt": "Domnul este Păstorul meu:",
+      "missing": "nu voi duce lipsă de nimic.",
+      "suffix": "",
+      "distractors": [
+        "El îmi ascultă rugăciunea în fiecare zi.",
+        "numele Lui este lăudat în tot pământul.",
+        "El mă scapă din mâna tuturor vrăjmașilor mei."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["duce", "lipsă", "nimic"],
+      "hint": "Începutul celui mai cunoscut psalm al lui David.",
+      "context": "Expresie a încrederii depline în purtarea de grijă a lui Dumnezeu."
+    },
+    {
+      "id": "ro-easy-006",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalmul 119:105",
+      "prompt": "Cuvântul Tău este o candelă pentru picioarele mele",
+      "missing": "și o lumină pe cărarea mea.",
+      "suffix": "",
+      "distractors": [
+        "și o cetate tare în ziua necazului.",
+        "și o bucurie nespusă pentru inima mea.",
+        "și o stâncă de adăpost pentru sufletul meu."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["lumină", "cărarea", "mea"],
+      "hint": "Despre călăuzirea oferită de Scriptură.",
+      "context": "Psalmul 119 celebrează frumusețea și puterea călăuzitoare a Legii lui Dumnezeu."
+    },
+    {
+      "id": "ro-easy-007",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalmul 46:1",
+      "prompt": "Dumnezeu este adăpostul și sprijinul nostru,",
+      "missing": "un ajutor care nu lipsește niciodată în nevoi.",
+      "suffix": "",
+      "distractors": [
+        "o cetate de scăpare zidită pe un munte înalt.",
+        "Domnul oștirilor care stăpânește peste apele mari.",
+        "lumina care risipește întunericul din inimile noastre."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["ajutor", "lipsește", "nevoi"],
+      "hint": "Un psalm de încredere în mijlocul încercărilor.",
+      "context": "Mărturisirea credinței că Dumnezeu este prezent și gata să ajute în orice necaz."
+    },
+    {
+      "id": "ro-easy-008",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalmul 118:24",
+      "prompt": "Aceasta este ziua pe care a făcut-o Domnul:",
+      "missing": "să ne bucurăm și să ne veselim în ea!",
+      "suffix": "",
+      "distractors": [
+        "să-I aducem jertfe de mulțumire în templul Său!",
+        "să vestim minunile Lui înaintea popoarelor!",
+        "să ne plecăm genunchii și să ne închinăm Lui!"
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["bucurăm", "veselim", "ea"],
+      "hint": "Un îndemn la bucurie pentru darul zilei de astăzi.",
+      "context": "Psalmul 118 este un psalm de laudă și mulțumire pentru izbăvirea adusă de Domnul."
+    },
+    {
+      "id": "ro-easy-009",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Filipeni 4:13",
+      "prompt": "Pot totul în Hristos,",
+      "missing": "care mă întărește.",
+      "suffix": "",
+      "distractors": [
+        "care m-a iubit și S-a dat pe Sine.",
+        "care îmi dă biruință peste lume.",
+        "care locuiește în inima mea prin credință."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["care", "întărește"],
+      "hint": "Mărturia apostolului Pavel despre sursa puterii sale.",
+      "context": "Pavel le scrie filipenilor că a învățat să fie mulțumit în orice stare prin puterea lui Hristos."
+    },
+    {
+      "id": "ro-easy-010",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Romani 8:28",
+      "prompt": "De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu,",
+      "missing": "și anume spre binele celor ce sunt chemați după planul Său.",
+      "suffix": "",
+      "distractors": [
+        "și le aducem mulțumire în toate împrejurările vieții.",
+        "căci El nu lasă niciodată pe cel neprihănit să se clatine.",
+        "și Duhul Sfânt mijlocește pentru ei cu suspine negrăite."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["chemați", "planul", "binele"],
+      "hint": "Despre scopul bun al lui Dumnezeu în toate împrejurările.",
+      "context": "Promisiunea din Romani 8 că Dumnezeu întoarce toate lucrurile spre binele copiilor Săi."
+    },
+    {
+      "id": "ro-easy-011",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Romani 6:23",
+      "prompt": "Fiindcă plata păcatului este moartea,",
+      "missing": "dar darul fără plată al lui Dumnezeu este viața veșnică în Isus Hristos, Domnul nostru.",
+      "suffix": "",
+      "distractors": [
+        "dar rugăciunea celor drepți este ascultată înaintea tronului Său.",
+        "iar cei ce se pocăiesc vor primi iertarea greșelilor lor.",
+        "dar cuvântul Domnului rămâne în veac pentru cei credincioși."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["darul", "viața", "veșnică"],
+      "hint": "Contrastul dintre urmarea păcatului și harul lui Dumnezeu.",
+      "context": "Rezumat clar al Evangheliei: consecința păcatului versus darul mântuirii în Hristos."
+    },
+    {
+      "id": "ro-easy-012",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Efeseni 2:8",
+      "prompt": "Căci prin har ați fost mântuiți, prin credință. Și aceasta nu vine de la voi,",
+      "missing": "ci este darul lui Dumnezeu.",
+      "suffix": "",
+      "distractors": [
+        "ci prin rânduiala Legii și a prorocilor.",
+        "ci este rodul faptelor voastre bune.",
+        "ci prin înțelepciunea acestei lumi."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["darul", "Dumnezeu"],
+      "hint": "Despre mântuirea ca dar nemeritat.",
+      "context": "Apostolul Pavel subliniază că mântuirea nu se câștigă prin merite, ci se primește prin har."
+    },
+    {
+      "id": "ro-easy-013",
+      "difficulty": "easy",
+      "category": "proverbs",
+      "ref": "Proverbe 3:5",
+      "prompt": "Încrede-te în Domnul din toată inima ta",
+      "missing": "și nu te bizui pe înțelepciunea ta!",
+      "suffix": "",
+      "distractors": [
+        "și umblă în calea poruncilor Lui!",
+        "și El îți va lungi zilele vieții!",
+        "și nu te teme de oamenii cei răi!"
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["bizui", "înțelepciunea"],
+      "hint": "Îndemn la încredere deplină în Dumnezeu, nu în propria minte.",
+      "context": "Unul dintre cele mai cunoscute proverbe despre credință și smerenie."
+    },
+    {
+      "id": "ro-easy-014",
+      "difficulty": "easy",
+      "category": "proverbs",
+      "ref": "Proverbe 1:7",
+      "prompt": "Frica Domnului este începutul științei,",
+      "missing": "dar nebunii nesocotesc înțelepciunea și învățătura.",
+      "suffix": "",
+      "distractors": [
+        "iar dragostea de Dumnezeu este împlinirea Legii.",
+        "și calea celor drepți strălucește ca lumina.",
+        "dar mândria merge înaintea pieirii."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["nebunii", "nesocotesc", "înțelepciunea"],
+      "hint": "Motto-ul cărții Proverbelor.",
+      "context": "Adevărata cunoaștere începe cu respectul și reverența față de Dumnezeu."
+    },
+    {
+      "id": "ro-easy-015",
+      "difficulty": "easy",
+      "category": "proverbs",
+      "ref": "Proverbe 18:10",
+      "prompt": "Numele Domnului este un turn tare;",
+      "missing": "cel neprihănit fuge în el și stă la adăpost.",
+      "suffix": "",
+      "distractors": [
+        "nimeni nu-l poate dărâma în ziua bătăliei.",
+        "porțile lui stau deschise zi și noapte.",
+        "îngerii Lui păzesc zidurile cetății."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["neprihănit", "fuge", "adăpost"],
+      "hint": "Imaginea unei fortărețe de protecție pentru cel drept.",
+      "context": "Caracterul și numele lui Dumnezeu sunt o protecție sigură pentru cei credincioși."
+    },
+    {
+      "id": "ro-easy-016",
+      "difficulty": "easy",
+      "category": "proverbs",
+      "ref": "Proverbe 15:1",
+      "prompt": "Un răspuns blând potolește mânia,",
+      "missing": "dar o vorbă aspră ațâță mânia.",
+      "suffix": "",
+      "distractors": [
+        "iar tăcerea înțeleaptă aduce pacea în casă.",
+        "și câștigă prietenia celor din jur.",
+        "dar inima mândră nu primește mustrarea."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["vorbă", "aspră", "ațâță"],
+      "hint": "Înțelepciune practică despre felul în care vorbim.",
+      "context": "Modul în care răspundem poate stinge un conflict sau îl poate aprinde și mai tare."
+    },
+    {
+      "id": "ro-easy-017",
+      "difficulty": "easy",
+      "category": "old_testament",
+      "ref": "Geneza 1:1",
+      "prompt": "La început, Dumnezeu a făcut",
+      "missing": "cerurile și pământul.",
+      "suffix": "",
+      "distractors": [
+        "lumina și întunericul.",
+        "mările și uscatul.",
+        "soarele, luna și stelele."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["cerurile", "pământul"],
+      "hint": "Primul verset din Biblie.",
+      "context": "Relatarea creației începe cu mărturisirea că Dumnezeu este Creatorul întregului univers."
+    },
+    {
+      "id": "ro-easy-018",
+      "difficulty": "easy",
+      "category": "old_testament",
+      "ref": "Iosua 1:9",
+      "prompt": "Nu ți-am dat Eu oare porunca aceasta: „Întărește-te și îmbărbătează-te”?",
+      "missing": "Nu te înspăimânta și nu te îngrozi, căci Domnul Dumnezeul tău este cu tine în tot ce vei face.",
+      "suffix": "",
+      "distractors": [
+        "Mergi înainte cu poporul acesta și vei birui toate cetățile Canaanului.",
+        "Păzește cartea Legii acesteia și vei izbuti în toate căile tale.",
+        "Ridică-te și treci Iordanul, căci Eu îți dau țara aceasta în stăpânire."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["înspăimânta", "îngrozi", "tine"],
+      "hint": "Încurajarea dată lui Iosua la preluarea conducerii.",
+      "context": "Dumnezeu îl îmbărbătează pe Iosua promițându-i prezența Sa neîncetată."
+    },
+    {
+      "id": "ro-easy-019",
+      "difficulty": "easy",
+      "category": "old_testament",
+      "ref": "Ieremia 29:11",
+      "prompt": "Căci Eu știu gândurile pe care le am cu privire la voi, zice Domnul,",
+      "missing": "gânduri de pace, și nu de nenorocire, ca să vă dau un viitor și o nădejde.",
+      "suffix": "",
+      "distractors": [
+        "gânduri de îndurare și de milă pentru toți cei ce se întorc la Mine.",
+        "ca să vă aduc înapoi în țara părinților voștri cu bucurie.",
+        "căci Eu sunt Domnul care cercetează inimile și rărunchii."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["pace", "viitor", "nădejde"],
+      "hint": "Promisiunea de speranță din scrisoarea către exilații din Babilon.",
+      "context": "Chiar și în vreme de exil, Dumnezeu le promite copiilor Săi un viitor plin de speranță."
+    },
+    {
+      "id": "ro-easy-020",
+      "difficulty": "easy",
+      "category": "old_testament",
+      "ref": "Isaia 40:31",
+      "prompt": "Dar cei ce se încred în Domnul își înnoiesc puterea, ei zboară ca vulturii;",
+      "missing": "aleargă și nu obosesc, umblă și nu ostenesc.",
+      "suffix": "",
+      "distractors": [
+        "cântă laude Domnului și se bucură în fiecare dimineață.",
+        "biruiesc vrăjmașii și moștenesc pământul cel făgăduit.",
+        "stau tari ca munții și nu se clatină în furtună."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["aleargă", "obosesc", "ostenesc"],
+      "hint": "Imaginea vulturilor și a puterii reînnoite.",
+      "context": "Promisiunea că Dumnezeu dă putere nouă celor obosiți care nădăjduiesc în El."
+    },
+    {
+      "id": "ro-medium-001",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "Ioan 8:32",
+      "prompt": "Veți cunoaște adevărul,",
+      "missing": "și adevărul vă va face slobozi.",
+      "suffix": "",
+      "distractors": [
+        "și adevărul vă va călăuzi în toată viața.",
+        "și lumina lui va străluci peste voi.",
+        "și inimile voastre se vor umple de bucurie."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["adevărul", "face", "slobozi"],
+      "hint": "Cuvintele lui Isus despre eliberarea adusă de adevăr.",
+      "context": "Isus le vorbește celor ce au crezut în El despre adevărata libertate spirituală."
+    },
+    {
+      "id": "ro-medium-002",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "Matei 5:16",
+      "prompt": "Tot așa să lumineze și lumina voastră înaintea oamenilor, ca ei să vadă faptele voastre bune",
+      "missing": "și să slăvească pe Tatăl vostru, care este în ceruri.",
+      "suffix": "",
+      "distractors": [
+        "și să cunoască că sunteți ucenicii Mei.",
+        "și să se întoarcă de la căile lor cele rele.",
+        "și să umble și ei în dragoste și adevăr."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["slăvească", "Tatăl", "ceruri"],
+      "hint": "Scopul faptelor bune în Predica de pe Munte.",
+      "context": "Mărturia creștină are ca scop final glorificarea lui Dumnezeu, nu lauda personală."
+    },
+    {
+      "id": "ro-medium-003",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "Ioan 10:10",
+      "prompt": "Hoțul nu vine decât să fure, să înjunghie și să prăpădească.",
+      "missing": "Eu am venit ca oile să aibă viață, și s-o aibă din belșug.",
+      "suffix": "",
+      "distractors": [
+        "Eu sunt Păstorul cel bun care Își dă viața pentru turma Sa.",
+        "Eu am venit să caut și să mântuiesc ce era pierdut.",
+        "Eu le dau viață veșnică și nimeni nu le va smulge din mâna Mea."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["oile", "viață", "belșug"],
+      "hint": "Contrastul dintre hoț și Păstorul cel bun.",
+      "context": "Isus Își descrie misiunea de a dărui viață deplină și abundentă celor ce Îl urmează."
+    },
+    {
+      "id": "ro-medium-004",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "Matei 28:20",
+      "prompt": "Și învățați-i să păzească tot ce v-am poruncit.",
+      "missing": "Și iată că Eu sunt cu voi în toate zilele, până la sfârșitul veacului.",
+      "suffix": "",
+      "distractors": [
+        "Și Duhul Adevărului vă va călăuzi în toate lucrurile.",
+        "Și semnele acestea îi vor însoți pe cei ce vor crede.",
+        "Și veți primi o putere când Se va coborî Duhul Sfânt peste voi."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["voi", "zilele", "veacului"],
+      "hint": "Promisiunea finală din Marea Trimitere.",
+      "context": "Ultimele cuvinte ale lui Isus în Evanghelia după Matei, asigurându-i pe ucenici de prezența Sa."
+    },
+    {
+      "id": "ro-medium-005",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalmul 27:1",
+      "prompt": "Domnul este lumina și mântuirea mea:",
+      "missing": "de cine să mă tem? Domnul este sprijinitorul vieții mele: de cine să-mi fie frică?",
+      "suffix": "",
+      "distractors": [
+        "El mă scoate din groapa pieirii și îmi pune picioarele pe stâncă.",
+        "El îmi luminează fața și mă acoperă cu îndurarea Lui.",
+        "împotriva cui să mă lupt dacă El merge înaintea mea?"
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["tem", "sprijinitorul", "frică"],
+      "hint": "Două întrebări retorice despre curajul în Domnul.",
+      "context": "David mărturisește că prezența lui Dumnezeu alungă orice teamă."
+    },
+    {
+      "id": "ro-medium-006",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalmul 37:4",
+      "prompt": "Domnul să-ți fie desfătarea,",
+      "missing": "și El îți va da tot ce-ți dorește inima.",
+      "suffix": "",
+      "distractors": [
+        "și El va face să strălucească dreptatea ta ca lumina.",
+        "și pașii tăi nu vor aluneca pe cărările vieții.",
+        "și pacea Lui va rămâne peste casa ta."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["da", "dorește", "inima"],
+      "hint": "Despre bucuria în Domnul și împlinirea dorințelor inimii.",
+      "context": "Când bucuria noastră supremă este în Dumnezeu, El ne aliniază și ne împlinește dorințele."
+    },
+    {
+      "id": "ro-medium-007",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalmul 51:10",
+      "prompt": "Zidește în mine o inimă curată, Dumnezeule,",
+      "missing": "pune în mine un duh nou și statornic!",
+      "suffix": "",
+      "distractors": [
+        "spală-mă de toate fărădelegile mele și curăță-mă!",
+        "nu mă lepăda de la fața Ta în ziua necazului!",
+        "învață-mă să umblu în adevărul și legea Ta!"
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["duh", "nou", "statornic"],
+      "hint": "Rugăciunea de pocăință a lui David.",
+      "context": "David cere o transformare lăuntrică profundă, nu doar o iertare formală."
+    },
+    {
+      "id": "ro-medium-008",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalmul 91:1",
+      "prompt": "Cel ce stă sub ocrotirea Celui Preaînalt",
+      "missing": "și se odihnește",
+      "suffix": "la umbra Celui Atotputernic",
+      "distractors": [
+        "și se ascunde",
+        "și se bucură",
+        "și rămâne"
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["odihnește", "umbra"],
+      "hint": "Completare la mijlocul primului verset din Psalmul 91.",
+      "context": "Psalmul 91 descrie siguranța deplină a celui ce locuiește în prezența lui Dumnezeu."
+    },
+    {
+      "id": "ro-medium-009",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "2 Timotei 1:7",
+      "prompt": "Căci Dumnezeu nu ne-a dat un duh de frică,",
+      "missing": "ci de putere, de dragoste și de chibzuință.",
+      "suffix": "",
+      "distractors": [
+        "ci de bucurie, de pace și de îndelungă răbdare.",
+        "ci de credință, de nădejde și de smerenie.",
+        "ci de curaj, de sfințenie și de înțelepciune."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["putere", "dragoste", "chibzuință"],
+      "hint": "Trei calități ale Duhului dat de Dumnezeu, în opoziție cu frica.",
+      "context": "Pavel îl încurajează pe tânărul Timotei să slujească fără teamă."
+    },
+    {
+      "id": "ro-medium-010",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "Galateni 5:22",
+      "prompt": "Roada Duhului, dimpotrivă, este: dragostea, bucuria, pacea,",
+      "missing": "îndelunga răbdare, bunătatea, facerea de bine, credincioșia,",
+      "suffix": "",
+      "distractors": [
+        "smerenia, blândețea, dreptatea, curăția inimii,",
+        "înțelepciunea, priceperea, tăria, temerea de Domnul,",
+        "credința, nădejdea, ascultarea, mulțumirea,"
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["răbdare", "bunătatea", "credincioșia"],
+      "hint": "Continuarea listei cu roada Duhului Sfânt.",
+      "context": "Caracterul produs de Duhul Sfânt în viața credinciosului, în contrast cu faptele firii."
+    },
+    {
+      "id": "ro-medium-011",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "1 Corinteni 13:13",
+      "prompt": "Acum dar rămân acestea trei: credința, nădejdea și dragostea;",
+      "missing": "dar cea mai mare dintre ele este dragostea.",
+      "suffix": "",
+      "distractors": [
+        "iar temelia tuturor este credința neclintită.",
+        "și fără ele nimeni nu poate plăcea lui Dumnezeu.",
+        "care nu vor pieri niciodată în veșnicie."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["mare", "dragostea"],
+      "hint": "Concluzia imnului dragostei din 1 Corinteni 13.",
+      "context": "Dintre cele trei virtuți creștine fundamentale, dragostea are întâietate veșnică."
+    },
+    {
+      "id": "ro-medium-012",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "Evrei 11:1",
+      "prompt": "Și credința este o încredere neclintită în lucrurile nădăjduite,",
+      "missing": "o puternică încredințare despre lucrurile care nu se văd.",
+      "suffix": "",
+      "distractors": [
+        "o lumină vie care călăuzește pașii celor neprihăniți.",
+        "o ancoră tare pentru suflet în mijlocul încercărilor.",
+        "o mărturie vie despre puterea lui Dumnezeu."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["încredințare", "lucrurile", "văd"],
+      "hint": "Definiția biblică a credinței.",
+      "context": "Capitolul 11 din Evrei începe cu definirea credinței, urmată de exemplele eroilor credinței."
+    },
+    {
+      "id": "ro-medium-013",
+      "difficulty": "medium",
+      "category": "proverbs",
+      "ref": "Proverbe 4:23",
+      "prompt": "Păzește-ți inima mai mult decât orice,",
+      "missing": "căci din ea ies izvoarele vieții.",
+      "suffix": "",
+      "distractors": [
+        "căci Domnul cercetează gândurile ascunse.",
+        "căci ea este locul unde locuiește înțelepciunea.",
+        "căci din ea se nasc cuvintele gurii tale."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["izvoarele", "vieții"],
+      "hint": "Motivul pentru care trebuie să ne veghem inima.",
+      "context": "Inima (centrul vieții lăuntrice) determină direcția și calitatea întregii noastre trăiri."
+    },
+    {
+      "id": "ro-medium-014",
+      "difficulty": "medium",
+      "category": "proverbs",
+      "ref": "Proverbe 16:3",
+      "prompt": "Încredințează-ți lucrările în mâna Domnului,",
+      "missing": "și îți vor izbuti planurile.",
+      "suffix": "",
+      "distractors": [
+        "și El îți va da odihnă de jur împrejur.",
+        "și casa ta va fi plină de binecuvântare.",
+        "și nu te vei teme de ziua de mâine."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["izbuti", "planurile"],
+      "hint": "Făgăduința pentru cel ce își pune munca și planurile înaintea lui Dumnezeu.",
+      "context": "Succesul durabil vine atunci când ne încredințăm proiectele în mâna lui Dumnezeu."
+    },
+    {
+      "id": "ro-medium-015",
+      "difficulty": "medium",
+      "category": "proverbs",
+      "ref": "Proverbe 22:6",
+      "prompt": "Învață pe copil calea pe care trebuie s-o urmeze,",
+      "missing": "și când va îmbătrâni, nu se va abate de la ea.",
+      "suffix": "",
+      "distractors": [
+        "și va aduce multă bucurie părinților săi.",
+        "și va crește în înțelepciune și har înaintea oamenilor.",
+        "și Domnul îl va păzi de orice cursă a celui rău."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["îmbătrâni", "abate"],
+      "hint": "Principiu despre educația timpurie și roadele ei pe viață.",
+      "context": "Învățătura sănătoasă primită în copilărie lasă o amprentă de durată."
+    },
+    {
+      "id": "ro-medium-016",
+      "difficulty": "medium",
+      "category": "proverbs",
+      "ref": "Proverbe 17:17",
+      "prompt": "Prietenul adevărat iubește oricând,",
+      "missing": "și în nenorocire ajunge ca un frate.",
+      "suffix": "",
+      "distractors": [
+        "și nu ține minte greșelile din trecut.",
+        "și dă sfaturi bune din toată inima lui.",
+        "și rămâne credincios până la sfârșitul vieții."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["nenorocire", "frate"],
+      "hint": "Valoarea prieteniei loiale în vremuri grele.",
+      "context": "Adevărata prietenie se dovedește mai ales în momentele de încercare."
+    },
+    {
+      "id": "ro-medium-017",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Isaia 41:10",
+      "prompt": "Nu te teme, căci Eu sunt cu tine; nu te uita cu îngrijorare, căci Eu sunt Dumnezeul tău;",
+      "missing": "Eu te întăresc, tot Eu îți vin în ajutor. Eu te sprijin cu dreapta Mea biruitoare.",
+      "suffix": "",
+      "distractors": [
+        "Eu îți netezesc cărarea și merg înaintea ta în ziua bătăliei.",
+        "Eu am întins cerurile și am întemeiat pământul cu puterea Mea.",
+        "Eu îți ascult strigătul și te scap din mâna celor ce te asupresc."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["întăresc", "ajutor", "biruitoare"],
+      "hint": "Trei promisiuni de sprijin din partea lui Dumnezeu.",
+      "context": "Cuvânt de mângâiere și încurajare prin profetul Isaia pentru poporul lui Dumnezeu."
+    },
+    {
+      "id": "ro-medium-018",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Mica 6:8",
+      "prompt": "Ți s-a arătat, omule, ce este bine, și ce alta cere Domnul de la tine",
+      "missing": "decât să faci dreptate, să iubești mila și să umbli smerit cu Dumnezeul tău?",
+      "suffix": "",
+      "distractors": [
+        "decât să aduci jertfe curate și să păzești sărbătorile Lui?",
+        "decât să-L iubești din toată inima și să te temi de numele Lui?",
+        "decât să vestești adevărul și să ajuți pe cei săraci?"
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["dreptate", "mila", "smerit"],
+      "hint": "Cele trei cerințe esențiale ale lui Dumnezeu în profetul Mica.",
+      "context": "Dumnezeu prețuiește trăirea dreaptă, milostivă și smerită mai presus de ritualuri."
+    },
+    {
+      "id": "ro-medium-019",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Exodul 14:14",
+      "prompt": "Domnul se va lupta pentru voi,",
+      "missing": "dar voi stați liniștiți.",
+      "suffix": "",
+      "distractors": [
+        "iar voi ridicați-vă steagurile spre cer.",
+        "și apele mării se vor despărți înaintea voastră.",
+        "căci El este un războinic viteaz."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["voi", "stați", "liniștiți"],
+      "hint": "Cuvintele lui Moise la Marea Roșie.",
+      "context": "În fața unui pericol imposibil, Dumnezeu cheamă poporul la liniște și încredere în izbăvirea Lui."
+    },
+    {
+      "id": "ro-medium-020",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Plângerile lui Ieremia 3:22-23",
+      "prompt": "Bunătățile Domnului nu s-au sfârșit, îndurările Lui nu sunt la capăt,",
+      "missing": "ci se înnoiesc în fiecare dimineață. Și credincioșia Ta este atât de mare!",
+      "suffix": "",
+      "distractors": [
+        "căci El este milostiv și îndelung răbdător față de poporul Său.",
+        "ele țin din veșnicie în veșnicie pentru cei ce se tem de El.",
+        "și nu Se va mânia pe vecie asupra copiilor oamenilor."
+      ],
+      "acceptedAnswers": [],
+      "keywords": ["înnoiesc", "dimineață", "credincioșia"],
+      "hint": "Despre mila care se reînnoiește zilnic.",
+      "context": "Chiar în mijlocul jalei pentru Ierusalim, profetul se sprijină pe credincioșia statornică a lui Dumnezeu."
+    },
+    {
+      "id": "ro-hard-001",
+      "difficulty": "hard",
+      "category": "gospels",
+      "ref": "Ioan 15:5",
+      "prompt": "Eu sunt Vița, voi sunteți mlădițele. Cine rămâne în Mine și în cine rămân Eu aduce multă roadă,",
+      "missing": "căci despărțiți de Mine nu puteți face nimic.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "fiindcă despărțiți de Mine nu puteți face nimic."
+      ],
+      "keywords": ["despărțiți", "Mine", "nimic"],
+      "hint": "Pilda viței și a mlădițelor, despre dependența totală de Hristos.",
+      "context": "Isus le arată ucenicilor că rodirea spirituală este posibilă numai prin rămânerea în El."
+    },
+    {
+      "id": "ro-hard-002",
+      "difficulty": "hard",
+      "category": "gospels",
+      "ref": "Luca 6:31",
+      "prompt": "Ce voiți să vă facă vouă oamenii,",
+      "missing": "faceți-le și voi la fel.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "faceți-le și voi asemenea."
+      ],
+      "keywords": ["faceți", "voi", "fel"],
+      "hint": "Regula de aur rostită de Isus.",
+      "context": "Principiu fundamental al iubirii aproapelui în învățătura lui Isus."
+    },
+    {
+      "id": "ro-hard-003",
+      "difficulty": "hard",
+      "category": "gospels",
+      "ref": "Matei 7:7",
+      "prompt": "Cereți, și vi se va da; căutați, și veți găsi;",
+      "missing": "bateți, și vi se va deschide.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["bateți", "deschide"],
+      "hint": "A treia parte a îndemnului la perseverență în rugăciune.",
+      "context": "Isus încurajează stăruința în rugăciune, asigurându-ne că Tatăl răspunde."
+    },
+    {
+      "id": "ro-hard-004",
+      "difficulty": "hard",
+      "category": "gospels",
+      "ref": "Ioan 16:33",
+      "prompt": "În lume veți avea necazuri; dar îndrăzniți,",
+      "missing": "Eu am biruit lumea.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["Eu", "biruit", "lumea"],
+      "hint": "Cuvânt de îmbărbătare rostit înainte de rugăciunea din Ghetsimani.",
+      "context": "Isus nu promite lipsa încercărilor, ci pace și curaj datorită biruinței Sale."
+    },
+    {
+      "id": "ro-hard-005",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalmul 34:8",
+      "prompt": "Gustați și vedeți ce bun este Domnul!",
+      "missing": "Ferice de omul care se încrede în El!",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["Ferice", "omul", "încrede"],
+      "hint": "Chemarea la experiența personală a bunătății lui Dumnezeu.",
+      "context": "David îi invită pe ascultători să experimenteze personal purtarea de grijă a Domnului."
+    },
+    {
+      "id": "ro-hard-006",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalmul 103:2",
+      "prompt": "Binecuvântează, suflete, pe Domnul",
+      "missing": "și nu uita niciuna din binefacerile Lui!",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "și nu uita niciuna dintre binefacerile Lui!"
+      ],
+      "keywords": ["uita", "niciuna", "binefacerile"],
+      "hint": "Îndemnul de a nu uita darurile primite de la Dumnezeu.",
+      "context": "Psalmul 103 este un imn de recunoștință pentru iertarea, vindecarea și îndurarea Domnului."
+    },
+    {
+      "id": "ro-hard-007",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalmul 139:14",
+      "prompt": "Te laud că sunt o făptură așa de minunată.",
+      "missing": "Minunate sunt lucrările Tale, și ce bine vede sufletul meu lucrul acesta!",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["Minunate", "lucrările", "sufletul"],
+      "hint": "Reflecție asupra modului minunat în care Dumnezeu ne-a creat.",
+      "context": "Psalmul 139 meditează la atotștiința și grija creatoare a lui Dumnezeu."
+    },
+    {
+      "id": "ro-hard-008",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalmul 121:1-2",
+      "prompt": "Îmi ridic ochii spre munți... De unde-mi va veni ajutorul?",
+      "missing": "Ajutorul îmi vine de la Domnul, care a făcut cerurile și pământul.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["Ajutorul", "Domnul", "cerurile"],
+      "hint": "Răspunsul pelerinului care privește spre Ierusalim.",
+      "context": "Cântare a treptelor care mărturisește că ajutorul adevărat vine de la Creator."
+    },
+    {
+      "id": "ro-hard-009",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "Romani 12:2",
+      "prompt": "Să nu vă potriviți chipului veacului acestuia, ci să vă prefaceți, prin înnoirea minții voastre,",
+      "missing": "ca să puteți deosebi bine voia lui Dumnezeu: cea bună, plăcută și desăvârșită.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["deosebi", "voia", "desăvârșită"],
+      "hint": "Scopul înnoirii minții creștine.",
+      "context": "Transformarea minții ne ajută să discernem și să împlinim voia lui Dumnezeu."
+    },
+    {
+      "id": "ro-hard-010",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "Filipeni 4:6-7",
+      "prompt": "Nu vă îngrijorați de nimic; ci, în orice lucru, aduceți cererile voastre la cunoștința lui Dumnezeu, prin rugăciuni și cereri, cu mulțumiri.",
+      "missing": "Și pacea lui Dumnezeu, care întrece orice pricepere, vă va păzi inimile și gândurile în Hristos Isus.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["pacea", "pricepere", "păzi"],
+      "hint": "Rezultatul rugăciunii făcute cu mulțumire.",
+      "context": "Pacea supranaturală a lui Dumnezeu devine o gardă pentru inima și mintea noastră."
+    },
+    {
+      "id": "ro-hard-011",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "Romani 5:8",
+      "prompt": "Dar Dumnezeu Își arată dragostea față de noi prin faptul că,",
+      "missing": "pe când eram noi încă păcătoși,",
+      "suffix": "Hristos a murit pentru noi.",
+      "distractors": [],
+      "acceptedAnswers": [
+        "când eram noi încă păcătoși,"
+      ],
+      "keywords": ["eram", "încă", "păcătoși"],
+      "hint": "Starea noastră atunci când Hristos S-a jertfit pentru noi.",
+      "context": "Dragostea lui Dumnezeu nu a așteptat să devenim buni, ci s-a arătat când eram păcătoși."
+    },
+    {
+      "id": "ro-hard-012",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "Iacov 1:5",
+      "prompt": "Dacă vreunuia dintre voi îi lipsește înțelepciunea, s-o ceară de la Dumnezeu,",
+      "missing": "care dă tuturor cu mână largă și fără mustrare, și ea îi va fi dată.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["mână", "largă", "mustrare"],
+      "hint": "Cum răspunde Dumnezeu celui ce cere înțelepciune.",
+      "context": "Dumnezeu dăruiește înțelepciune cu generozitate, fără să ne reproșeze lipsurile."
+    },
+    {
+      "id": "ro-hard-013",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbe 3:6",
+      "prompt": "Recunoaște-L în toate căile tale,",
+      "missing": "și El îți va netezi cărările.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["El", "netezi", "cărările"],
+      "hint": "Continuarea îndemnului din Proverbe 3:5.",
+      "context": "Când Îl recunoaștem pe Dumnezeu în toate deciziile, El ne călăuzește drumul."
+    },
+    {
+      "id": "ro-hard-014",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbe 16:9",
+      "prompt": "Inima omului se gândește pe ce cale să meargă,",
+      "missing": "dar Domnul îi îndreaptă pașii.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["Domnul", "îndreaptă", "pașii"],
+      "hint": "Relația dintre planificarea umană și suveranitatea divină.",
+      "context": "Omul își face planuri, însă Dumnezeu este Cel care cârmuiește pașii."
+    },
+    {
+      "id": "ro-hard-015",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbe 11:25",
+      "prompt": "Sufletul binefăcător va fi săturat,",
+      "missing": "și cel ce udă pe alții va fi udat și el.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["udă", "udat", "alții"],
+      "hint": "Principiul generozității care se întoarce spre cel darnic.",
+      "context": "Dărnicia și slujirea altora aduc binecuvântare și asupra celui ce dăruiește."
+    },
+    {
+      "id": "ro-hard-016",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbe 19:21",
+      "prompt": "Omul face multe planuri în inima lui,",
+      "missing": "dar hotărârea Domnului, aceea se împlinește.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["hotărârea", "Domnului", "împlinește"],
+      "hint": "Planurile omenești față în față cu voia Domnului.",
+      "context": "Planurile noastre sunt trecătoare, dar scopul lui Dumnezeu rămâne statornic."
+    },
+    {
+      "id": "ro-hard-017",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Deuteronom 31:6",
+      "prompt": "Întăriți-vă și îmbărbătați-vă! Nu vă temeți și nu vă înspăimântați de ei,",
+      "missing": "căci Domnul Dumnezeul tău va merge El Însuși cu tine, nu te va părăsi și nu te va lăsa.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["merge", "părăsi", "lăsa"],
+      "hint": "Cuvintele lui Moise către Israel înainte de intrarea în Canaan.",
+      "context": "Promisiunea că Dumnezeu nu Își părăsește niciodată poporul."
+    },
+    {
+      "id": "ro-hard-018",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Isaia 26:3",
+      "prompt": "Celui cu inima tare, Tu îi chezășuiești pacea,",
+      "missing": "da, pacea, căci se încrede în Tine.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["pacea", "încrede", "Tine"],
+      "hint": "Despre pacea statornică a celui ce se sprijină pe Dumnezeu.",
+      "context": "Stabilitatea sufletească și pacea profundă izvorăsc din încrederea în Domnul."
+    },
+    {
+      "id": "ro-hard-019",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Naum 1:7",
+      "prompt": "Domnul este bun, El este un loc de scăpare în ziua necazului;",
+      "missing": "și cunoaște pe cei ce se încred în El.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["cunoaște", "încred", "El"],
+      "hint": "Mângâierea din cartea profetului Naum.",
+      "context": "Chiar și într-o carte despre judecată, Dumnezeu Își arată grija față de cei credincioși."
+    },
+    {
+      "id": "ro-hard-020",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Habacuc 3:18",
+      "prompt": "eu tot mă voi bucura în Domnul,",
+      "missing": "mă voi bucura în Dumnezeul mântuirii mele!",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [],
+      "keywords": ["bucura", "Dumnezeul", "mântuirii"],
+      "hint": "Cântarea de credință a lui Habacuc chiar și în vremuri de lipsă.",
+      "context": "Bucuria adevărată în Dumnezeu nu depinde de belșugul exterior, ci de mântuirea Lui."
+    }
+  ]
+}

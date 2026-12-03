@@ -1,0 +1,1076 @@
+{
+  "lang": "en",
+  "translation": "KJV",
+  "items": [
+    {
+      "id": "en-easy-001",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "John 3:16",
+      "prompt": "For God so loved the world, that he gave his only begotten Son,",
+      "missing": "that whosoever believeth in him should not perish, but have everlasting life.",
+      "suffix": "",
+      "distractors": [
+        "that he might judge the nations in righteousness and truth.",
+        "that every knee should bow and every tongue confess his glory.",
+        "that the law might be fulfilled in the sight of all Israel."
+      ],
+      "acceptedAnswers": [
+        "that whoever believes in him should not perish but have everlasting life"
+      ],
+      "keywords": ["believeth", "perish", "everlasting", "life"],
+      "hint": "Jesus speaking to Nicodemus at night.",
+      "context": "A central Gospel verse about God's love and salvation through faith."
+    },
+    {
+      "id": "en-easy-002",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalm 23:1",
+      "prompt": "The LORD is my shepherd;",
+      "missing": "I shall not want.",
+      "suffix": "",
+      "distractors": [
+        "I will fear no evil.",
+        "he leadeth me beside still waters.",
+        "my cup runneth over."
+      ],
+      "acceptedAnswers": ["I shall not want"],
+      "keywords": ["shall", "not", "want"],
+      "hint": "Opening line of the Shepherd's Psalm.",
+      "context": "David expresses complete trust in the LORD's provision and care."
+    },
+    {
+      "id": "en-easy-003",
+      "difficulty": "easy",
+      "category": "old_testament",
+      "ref": "Genesis 1:1",
+      "prompt": "In the beginning God created",
+      "missing": "the heaven and the earth.",
+      "suffix": "",
+      "distractors": [
+        "the sun, the moon, and the stars.",
+        "the light and divided it from the darkness.",
+        "man in his own image and likeness."
+      ],
+      "acceptedAnswers": ["the heavens and the earth", "the heaven and the earth"],
+      "keywords": ["heaven", "earth"],
+      "hint": "The very first verse of the Bible.",
+      "context": "The opening declaration of creation in the Book of Genesis."
+    },
+    {
+      "id": "en-easy-004",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Philippians 4:13",
+      "prompt": "I can do all things",
+      "missing": "through Christ which strengtheneth me.",
+      "suffix": "",
+      "distractors": [
+        "by the power of the Spirit within me.",
+        "for the glory of God the Father.",
+        "according to the riches of his grace."
+      ],
+      "acceptedAnswers": [
+        "through Christ who strengthens me",
+        "through Christ which strengthens me"
+      ],
+      "keywords": ["Christ", "strengtheneth"],
+      "hint": "Paul writing from prison about contentment in every circumstance.",
+      "context": "Paul affirms that strength to endure both abundance and need comes from Christ."
+    },
+    {
+      "id": "en-easy-005",
+      "difficulty": "easy",
+      "category": "proverbs",
+      "ref": "Proverbs 3:5",
+      "prompt": "Trust in the LORD with all thine heart;",
+      "missing": "and lean not unto thine own understanding.",
+      "suffix": "",
+      "distractors": [
+        "and he shall give thee the desires of thine heart.",
+        "and walk not in the counsel of the ungodly.",
+        "and keep his commandments all thy days."
+      ],
+      "acceptedAnswers": [
+        "and lean not on your own understanding",
+        "and lean not unto your own understanding"
+      ],
+      "keywords": ["lean", "own", "understanding"],
+      "hint": "Wisdom about relying on God rather than human insight alone.",
+      "context": "A foundational proverb urging wholehearted reliance on the LORD."
+    },
+    {
+      "id": "en-easy-006",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "John 14:6",
+      "prompt": "Jesus saith unto him, I am the way,",
+      "missing": "the truth, and the life: no man cometh unto the Father, but by me.",
+      "suffix": "",
+      "distractors": [
+        "the light, and the door: whosoever entereth in shall be saved.",
+        "the resurrection, and the shepherd: my sheep hear my voice.",
+        "the bread, and the vine: abide in me and bear much fruit."
+      ],
+      "acceptedAnswers": [
+        "the truth and the life no one comes to the Father except through me"
+      ],
+      "keywords": ["truth", "life", "Father"],
+      "hint": "Jesus answering Thomas's question about where he is going.",
+      "context": "One of Jesus's 'I AM' statements in the Upper Room discourse."
+    },
+    {
+      "id": "en-easy-007",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Romans 8:28",
+      "prompt": "And we know that all things work together for good",
+      "missing": "to them that love God, to them who are the called according to his purpose.",
+      "suffix": "",
+      "distractors": [
+        "to them that walk uprightly and keep his statutes.",
+        "to them that wait upon the LORD with patience and hope.",
+        "to them that endure temptation until the coming of the Lord."
+      ],
+      "acceptedAnswers": [
+        "for those who love God who are called according to his purpose"
+      ],
+      "keywords": ["love", "called", "purpose"],
+      "hint": "A reassuring promise in Romans 8 about God's providence.",
+      "context": "Paul assures believers that God weaves every circumstance toward his redemptive purpose."
+    },
+    {
+      "id": "en-easy-008",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalm 119:105",
+      "prompt": "Thy word is a lamp unto my feet,",
+      "missing": "and a light unto my path.",
+      "suffix": "",
+      "distractors": [
+        "and a shield unto my soul.",
+        "and a strength unto my heart.",
+        "and a crown unto my head."
+      ],
+      "acceptedAnswers": ["and a light to my path"],
+      "keywords": ["light", "path"],
+      "hint": "An acrostic psalm celebrating Scripture as guidance in the dark.",
+      "context": "The psalmist compares God's word to illumination for each step."
+    },
+    {
+      "id": "en-easy-009",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "Matthew 11:28",
+      "prompt": "Come unto me, all ye that labour and are heavy laden,",
+      "missing": "and I will give you rest.",
+      "suffix": "",
+      "distractors": [
+        "and I will lift up your heads.",
+        "and ye shall find mercy in my sight.",
+        "and I will renew your strength like the eagle."
+      ],
+      "acceptedAnswers": ["and I will give you rest"],
+      "keywords": ["give", "rest"],
+      "hint": "Jesus's gentle invitation to the weary.",
+      "context": "Jesus contrasts his gentle yoke with heavy religious burdens."
+    },
+    {
+      "id": "en-easy-010",
+      "difficulty": "easy",
+      "category": "old_testament",
+      "ref": "Joshua 1:9",
+      "prompt": "Be strong and of a good courage; be not afraid, neither be thou dismayed:",
+      "missing": "for the LORD thy God is with thee whithersoever thou goest.",
+      "suffix": "",
+      "distractors": [
+        "for the battle is the LORD's and he will deliver thine enemies.",
+        "for his mercy endureth for ever over all his people.",
+        "for he hath given thee this good land for an inheritance."
+      ],
+      "acceptedAnswers": [
+        "for the LORD your God is with you wherever you go"
+      ],
+      "keywords": ["with", "thee", "whithersoever"],
+      "hint": "God's charge to Joshua as he prepares to lead Israel into Canaan.",
+      "context": "Joshua receives courage from the promise of God's constant presence."
+    },
+    {
+      "id": "en-easy-011",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Ephesians 2:8",
+      "prompt": "For by grace are ye saved through faith; and that not of yourselves:",
+      "missing": "it is the gift of God:",
+      "suffix": "",
+      "distractors": [
+        "it is the reward of the righteous:",
+        "it is the fruit of the Spirit:",
+        "it is the promise of the law:"
+      ],
+      "acceptedAnswers": ["it is the gift of God"],
+      "keywords": ["gift", "God"],
+      "hint": "Paul explaining salvation in Ephesians 2.",
+      "context": "Salvation is presented as an unearned gift rather than a human achievement."
+    },
+    {
+      "id": "en-easy-012",
+      "difficulty": "easy",
+      "category": "proverbs",
+      "ref": "Proverbs 1:7",
+      "prompt": "The fear of the LORD is the beginning of knowledge:",
+      "missing": "but fools despise wisdom and instruction.",
+      "suffix": "",
+      "distractors": [
+        "and the righteous delight in his commandments.",
+        "and he that seeketh it shall find life.",
+        "but the proud turn away from the path of truth."
+      ],
+      "acceptedAnswers": ["but fools despise wisdom and instruction"],
+      "keywords": ["fools", "despise", "wisdom", "instruction"],
+      "hint": "The motto near the opening of the Book of Proverbs.",
+      "context": "Establishes reverence for the LORD as the foundation of true knowledge."
+    },
+    {
+      "id": "en-easy-013",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalm 46:1",
+      "prompt": "God is our refuge and strength,",
+      "missing": "a very present help in trouble.",
+      "suffix": "",
+      "distractors": [
+        "a high tower in the day of battle.",
+        "a shepherd to guide us through the valley.",
+        "an everlasting light in the midst of darkness."
+      ],
+      "acceptedAnswers": ["a very present help in trouble"],
+      "keywords": ["present", "help", "trouble"],
+      "hint": "A psalm of confidence even if the earth be removed.",
+      "context": "Celebrates God's immediate protection in times of upheaval."
+    },
+    {
+      "id": "en-easy-014",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "Matthew 6:33",
+      "prompt": "But seek ye first the kingdom of God, and his righteousness;",
+      "missing": "and all these things shall be added unto you.",
+      "suffix": "",
+      "distractors": [
+        "and your joy shall be full in the land.",
+        "and ye shall never hunger nor thirst again.",
+        "and peace shall guard your hearts and minds."
+      ],
+      "acceptedAnswers": ["and all these things will be added to you"],
+      "keywords": ["these", "things", "added"],
+      "hint": "From the Sermon on the Mount on overcoming worry.",
+      "context": "Jesus teaches prioritizing God's kingdom over anxious pursuit of material needs."
+    },
+    {
+      "id": "en-easy-015",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "1 Corinthians 13:13",
+      "prompt": "And now abideth faith, hope, charity, these three;",
+      "missing": "but the greatest of these is charity.",
+      "suffix": "",
+      "distractors": [
+        "and without faith it is impossible to please God.",
+        "and by hope we are saved unto eternal life.",
+        "which are the bond of peace among the saints."
+      ],
+      "acceptedAnswers": ["but the greatest of these is love"],
+      "keywords": ["greatest", "charity"],
+      "hint": "Closing verse of the 'Love Chapter' (KJV uses 'charity').",
+      "context": "Paul concludes his hymn on love by ranking it above faith and hope."
+    },
+    {
+      "id": "en-easy-016",
+      "difficulty": "easy",
+      "category": "old_testament",
+      "ref": "Isaiah 40:31",
+      "prompt": "But they that wait upon the LORD shall renew their strength;",
+      "missing": "they shall mount up with wings as eagles;",
+      "suffix": "they shall run, and not be weary; and they shall walk, and not faint.",
+      "distractors": [
+        "they shall stand firm as cedars in Lebanon;",
+        "they shall flourish like palm trees in the courts;",
+        "they shall shine as the stars in the firmament;"
+      ],
+      "acceptedAnswers": ["they shall mount up with wings like eagles"],
+      "keywords": ["mount", "wings", "eagles"],
+      "hint": "A famous promise in Isaiah about soaring above weariness.",
+      "context": "Isaiah comforts exiles with the promise of God-given endurance."
+    },
+    {
+      "id": "en-easy-017",
+      "difficulty": "easy",
+      "category": "psalms",
+      "ref": "Psalm 23:4",
+      "prompt": "Yea, though I walk through the valley of the shadow of death, I will fear no evil:",
+      "missing": "for thou art with me; thy rod and thy staff they comfort me.",
+      "suffix": "",
+      "distractors": [
+        "for thou hast anointed my head with oil; my cup runneth over.",
+        "for thy lovingkindness is better than life itself.",
+        "for thou preparest a table before me in the presence of mine enemies."
+      ],
+      "acceptedAnswers": ["for you are with me your rod and your staff they comfort me"],
+      "keywords": ["with", "rod", "staff", "comfort"],
+      "hint": "The shepherd's tools bring reassurance in the darkest valley.",
+      "context": "The midpoint of Psalm 23 shifts to direct address to God in danger."
+    },
+    {
+      "id": "en-easy-018",
+      "difficulty": "easy",
+      "category": "proverbs",
+      "ref": "Proverbs 22:6",
+      "prompt": "Train up a child in the way he should go:",
+      "missing": "and when he is old, he will not depart from it.",
+      "suffix": "",
+      "distractors": [
+        "and he shall bring honour to his father's house.",
+        "and wisdom shall be a garland of grace upon his head.",
+        "and his steps shall be ordered in the fear of the LORD."
+      ],
+      "acceptedAnswers": ["and when he is old he will not depart from it"],
+      "keywords": ["old", "not", "depart"],
+      "hint": "A well-known proverb on lifelong formation from youth.",
+      "context": "Emphasizes the lasting impact of early moral and spiritual instruction."
+    },
+    {
+      "id": "en-easy-019",
+      "difficulty": "easy",
+      "category": "gospels",
+      "ref": "Matthew 5:9",
+      "prompt": "Blessed are the peacemakers:",
+      "missing": "for they shall be called the children of God.",
+      "suffix": "",
+      "distractors": [
+        "for theirs is the kingdom of heaven.",
+        "for they shall inherit the earth.",
+        "for they shall see God."
+      ],
+      "acceptedAnswers": ["for they shall be called sons of God"],
+      "keywords": ["called", "children", "God"],
+      "hint": "One of the Beatitudes in the Sermon on the Mount.",
+      "context": "Jesus blesses those who actively reconcile others, naming them God's children."
+    },
+    {
+      "id": "en-easy-020",
+      "difficulty": "easy",
+      "category": "epistles",
+      "ref": "Romans 6:23",
+      "prompt": "For the wages of sin is death;",
+      "missing": "but the gift of God is eternal life through Jesus Christ our Lord.",
+      "suffix": "",
+      "distractors": [
+        "but the mercy of the Lord endureth from generation to generation.",
+        "but the righteous shall live by faith and not by works.",
+        "but grace and truth came by Jesus Christ unto all men."
+      ],
+      "acceptedAnswers": [
+        "but the gift of God is eternal life in Christ Jesus our Lord"
+      ],
+      "keywords": ["gift", "eternal", "life", "Christ"],
+      "hint": "Contrasts earned 'wages' with a free 'gift'.",
+      "context": "Summarizes the consequence of sin alongside the free offer of eternal life."
+    },
+    {
+      "id": "en-medium-001",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Jeremiah 29:11",
+      "prompt": "For I know the thoughts that I think toward you, saith the LORD,",
+      "missing": "thoughts of peace, and not of evil, to give you an expected end.",
+      "suffix": "",
+      "distractors": [
+        "thoughts of mercy, and not of wrath, to establish your borders.",
+        "thoughts of justice, and not of favour, to try the hearts of men.",
+        "thoughts of wisdom, and not of folly, to guide your steps aright."
+      ],
+      "acceptedAnswers": [
+        "plans for welfare and not for evil to give you a future and a hope"
+      ],
+      "keywords": ["peace", "evil", "expected", "end"],
+      "hint": "Written in a letter to the Jewish exiles in Babylon.",
+      "context": "God promises restoration after seventy years of exile."
+    },
+    {
+      "id": "en-medium-002",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalm 121:1-2",
+      "prompt": "I will lift up mine eyes unto the hills, from whence cometh my help.",
+      "missing": "My help cometh from the LORD, which made heaven and earth.",
+      "suffix": "",
+      "distractors": [
+        "My strength cometh from Zion, where the king hath set his throne.",
+        "My refuge is in the sanctuary, among the assembly of the saints.",
+        "My deliverance is from the mighty, who encamp around Jerusalem."
+      ],
+      "acceptedAnswers": ["My help comes from the LORD who made heaven and earth"],
+      "keywords": ["help", "LORD", "made", "heaven", "earth"],
+      "hint": "A Song of Degrees sung by pilgrims traveling to Jerusalem.",
+      "context": "The pilgrim looks beyond the hills to the Creator as the true source of help."
+    },
+    {
+      "id": "en-medium-003",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "2 Timothy 1:7",
+      "prompt": "For God hath not given us the spirit of fear;",
+      "missing": "but of power, and of love, and of a sound mind.",
+      "suffix": "",
+      "distractors": [
+        "but of meekness, and of patience, and of long-suffering.",
+        "but of truth, and of righteousness, and of godly sorrow.",
+        "but of boldness, and of prophecy, and of great understanding."
+      ],
+      "acceptedAnswers": ["but of power and of love and of self-control"],
+      "keywords": ["power", "love", "sound", "mind"],
+      "hint": "Paul encouraging young Timothy not to be timid in ministry.",
+      "context": "Three qualities of the Spirit given to believers in place of timidity."
+    },
+    {
+      "id": "en-medium-004",
+      "difficulty": "medium",
+      "category": "proverbs",
+      "ref": "Proverbs 16:9",
+      "prompt": "A man's heart deviseth his way:",
+      "missing": "but the LORD directeth his steps.",
+      "suffix": "",
+      "distractors": [
+        "and his tongue speaketh the counsel thereof.",
+        "but a wise son heareth his father's instruction.",
+        "and his feet hasten after the desire of his eyes."
+      ],
+      "acceptedAnswers": ["but the LORD directs his steps"],
+      "keywords": ["LORD", "directeth", "steps"],
+      "hint": "Human planning contrasted with divine guidance.",
+      "context": "Acknowledges God's sovereignty over the outcome of human plans."
+    },
+    {
+      "id": "en-medium-005",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "John 8:32",
+      "prompt": "And ye shall know the truth,",
+      "missing": "and the truth shall make you free.",
+      "suffix": "",
+      "distractors": [
+        "and the truth shall abide in you for ever.",
+        "and the truth shall be your shield and buckler.",
+        "and the truth shall bring you unto everlasting life."
+      ],
+      "acceptedAnswers": ["and the truth will set you free"],
+      "keywords": ["truth", "make", "free"],
+      "hint": "Spoken to Jews who believed on him, regarding bondage to sin.",
+      "context": "Jesus links discipleship and knowledge of truth to spiritual freedom."
+    },
+    {
+      "id": "en-medium-006",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "Galatians 5:22",
+      "prompt": "But the fruit of the Spirit is love, joy, peace,",
+      "missing": "longsuffering, gentleness, goodness, faith,",
+      "suffix": "",
+      "distractors": [
+        "wisdom, knowledge, discernment, prophecy,",
+        "zeal, courage, hospitality, perseverance,",
+        "humility, fasting, almsgiving, purity,"
+      ],
+      "acceptedAnswers": [
+        "patience, kindness, goodness, faithfulness"
+      ],
+      "keywords": ["longsuffering", "gentleness", "goodness", "faith"],
+      "hint": "The middle four items in the ninefold fruit of the Spirit (before meekness and temperance).",
+      "context": "Paul lists the character qualities produced by walking in the Spirit."
+    },
+    {
+      "id": "en-medium-007",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Micah 6:8",
+      "prompt": "He hath shewed thee, O man, what is good; and what doth the LORD require of thee,",
+      "missing": "but to do justly, and to love mercy, and to walk humbly with thy God?",
+      "suffix": "",
+      "distractors": [
+        "but to offer burnt offerings, and to keep the solemn feasts?",
+        "but to sing praises in Zion, and to remember his covenant?",
+        "but to fast before the altar, and to teach his statutes to thy children?"
+      ],
+      "acceptedAnswers": [
+        "but to do justice and to love kindness and to walk humbly with your God"
+      ],
+      "keywords": ["justly", "mercy", "humbly"],
+      "hint": "Three ethical demands summarizing true devotion in the Book of Micah.",
+      "context": "Micah answers what God desires more than thousands of rams or rivers of oil."
+    },
+    {
+      "id": "en-medium-008",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalm 37:4",
+      "prompt": "Delight thyself also in the LORD;",
+      "missing": "and he shall give thee the desires of thine heart.",
+      "suffix": "",
+      "distractors": [
+        "and he shall establish thy goings upon a rock.",
+        "and he shall make thy righteousness shine as the noonday.",
+        "and he shall keep thee from the snare of the fowler."
+      ],
+      "acceptedAnswers": ["and he will give you the desires of your heart"],
+      "keywords": ["give", "desires", "heart"],
+      "hint": "A psalm of David about not fretting over evildoers.",
+      "context": "When one's delight is rooted in God, one's desires align with his blessing."
+    },
+    {
+      "id": "en-medium-009",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "Luke 6:31",
+      "prompt": "And as ye would that men should do to you,",
+      "missing": "do ye also to them likewise.",
+      "suffix": "",
+      "distractors": [
+        "pray ye also for their salvation.",
+        "remember them in your alms.",
+        "speak ye kindly unto their faces."
+      ],
+      "acceptedAnswers": ["do so to them"],
+      "keywords": ["do", "them", "likewise"],
+      "hint": "Luke's phrasing of the Golden Rule.",
+      "context": "Part of Jesus's Sermon on the Plain teaching active love."
+    },
+    {
+      "id": "en-medium-010",
+      "difficulty": "medium",
+      "category": "proverbs",
+      "ref": "Proverbs 18:10",
+      "prompt": "The name of the LORD is a strong tower:",
+      "missing": "the righteous runneth into it, and is safe.",
+      "suffix": "",
+      "distractors": [
+        "the wicked look upon it, and are confounded.",
+        "the wise build their house upon its foundation.",
+        "the mighty gather within it in the day of war."
+      ],
+      "acceptedAnswers": ["the righteous runs into it and is safe"],
+      "keywords": ["righteous", "runneth", "safe"],
+      "hint": "God's character compared to a fortified refuge.",
+      "context": "Contrasts the security of trusting in God with reliance on wealth in the next verse."
+    },
+    {
+      "id": "en-medium-011",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "Hebrews 11:1",
+      "prompt": "Now faith is the substance of things hoped for,",
+      "missing": "the evidence of things not seen.",
+      "suffix": "",
+      "distractors": [
+        "the anchor of the steadfast soul.",
+        "the fruit of patience in tribulation.",
+        "the testimony of the prophets of old."
+      ],
+      "acceptedAnswers": ["the conviction of things not seen"],
+      "keywords": ["evidence", "things", "not", "seen"],
+      "hint": "Opening definition of the 'Hall of Faith' chapter.",
+      "context": "Introduces examples of Old Testament believers who trusted God's unseen promises."
+    },
+    {
+      "id": "en-medium-012",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Isaiah 41:10",
+      "prompt": "Fear thou not; for I am with thee: be not dismayed; for I am thy God:",
+      "missing": "I will strengthen thee; yea, I will help thee;",
+      "suffix": "yea, I will uphold thee with the right hand of my righteousness.",
+      "distractors": [
+        "I will deliver thee; yea, I will avenge thee;",
+        "I will lead thee; yea, I will feed thee;",
+        "I will forgive thee; yea, I will heal thee;"
+      ],
+      "acceptedAnswers": ["I will strengthen you yes I will help you"],
+      "keywords": ["strengthen", "help"],
+      "hint": "Mid-verse promises before 'I will uphold thee with the right hand of my righteousness.'",
+      "context": "God reassures his servant Israel not to fear surrounding nations."
+    },
+    {
+      "id": "en-medium-013",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalm 1:1",
+      "prompt": "Blessed is the man that walketh not in the counsel of the ungodly,",
+      "missing": "nor standeth in the way of sinners, nor sitteth in the seat of the scornful.",
+      "suffix": "",
+      "distractors": [
+        "nor speaketh deceit with his tongue, nor deviseth mischief in his bed.",
+        "nor trusteth in chariots and horses, nor boasteth in his own strength.",
+        "nor forgetteth the poor in the gate, nor turneth away from the needy."
+      ],
+      "acceptedAnswers": [
+        "nor stands in the way of sinners nor sits in the seat of scoffers"
+      ],
+      "keywords": ["standeth", "sinners", "sitteth", "scornful"],
+      "hint": "Notice the progression: walketh, then two more postures.",
+      "context": "The opening verse of the Psalter contrasts the blessed person with the wicked."
+    },
+    {
+      "id": "en-medium-014",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "John 1:1",
+      "prompt": "In the beginning was the Word, and the Word was with God,",
+      "missing": "and the Word was God.",
+      "suffix": "",
+      "distractors": [
+        "and the Word became flesh.",
+        "and the Word was the light of men.",
+        "and all things were made by him."
+      ],
+      "acceptedAnswers": ["and the Word was God"],
+      "keywords": ["Word", "was", "God"],
+      "hint": "The third clause of the prologue to John's Gospel.",
+      "context": "Establishes the eternal deity and distinct personhood of the Word."
+    },
+    {
+      "id": "en-medium-015",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "James 1:5",
+      "prompt": "If any of you lack wisdom, let him ask of God,",
+      "missing": "that giveth to all men liberally, and upbraideth not; and it shall be given him.",
+      "suffix": "",
+      "distractors": [
+        "that searcheth the heart and the reins, and rewardeth every man.",
+        "that dwelleth in unapproachable light, and changeth not.",
+        "that heareth the cry of the humble, and exalteth them in due time."
+      ],
+      "acceptedAnswers": [
+        "who gives generously to all without reproach and it will be given him"
+      ],
+      "keywords": ["giveth", "liberally", "upbraideth"],
+      "hint": "God gives generously and without scolding ('upbraideth not' in KJV).",
+      "context": "James encourages believers facing trials to pray for wisdom in faith."
+    },
+    {
+      "id": "en-medium-016",
+      "difficulty": "medium",
+      "category": "proverbs",
+      "ref": "Proverbs 15:1",
+      "prompt": "A soft answer turneth away wrath:",
+      "missing": "but grievous words stir up anger.",
+      "suffix": "",
+      "distractors": [
+        "and gentle lips heal a broken spirit.",
+        "but a foolish son despiseth his mother.",
+        "and a faithful witness delivereth souls."
+      ],
+      "acceptedAnswers": ["but a harsh word stirs up anger"],
+      "keywords": ["grievous", "words", "stir", "anger"],
+      "hint": "Contrasts a gentle reply with harsh speech.",
+      "context": "Practical wisdom on de-escalating conflict through speech."
+    },
+    {
+      "id": "en-medium-017",
+      "difficulty": "medium",
+      "category": "old_testament",
+      "ref": "Psalm 51:10",
+      "prompt": "Create in me a clean heart, O God;",
+      "missing": "and renew a right spirit within me.",
+      "suffix": "",
+      "distractors": [
+        "and wash me whiter than snow.",
+        "and restore unto me the joy of thy salvation.",
+        "and cast me not away from thy presence."
+      ],
+      "acceptedAnswers": ["and renew a steadfast spirit within me"],
+      "keywords": ["renew", "right", "spirit"],
+      "hint": "David's prayer of repentance after Nathan confronted him.",
+      "context": "A plea for inner renewal rather than mere outward ritual."
+    },
+    {
+      "id": "en-medium-018",
+      "difficulty": "medium",
+      "category": "gospels",
+      "ref": "Matthew 28:19",
+      "prompt": "Go ye therefore, and teach all nations,",
+      "missing": "baptizing them in the name of the Father, and of the Son, and of the Holy Ghost:",
+      "suffix": "",
+      "distractors": [
+        "preaching the kingdom of heaven and healing every sickness among the people:",
+        "calling them to repentance and to keep the traditions of the elders:",
+        "declaring the acceptable year of the Lord unto the ends of the earth:"
+      ],
+      "acceptedAnswers": [
+        "baptizing them in the name of the Father and of the Son and of the Holy Spirit"
+      ],
+      "keywords": ["baptizing", "Father", "Son", "Holy", "Ghost"],
+      "hint": "Part of the Great Commission with a Trinitarian formula.",
+      "context": "The risen Jesus commissions his disciples to make disciples of all nations."
+    },
+    {
+      "id": "en-medium-019",
+      "difficulty": "medium",
+      "category": "epistles",
+      "ref": "Romans 12:2",
+      "prompt": "And be not conformed to this world:",
+      "missing": "but be ye transformed by the renewing of your mind,",
+      "suffix": "that ye may prove what is that good, and acceptable, and perfect, will of God.",
+      "distractors": [
+        "but be ye strengthened by the fasting of your flesh,",
+        "but be ye separated from the assemblies of the Gentiles,",
+        "but be ye comforted by the singing of psalms and hymns,"
+      ],
+      "acceptedAnswers": ["but be transformed by the renewal of your mind"],
+      "keywords": ["transformed", "renewing", "mind"],
+      "hint": "Contrasts outward conformity with inward mental renewal.",
+      "context": "Paul calls believers to discern God's will through renewed thinking."
+    },
+    {
+      "id": "en-medium-020",
+      "difficulty": "medium",
+      "category": "psalms",
+      "ref": "Psalm 100:4",
+      "prompt": "Enter into his gates with thanksgiving,",
+      "missing": "and into his courts with praise:",
+      "suffix": "be thankful unto him, and bless his name.",
+      "distractors": [
+        "and into his holy mountain with trembling:",
+        "and into his sanctuary with burnt offerings:",
+        "and into his presence with weeping and fasting:"
+      ],
+      "acceptedAnswers": ["and into his courts with praise"],
+      "keywords": ["courts", "praise"],
+      "hint": "A joyful call to worship paired with 'gates' and 'thanksgiving'.",
+      "context": "Psalm 100 invites all lands to approach God's temple with gratitude."
+    },
+    {
+      "id": "en-hard-001",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Habakkuk 3:17-18",
+      "prompt": "Although the fig tree shall not blossom, neither shall fruit be in the vines; the labour of the olive shall fail, and the fields shall yield no meat;",
+      "missing": "the flock shall be cut off from the fold, and there shall be no herd in the stalls: Yet I will rejoice in the LORD, I will joy in the God of my salvation.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "the flock be cut off from the fold and there be no herd in the stalls yet I will rejoice in the LORD I will take joy in the God of my salvation"
+      ],
+      "keywords": ["flock", "herd", "rejoice", "salvation"],
+      "hint": "Even if livestock fail after the crops fail, the prophet resolves to rejoice.",
+      "context": "Habakkuk's closing hymn of faith amid total agricultural collapse."
+    },
+    {
+      "id": "en-hard-002",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "2 Corinthians 4:17",
+      "prompt": "For our light affliction, which is but for a moment,",
+      "missing": "worketh for us a far more exceeding and eternal weight of glory;",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "is preparing for us an eternal weight of glory beyond all comparison",
+        "worketh for us a far more exceeding and eternal weight of glory"
+      ],
+      "keywords": ["worketh", "exceeding", "eternal", "weight", "glory"],
+      "hint": "Paul contrasts momentary trouble with an 'eternal weight of glory'.",
+      "context": "Encourages believers to look at unseen eternal realities rather than temporary suffering."
+    },
+    {
+      "id": "en-hard-003",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalm 139:14",
+      "prompt": "I will praise thee; for I am fearfully and wonderfully made:",
+      "missing": "marvellous are thy works; and that my soul knoweth right well.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "wonderful are your works my soul knows it very well"
+      ],
+      "keywords": ["marvellous", "works", "soul", "knoweth"],
+      "hint": "Follows 'fearfully and wonderfully made' with praise for God's works.",
+      "context": "David marvels at God's intimate knowledge and craftsmanship in human life."
+    },
+    {
+      "id": "en-hard-004",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbs 27:17",
+      "prompt": "Iron sharpeneth iron;",
+      "missing": "so a man sharpeneth the countenance of his friend.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "so one man sharpens another",
+        "so a man sharpens the countenance of his friend"
+      ],
+      "keywords": ["sharpeneth", "countenance", "friend"],
+      "hint": "Uses the word 'countenance' in KJV for mutual encouragement between friends.",
+      "context": "Illustrates how close companionship refines character and alertness."
+    },
+    {
+      "id": "en-hard-005",
+      "difficulty": "hard",
+      "category": "gospels",
+      "ref": "John 15:5",
+      "prompt": "I am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit:",
+      "missing": "for without me ye can do nothing.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "for apart from me you can do nothing"
+      ],
+      "keywords": ["without", "do", "nothing"],
+      "hint": "A stark five-word conclusion in KJV about total dependence on Christ.",
+      "context": "Jesus teaches his disciples that fruitfulness flows strictly from abiding in him."
+    },
+    {
+      "id": "en-hard-006",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Lamentations 3:22-23",
+      "prompt": "It is of the LORD's mercies that we are not consumed, because his compassions fail not.",
+      "missing": "They are new every morning: great is thy faithfulness.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "they are new every morning great is your faithfulness"
+      ],
+      "keywords": ["new", "morning", "great", "faithfulness"],
+      "hint": "Inspiration for the famous hymn 'Great Is Thy Faithfulness'.",
+      "context": "In the midst of Jerusalem's ruin, Jeremiah anchors hope in God's daily mercies."
+    },
+    {
+      "id": "en-hard-007",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "Colossians 3:23",
+      "prompt": "And whatsoever ye do, do it heartily,",
+      "missing": "as to the Lord, and not unto men;",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "as for the Lord and not for men"
+      ],
+      "keywords": ["Lord", "not", "men"],
+      "hint": "Frames everyday work as service directed to Christ.",
+      "context": "Paul transforms ordinary labor into wholehearted devotion to the Lord."
+    },
+    {
+      "id": "en-hard-008",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalm 91:1-2",
+      "prompt": "He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.",
+      "missing": "I will say of the LORD, He is my refuge and my fortress: my God; in him will I trust.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "I will say to the LORD my refuge and my fortress my God in whom I trust"
+      ],
+      "keywords": ["refuge", "fortress", "trust"],
+      "hint": "Names the LORD as 'refuge' and 'fortress' in personal confession.",
+      "context": "Opening declaration of protection for those who shelter in God."
+    },
+    {
+      "id": "en-hard-009",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbs 4:23",
+      "prompt": "Keep thy heart with all diligence;",
+      "missing": "for out of it are the issues of life.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "for from it flow the springs of life"
+      ],
+      "keywords": ["out", "issues", "life"],
+      "hint": "KJV uses the phrase 'the issues of life'.",
+      "context": "Urges vigilance over one's inner life because it shapes everything else."
+    },
+    {
+      "id": "en-hard-010",
+      "difficulty": "hard",
+      "category": "gospels",
+      "ref": "Matthew 7:7",
+      "prompt": "Ask, and it shall be given you; seek, and ye shall find;",
+      "missing": "knock, and it shall be opened unto you:",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "knock and it will be opened to you"
+      ],
+      "keywords": ["knock", "opened"],
+      "hint": "The third imperative in Jesus's triad on persistent prayer.",
+      "context": "Jesus encourages confident persistence in prayer during the Sermon on the Mount."
+    },
+    {
+      "id": "en-hard-011",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Isaiah 26:3",
+      "prompt": "Thou wilt keep him in perfect peace,",
+      "missing": "whose mind is stayed on thee: because he trusteth in thee.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "whose mind is stayed on you because he trusts in you"
+      ],
+      "keywords": ["mind", "stayed", "trusteth"],
+      "hint": "Links 'perfect peace' to a mind 'stayed' on God.",
+      "context": "A song of trust sung in Judah celebrating God's steadfastness."
+    },
+    {
+      "id": "en-hard-012",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "1 Peter 5:7",
+      "prompt": "Casting all your care upon him;",
+      "missing": "for he careth for you.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "because he cares for you"
+      ],
+      "keywords": ["careth", "you"],
+      "hint": "A brief, tender reason why believers can release anxiety to God.",
+      "context": "Follows the call to humble oneself under God's mighty hand."
+    },
+    {
+      "id": "en-hard-013",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalm 27:1",
+      "prompt": "The LORD is my light and my salvation; whom shall I fear?",
+      "missing": "the LORD is the strength of my life; of whom shall I be afraid?",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "the LORD is the stronghold of my life of whom shall I be afraid"
+      ],
+      "keywords": ["strength", "life", "afraid"],
+      "hint": "Echoes the first rhetorical question with a parallel question about 'the strength of my life'.",
+      "context": "David confronts enemies with fearless confidence in God's protection."
+    },
+    {
+      "id": "en-hard-014",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbs 16:18",
+      "prompt": "Pride goeth before destruction,",
+      "missing": "and an haughty spirit before a fall.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "and a haughty spirit before a fall"
+      ],
+      "keywords": ["haughty", "spirit", "fall"],
+      "hint": "Often misquoted as 'pride cometh before a fall'—give the exact second half.",
+      "context": "Warns that arrogance inevitably leads to downfall."
+    },
+    {
+      "id": "en-hard-015",
+      "difficulty": "hard",
+      "category": "gospels",
+      "ref": "Luke 1:37",
+      "prompt": "For with God",
+      "missing": "nothing shall be impossible.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "nothing will be impossible"
+      ],
+      "keywords": ["nothing", "impossible"],
+      "hint": "Gabriel's reassurance to Mary at the Annunciation.",
+      "context": " Spoken after announcing both Elizabeth's and Mary's miraculous pregnancies."
+    },
+    {
+      "id": "en-hard-016",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "Philippians 4:6",
+      "prompt": "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving",
+      "missing": "let your requests be made known unto God.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "let your requests be made known to God"
+      ],
+      "keywords": ["requests", "known", "God"],
+      "hint": "Precedes the promise of 'the peace of God, which passeth all understanding'.",
+      "context": "Paul prescribes thankful prayer as the antidote to anxiety."
+    },
+    {
+      "id": "en-hard-017",
+      "difficulty": "hard",
+      "category": "old_testament",
+      "ref": "Zechariah 4:6",
+      "prompt": "Then he answered and spake unto me, saying, This is the word of the LORD unto Zerubbabel, saying,",
+      "missing": "Not by might, nor by power, but by my spirit, saith the LORD of hosts.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "not by might nor by power but by my Spirit says the LORD of hosts"
+      ],
+      "keywords": ["might", "power", "spirit"],
+      "hint": "Contrasts human 'might' and 'power' with God's Spirit.",
+      "context": "Encourages Zerubbabel that rebuilding the temple succeeds through God's Spirit."
+    },
+    {
+      "id": "en-hard-018",
+      "difficulty": "hard",
+      "category": "psalms",
+      "ref": "Psalm 19:14",
+      "prompt": "Let the words of my mouth, and the meditation of my heart,",
+      "missing": "be acceptable in thy sight, O LORD, my strength, and my redeemer.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "be acceptable in your sight O LORD my rock and my redeemer"
+      ],
+      "keywords": ["acceptable", "sight", "strength", "redeemer"],
+      "hint": "Closing prayer of Psalm 19, calling the LORD 'my strength, and my redeemer'.",
+      "context": "After praising creation and God's law, David asks for pure speech and thought."
+    },
+    {
+      "id": "en-hard-019",
+      "difficulty": "hard",
+      "category": "proverbs",
+      "ref": "Proverbs 3:6",
+      "prompt": "In all thy ways acknowledge him,",
+      "missing": "and he shall direct thy paths.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "and he will make straight your paths"
+      ],
+      "keywords": ["direct", "paths"],
+      "hint": "Immediately follows 'Trust in the LORD with all thine heart'.",
+      "context": "Promises divine direction to those who honor God in every area of life."
+    },
+    {
+      "id": "en-hard-020",
+      "difficulty": "hard",
+      "category": "epistles",
+      "ref": "Romans 15:13",
+      "prompt": "Now the God of hope fill you with all joy and peace in believing,",
+      "missing": "that ye may abound in hope, through the power of the Holy Ghost.",
+      "suffix": "",
+      "distractors": [],
+      "acceptedAnswers": [
+        "so that by the power of the Holy Spirit you may abound in hope"
+      ],
+      "keywords": ["abound", "hope", "power", "Holy", "Ghost"],
+      "hint": "Paul's benediction near the end of Romans about overflowing hope.",
+      "context": "A blessing praying that faith-filled joy and peace will overflow into Spirit-empowered hope."
+    }
+  ]
+}

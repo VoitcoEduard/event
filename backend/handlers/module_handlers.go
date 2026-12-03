@@ -197,7 +197,7 @@ func (h *Handler) GetModule(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "private, no-store")
-	if h.isAdmin(r) {
+	if h.isHost(r) {
 		_ = json.NewEncoder(w).Encode(module)
 	} else {
 		_ = json.NewEncoder(w).Encode(publicModule(*module))

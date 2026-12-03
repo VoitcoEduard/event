@@ -244,6 +244,9 @@ func NewTemplateRepository(db *postgres.Store) *TemplateRepository {
 func (r *TemplateRepository) Create(ctx context.Context, v *models.Template) error {
 	return r.DB.CreateTemplate(ctx, v)
 }
+func (r *TemplateRepository) GetByID(ctx context.Context, id string) (*models.Template, error) {
+	return r.DB.TemplateByID(ctx, id)
+}
 func (r *TemplateRepository) List(ctx context.Context) ([]models.Template, error) {
 	return r.DB.Templates(ctx)
 }

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import i18n from '../src/i18n.js'
+import { session } from '../src/session.js'
 import { clearDialogQueue } from '../src/composables/useDialog.js'
 import { confirmActiveUnsavedChanges } from '../src/composables/useUnsavedChanges.js'
 import { parsePoints } from '../src/utils/eventScores.js'
@@ -36,6 +37,7 @@ function track(wrapper) {
 
 beforeEach(() => {
   i18n.global.locale.value = 'en'
+  session.user = { id: 'u1', role: 'admin', status: 'active' }
   mockRoute.params = { id: 'evt-1' }
   mockRoute.query = {}
   localStorage.clear()
@@ -50,6 +52,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   clearDialogQueue()
+  session.user = null
   while (wrappers.length) {
     wrappers.pop().unmount()
   }

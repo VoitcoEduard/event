@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/handlers"
 	"github.com/user/go-expo-sample/backend/hub"
 	"github.com/user/go-expo-sample/backend/models"
@@ -18,6 +19,7 @@ func TestRoutePatterns(t *testing.T) {
 	tests := []struct {
 		method, path, pattern string
 	}{
+		{"GET", "/ws", "GET /ws"},
 		{"POST", "/events/connect", "POST /events/connect"},
 		{"GET", "/events/e1", "GET /events/{eventID}"},
 		{"PUT", "/events/e1/modules/m1/responses/r1", "PUT /events/{eventID}/modules/{moduleID}/responses/{responseID}"},
@@ -25,6 +27,12 @@ func TestRoutePatterns(t *testing.T) {
 		{"PUT", "/events/e1/teams/t1", "PUT /events/{eventID}/teams/{teamID}"},
 		{"GET", "/media/m1/file", "GET /media/{mediaID}/file"},
 		{"DELETE", "/templates/t1", "DELETE /templates/{templateID}"},
+		{"GET", "/solo/builtin/odd-one-out/meta", "GET /solo/builtin/{slug}/meta"},
+		{"POST", "/solo/builtin/odd-one-out/sessions", "POST /solo/builtin/{slug}/sessions"},
+		{"POST", "/solo/builtin/odd-one-out/sessions/s1/hint", "POST /solo/builtin/{slug}/sessions/{sessionID}/hint"},
+		{"POST", "/solo/builtin/odd-one-out/sessions/s1/answer", "POST /solo/builtin/{slug}/sessions/{sessionID}/answer"},
+		{"POST", "/solo/builtin/scripture-slip/sessions/s1/finish", "POST /solo/builtin/{slug}/sessions/{sessionID}/finish"},
+		{"POST", "/solo/builtin/scripture-slip/sessions/s1/claim", "POST /solo/builtin/{slug}/sessions/{sessionID}/claim"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
@@ -92,6 +100,125 @@ func TestAppHandlerKeepsAPIErrorsOutOfSPA(t *testing.T) {
 		app.ServeHTTP(w, httptest.NewRequest(tt.method, tt.path, nil))
 		if w.Code != tt.want {
 			t.Errorf("%s %s: status = %d, want %d", tt.method, tt.path, w.Code, tt.want)
+		}
+	}
+}
+
+func TestRouteRoleMatrix(t *testing.T) {
+	table := routeTable(handlers.New(handlers.Dependencies{}))
+	got := make(map[string]string, len(table))
+	for _, route := range table {
+		if _, duplicate := got[route.pattern]; duplicate {
+			t.Fatalf("duplicate route pattern %q", route.pattern)
+		}
+		got[route.pattern] = route.minRole
+	}
+
+	hostRoutes := []string{
+		"GET /events",
+		"PUT /events/{eventID}/status",
+		"PUT /events/{eventID}/screen-state",
+		"POST /events/{eventID}/sessions",
+		"GET /sessions/{sessionID}",
+		"PUT /sessions/{sessionID}/status",
+		"PUT /sessions/{sessionID}/active_module",
+		"GET /events/{eventID}/participants",
+		"GET /events/{eventID}/teams",
+		"POST /events/{eventID}/teams",
+		"PUT /events/{eventID}/teams/{teamID}",
+		"DELETE /events/{eventID}/teams/{teamID}",
+		"POST /events/{eventID}/teams/assign",
+		"POST /events/{eventID}/teams/auto-assign",
+		"GET /events/{eventID}/modules/{moduleID}/teams/admin",
+		"POST /events/{eventID}/modules/{moduleID}/teams/actions",
+		"GET /events/{eventID}/scores",
+		"GET /events/{eventID}/modules/{moduleID}/responses",
+		"PUT /events/{eventID}/modules/{moduleID}/status",
+		"POST /events/{eventID}/modules/{moduleID}/quiz/start",
+		"POST /events/{eventID}/modules/{moduleID}/quiz/next",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/launch",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/open",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/lock",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/next",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/end-answering",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/resume",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/reveal",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/publish",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/update-published",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/complete",
+	}
+	for _, pattern := range hostRoutes {
+		if got[pattern] != auth.RoleHost {
+			t.Errorf("%s: minRole = %q, want %q", pattern, got[pattern], auth.RoleHost)
+		}
+	}
+
+	adminRoutes := []string{
+		"POST /events",
+		"PUT /events/{eventID}",
+		"DELETE /events/{eventID}",
+		"PUT /events/{eventID}/screensaver",
+		"PUT /events/{eventID}/slides",
+		"POST /events/{eventID}/modules",
+		"PUT /events/{eventID}/modules/{moduleID}",
+		"DELETE /events/{eventID}/modules/{moduleID}",
+		"PUT /events/{eventID}/modules/{moduleID}/publish",
+		"PUT /events/{eventID}/modules/{moduleID}/quiz/questions",
+		"POST /events/{eventID}/modules/{moduleID}/quiz/reset",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/reset",
+		"POST /events/{eventID}/modules/{moduleID}/simple-quiz/judge-token/rotate",
+		"PUT /events/{eventID}/modules/{moduleID}/manual-score-target",
+		"PUT /events/{eventID}/modules/{moduleID}/manual-scores/{target}/{targetID}",
+		"PUT /events/{eventID}/modules/{moduleID}/quiz-scores/{userID}",
+		"PUT /events/{eventID}/modules/{moduleID}/responses/{responseID}",
+		"PUT /events/{eventID}/modules/{moduleID}/simple-quiz/players/{playerID}/participant",
+		"POST /screensavers",
+		"DELETE /screensavers/{screensaverID}",
+		"POST /tracks",
+		"DELETE /tracks/{trackID}",
+		"POST /templates",
+		"PUT /templates/{templateID}",
+		"DELETE /templates/{templateID}",
+		"POST /media/upload",
+		"GET /media/{mediaID}",
+		"DELETE /media/{mediaID}",
+		"GET /solo/admin/games",
+		"PUT /solo/admin/games/{gameID}",
+		"GET /solo/admin/games/{gameID}/leaderboard",
+		"DELETE /solo/admin/games/{gameID}/leaderboard",
+		"DELETE /solo/admin/games/{gameID}/leaderboard/{playerID}",
+	}
+	for _, pattern := range adminRoutes {
+		if got[pattern] != auth.RoleAdmin {
+			t.Errorf("%s: minRole = %q, want %q", pattern, got[pattern], auth.RoleAdmin)
+		}
+	}
+
+	publicRoutes := []string{
+		"GET /events/{eventID}",
+		"GET /events/{eventID}/screen-state",
+		"GET /events/{eventID}/slides",
+		"GET /events/{eventID}/modules/{moduleID}",
+		"GET /events/{eventID}/modules/{moduleID}/quiz/state",
+		"GET /events/{eventID}/modules/{moduleID}/quiz/results",
+		"GET /events/{eventID}/modules/{moduleID}/simple-quiz/state",
+		"GET /screensavers",
+		"GET /tracks",
+		"GET /templates",
+		"GET /media/{mediaID}/file",
+		"GET /solo/games",
+		"POST /solo/players",
+	}
+	for _, pattern := range publicRoutes {
+		if got[pattern] != "" {
+			t.Errorf("%s: minRole = %q, want public", pattern, got[pattern])
+		}
+	}
+
+	// Every gated route must reference a known role constant.
+	for pattern, minRole := range got {
+		if minRole != "" && minRole != auth.RoleHost && minRole != auth.RoleAdmin {
+			t.Errorf("%s: unknown minRole %q", pattern, minRole)
 		}
 	}
 }

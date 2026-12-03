@@ -200,7 +200,12 @@
 
           <div v-else class="templates-grid">
             <div v-for="template in filteredTemplates" :key="template.id" class="template-card">
-              <h2 class="template-name">{{ template.name }}</h2>
+              <div class="template-card-head">
+                <h2 class="template-name">{{ template.name }}</h2>
+                <span v-if="template.soloConfig?.enabled" class="solo-badge">
+                  {{ $t('library.solo_badge') }}
+                </span>
+              </div>
               <p class="template-desc">{{ template.description || $t('library.meta.no_desc') }}</p>
               <div class="template-meta">
                 <span class="question-count">{{ formatTemplateItemCount(template) }}</span>
@@ -943,6 +948,27 @@ onUnmounted(() => {
   color: #fff;
   overflow-wrap: break-word;
   text-wrap: balance;
+}
+
+.template-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.solo-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(99, 102, 241, 0.14);
+  color: #4338ca;
+  border: 1px solid rgba(99, 102, 241, 0.35);
 }
 
 .template-desc {

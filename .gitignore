@@ -23,3 +23,9 @@ frontend/.npm/
 # Temp files
 .tmp/
 .npm-cache/
+
+# Offline Bible Content Forge (models, raw corpora, venv, sqlite)
+tools/bible-forge/data/
+tools/bible-forge/.venv/
+tools/bible-forge/**/__pycache__/
+tools/bible-forge/.pytest_cache/

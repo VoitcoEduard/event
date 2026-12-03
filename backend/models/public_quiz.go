@@ -10,9 +10,10 @@ func PublicQuizQuestion(q QuizQuestion) map[string]any {
 	}
 	if q.WrongPictureConfig != nil {
 		out["wrongPictureConfig"] = map[string]any{
-			"showTargetCount": q.WrongPictureConfig.ShowTargetCount,
-			"targetCount":     len(q.WrongPictureConfig.Targets),
-			"maxPoints":       q.WrongPictureConfig.MaxPoints,
+			"showTargetCount":  q.WrongPictureConfig.ShowTargetCount,
+			"targetCount":      len(q.WrongPictureConfig.Targets),
+			"maxPoints":        q.WrongPictureConfig.MaxPoints,
+			"tolerancePercent": q.WrongPictureConfig.TolerancePercent,
 		}
 	}
 	return out

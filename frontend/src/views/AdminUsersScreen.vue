@@ -21,19 +21,36 @@
               <span class="user-email">{{ user.email }}</span>
               <span class="user-meta">
                 <span class="status-pill" :class="`status-${user.status}`">{{ user.status }}</span>
-                <span class="role-label">{{ user.role }}</span>
+                <span class="role-label">{{ roleLabel(user.role) }}</span>
               </span>
             </div>
-            <div v-if="user.role !== 'owner'" class="user-actions">
+            <div class="user-actions">
+              <label
+                v-if="user.role !== 'owner'"
+                class="role-select-label"
+                :for="`role-select-${user.id}`"
+              >{{ $t('auth.role_label') }}</label>
+              <select
+                v-if="user.role !== 'owner'"
+                :id="`role-select-${user.id}`"
+                class="role-select"
+                :value="selectedRole(user)"
+                :aria-label="$t('auth.role_selector_aria', { name: user.name || user.email })"
+                :disabled="busy"
+                @change="changeRole(user, $event)"
+              >
+                <option value="host">{{ $t('auth.roles.host') }}</option>
+                <option value="admin">{{ $t('auth.roles.admin') }}</option>
+              </select>
               <button
-                v-if="user.status !== 'active'"
+                v-if="user.role !== 'owner' && user.status !== 'active'"
                 type="button"
                 class="primary approve-btn"
                 :disabled="busy"
                 @click="changeStatus(user, 'active')"
               >{{ $t('auth.approve') }}</button>
               <button
-                v-if="user.status === 'active'"
+                v-if="user.role !== 'owner' && user.status === 'active'"
                 type="button"
                 class="danger disable-btn"
                 :disabled="busy"
@@ -56,7 +73,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { listAdminUsers, setAdminStatus } from '../session'
+import { listAdminUsers, updateAdminUser } from '../session'
 import AdminLayout from '../components/AdminLayout.vue'
 
 const { t } = useI18n()
@@ -66,10 +83,21 @@ const hasMore = ref(false)
 const error = ref('')
 const busy = ref(false)
 const loading = ref(true)
+// Pending users keep their chosen role locally until they are approved.
+const pendingRoleChoices = ref({})
 
 const breadcrumbs = computed(() => [
   { label: t('admin_shell.users') }
 ])
+
+const roleLabel = (role) => {
+  if (!role) return ''
+  const key = `auth.roles.${role}`
+  const translated = t(key)
+  return translated === key ? role : translated
+}
+
+const selectedRole = (user) => pendingRoleChoices.value[user.id] || user.role || 'host'
 
 async function load(targetPage = page.value) {
   error.value = ''
@@ -92,12 +120,54 @@ async function nextPage() {
   await load(page.value + 1)
 }
 
+function changeRole(user, event) {
+  if (user.role === 'owner') return
+  const role = event.target.value
+  // Pending users are not active yet: remember the choice and send it with
+  // the approval. Picking the original role again clears a stale choice.
+  if (user.status === 'pending') {
+    const next = { ...pendingRoleChoices.value }
+    if (role === user.role) {
+      delete next[user.id]
+    } else {
+      next[user.id] = role
+    }
+    pendingRoleChoices.value = next
+    return
+  }
+  if (role === user.role) return
+  void applyRole(user, role, event)
+}
+
+async function applyRole(user, role, event) {
+  busy.value = true
+  error.value = ''
+  try {
+    await updateAdminUser(user.id, { role })
+    user.role = role
+  } catch {
+    error.value = t('auth.unavailable')
+    // user.role did not change, so the select binding never re-renders;
+    // restore the DOM value to the user's actual role.
+    if (event?.target) event.target.value = user.role
+  } finally {
+    busy.value = false
+  }
+}
+
 async function changeStatus(user, status) {
   busy.value = true
   error.value = ''
   try {
-    await setAdminStatus(user.id, status)
+    const payload = { status }
+    const chosenRole = pendingRoleChoices.value[user.id]
+    if (status === 'active' && user.status === 'pending' && chosenRole && chosenRole !== user.role) {
+      payload.role = chosenRole
+    }
+    await updateAdminUser(user.id, payload)
     user.status = status
+    if (payload.role) user.role = payload.role
+    delete pendingRoleChoices.value[user.id]
   } catch {
     error.value = t('auth.unavailable')
   } finally {
@@ -250,6 +320,35 @@ onMounted(load)
   flex-shrink: 0;
 }
 
+.role-select-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.role-select {
+  min-block-size: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--admin-border-strong, #4b4b50);
+  background: var(--admin-surface, #252528);
+  color: var(--admin-text, #f5f5f7);
+}
+
+.role-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 button {
   min-block-size: 40px;
   padding: 10px 16px;
@@ -299,6 +398,7 @@ button:disabled {
   }
 
   .user-actions button,
+  .user-actions .role-select,
   .load-more-btn {
     width: 100%;
     min-block-size: 44px;

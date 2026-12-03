@@ -22,6 +22,7 @@ function makeTestRouter(initialPath = '/admin/events') {
       { path: '/admin/events', component: Dummy },
       { path: '/admin/event/:id', component: Dummy },
       { path: '/admin/library/quizzes', component: Dummy },
+      { path: '/admin/solo', component: Dummy },
       { path: '/admin/users', component: Dummy }
     ]
   })
@@ -97,7 +98,7 @@ describe('AdminLayout', () => {
     expect(wrapper.find('.admin-brand').attributes('href')).toBe('/admin/events')
 
     const navLinks = wrapper.findAll('.admin-nav-link')
-    expect(navLinks.map(l => l.attributes('href'))).toEqual(['/admin/events', '/admin/library/quizzes'])
+    expect(navLinks.map(l => l.attributes('href'))).toEqual(['/admin/events', '/admin/library/quizzes', '/admin/solo'])
     expect(navLinks[0].classes()).toContain('active')
     expect(navLinks[0].attributes('aria-current')).toBe('page')
     expect(navLinks[1].classes()).not.toContain('active')
@@ -108,6 +109,7 @@ describe('AdminLayout', () => {
     expect(ownerLinks.map(l => l.attributes('href'))).toEqual([
       '/admin/events',
       '/admin/library/quizzes',
+      '/admin/solo',
       '/admin/users'
     ])
 

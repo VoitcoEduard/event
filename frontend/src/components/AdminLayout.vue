@@ -34,6 +34,7 @@
               {{ $t('admin_shell.events') }}
             </RouterLink>
             <RouterLink
+              v-if="canManageContent"
               to="/admin/library/quizzes"
               class="admin-nav-link" @click="mobileMenuOpen = false"
               :class="{ active: isLibraryActive }"
@@ -42,7 +43,16 @@
               {{ $t('admin_shell.library') }}
             </RouterLink>
             <RouterLink
-              v-if="session.user?.role === 'owner'"
+              v-if="canManageContent"
+              to="/admin/solo"
+              class="admin-nav-link" @click="mobileMenuOpen = false"
+              :class="{ active: isSoloActive }"
+              :aria-current="isSoloActive ? 'page' : undefined"
+            >
+              {{ $t('admin_shell.solo') }}
+            </RouterLink>
+            <RouterLink
+              v-if="isOwner(session.user)"
               to="/admin/users"
               class="admin-nav-link" @click="mobileMenuOpen = false"
               :class="{ active: isUsersActive }"
@@ -53,6 +63,11 @@
           </nav>
 
           <div class="admin-utility-cluster">
+            <span
+              v-if="session.user?.role"
+              class="admin-role-badge"
+              :class="`role-${session.user.role}`"
+            >{{ roleLabel(session.user.role) }}</span>
             <select
               v-model="locale"
               class="admin-lang-select"
@@ -136,7 +151,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import AdminThemeToggle from './AdminThemeToggle.vue'
-import { session, signOut } from '../session.js'
+import { session, signOut, isAdminOrAbove, isOwner } from '../session.js'
 import { safeLocalSet } from '../utils/storage.js'
 import {
   confirmActiveUnsavedChanges,
@@ -153,7 +168,7 @@ const props = defineProps({
 const slots = useSlots()
 const route = useRoute()
 const router = useRouter()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 
 const mobileMenuOpen = ref(false)
 const signingOut = ref(false)
@@ -170,7 +185,18 @@ const isLibraryActive = computed(() => {
   return path.startsWith('/admin/library') || path.startsWith('/quiz/library') || path.startsWith('/data/library')
 })
 
+const isSoloActive = computed(() => currentPath.value.startsWith('/admin/solo'))
+
 const isUsersActive = computed(() => currentPath.value.startsWith('/admin/users'))
+
+// Library and Solo manage global content; hosts only operate live events.
+const canManageContent = computed(() => isAdminOrAbove(session.user))
+
+const roleLabel = (role) => {
+  const key = `auth.roles.${role}`
+  const translated = t(key)
+  return translated === key ? role : translated
+}
 
 const hasSecondaryBar = computed(() => props.breadcrumbs.length > 0 || Boolean(slots.actions))
 
@@ -314,6 +340,40 @@ async function handleSignOut() {
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+}
+
+.admin-role-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border, #dde1e7);
+  background: var(--admin-surface-subtle, #f8f9fb);
+  color: var(--admin-text-muted, #475467);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.admin-role-badge.role-owner {
+  border-color: color-mix(in srgb, var(--admin-warning, #b45309) 35%, var(--admin-border, #dde1e7));
+  background: var(--admin-warning-soft, #fef3c7);
+  color: var(--admin-warning, #92400e);
+}
+
+.admin-role-badge.role-admin {
+  border-color: color-mix(in srgb, var(--admin-primary, #0969da) 30%, var(--admin-border, #dde1e7));
+  background: var(--admin-primary-soft, #e8f2ff);
+  color: var(--admin-primary, #0969da);
+}
+
+.admin-role-badge.role-host {
+  border-color: color-mix(in srgb, var(--admin-success, #15803d) 30%, var(--admin-border, #dde1e7));
+  background: var(--admin-success-soft, #dcfce7);
+  color: var(--admin-success, #166534);
 }
 
 .admin-lang-select {
@@ -488,6 +548,10 @@ async function handleSignOut() {
   .admin-signout-btn {
     min-height: 44px;
     width: 100%;
+  }
+
+  .admin-role-badge {
+    justify-content: center;
   }
 
   .admin-utility-cluster :deep(.admin-theme-control) {

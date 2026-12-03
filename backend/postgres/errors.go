@@ -15,6 +15,7 @@ var (
 	ErrInvalidReference = errors.New("invalid record reference")
 	ErrInvalidValue     = errors.New("invalid record value")
 	ErrHasAwards        = errors.New("activity has awards and cannot be deleted")
+	ErrUnauthorized     = errors.New("unauthorized")
 )
 
 func translate(err error) error {

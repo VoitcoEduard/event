@@ -15,6 +15,7 @@ import (
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
+	"github.com/user/go-expo-sample/backend/scoring"
 	"github.com/user/go-expo-sample/backend/services"
 )
 
@@ -23,14 +24,11 @@ const (
 	TargetBatchSize      = 50 * 1024
 	MaxQuestionsPerBatch = 50
 
-	DefaultQuestionTimeLimit = 20
+	DefaultQuestionTimeLimit = scoring.DefaultQuestionTimeLimit
 )
 
 func EffectiveTimeLimit(q models.QuizQuestion) int64 {
-	if q.TimeLimit > 0 {
-		return int64(q.TimeLimit)
-	}
-	return DefaultQuestionTimeLimit
+	return scoring.EffectiveTimeLimit(q)
 }
 
 type AcceptanceResult struct {
@@ -114,14 +112,26 @@ type Dependencies struct {
 	QuizResults    *services.QuizResultService
 }
 
-func (h *QuizHub) AdminActive(token string) bool {
+// RoleActive reports whether the session token belongs to an active user
+// holding at least minRole in the global role hierarchy.
+func (h *QuizHub) RoleActive(token, minRole string) bool {
 	if h.authService == nil || token == "" {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_, user, err := h.authService.Store.Resolve(ctx, token)
-	return err == nil && user.Status == "active" && (user.Role == "admin" || user.Role == "owner")
+	return err == nil && user.Status == "active" && auth.HasRole(user.Role, minRole)
+}
+
+// AdminActive gates destructive host actions (quiz resets): admin or owner.
+func (h *QuizHub) AdminActive(token string) bool {
+	return h.RoleActive(token, auth.RoleAdmin)
+}
+
+// HostActive gates live hosting messages and keeps privileged sockets open.
+func (h *QuizHub) HostActive(token string) bool {
+	return h.RoleActive(token, auth.RoleHost)
 }
 
 func NewQuizHub(deps Dependencies) *QuizHub {
@@ -245,7 +255,14 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		h.mu.Unlock()
 	}
 	if strings.HasPrefix(msg.Type, "host:") || msg.Type == "teams:admin_join" || msg.Type == "simple:host_join" {
-		if !h.AdminActive(client.AdminToken) {
+		// Resetting a finished quiz destroys its results and stays admin-only;
+		// all other live hosting messages are available to hosts.
+		if msg.Type == "host:reset_quiz" {
+			if !h.AdminActive(client.AdminToken) {
+				client.Reject()
+				return
+			}
+		} else if !h.HostActive(client.AdminToken) {
 			client.Reject()
 			return
 		}

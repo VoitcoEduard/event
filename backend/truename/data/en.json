@@ -1,0 +1,990 @@
+{
+  "lang": "en",
+  "translation": "KJV",
+  "items": [
+    {
+      "id": "en-easy-001",
+      "name": "Mephibosheth",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Jonathan's son who was lame in both feet and was honored at King David's table.",
+      "refs": [
+        "2 Sam 4:4",
+        "2 Sam 9:6-7"
+      ]
+    },
+    {
+      "id": "en-easy-002",
+      "name": "Maher-shalal-hash-baz",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "The prophetic name given to Isaiah's second son, signifying swift spoil and sudden prey.",
+      "refs": [
+        "Isa 8:1-3"
+      ]
+    },
+    {
+      "id": "en-easy-003",
+      "name": "Nebuchadnezzar",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "King of Babylon who besieged Jerusalem, destroyed the temple, and carried Judah into captivity.",
+      "refs": [
+        "2 Kgs 24:1",
+        "Dan 1:1"
+      ]
+    },
+    {
+      "id": "en-easy-004",
+      "name": "Gethsemane",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "The garden at the foot of the Mount of Olives where Jesus prayed before his arrest.",
+      "refs": [
+        "Matt 26:36",
+        "Mark 14:32"
+      ]
+    },
+    {
+      "id": "en-easy-005",
+      "name": "Golgotha",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "The place outside Jerusalem, interpreted as 'the place of a skull,' where Jesus was crucified.",
+      "refs": [
+        "Matt 27:33",
+        "John 19:17"
+      ]
+    },
+    {
+      "id": "en-easy-006",
+      "name": "Chloe",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "A Christian woman of Corinth whose household informed Paul of divisions within the church.",
+      "refs": [
+        "1 Cor 1:11"
+      ]
+    },
+    {
+      "id": "en-easy-007",
+      "name": "Jason",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "A believer in Thessalonica who hosted Paul and Silas and was dragged before the city rulers by a mob.",
+      "refs": [
+        "Acts 17:5-9",
+        "Rom 16:21"
+      ]
+    },
+    {
+      "id": "en-easy-008",
+      "name": "Felix",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "The Roman governor of Judea who kept Paul in custody for two years at Caesarea.",
+      "refs": [
+        "Acts 23:24",
+        "Acts 24:24-27"
+      ]
+    },
+    {
+      "id": "en-easy-009",
+      "name": "Nehushtan",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "The name King Hezekiah gave to Moses' bronze serpent when he destroyed it because Israel burned incense to it.",
+      "refs": [
+        "2 Kgs 18:4"
+      ]
+    },
+    {
+      "id": "en-easy-010",
+      "name": "Beelzebub",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "A title used in the Gospels for the prince of the devils, associated with the Philistine god of Ekron.",
+      "refs": [
+        "Matt 12:24",
+        "Luke 11:15"
+      ]
+    },
+    {
+      "id": "en-easy-011",
+      "name": "Melchizedekiah",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Fake root mashup combining the priest-king Melchizedek with the Hebrew suffix '-iah'; no such name appears in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-012",
+      "name": "Asmodeus",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Apocryphal trap: the demon from the Book of Tobit does not appear in the canonical KJV text.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-013",
+      "name": "Hammurabi",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Ancient Near-Eastern trap: the famous Babylonian lawgiver king is never mentioned by name in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-014",
+      "name": "Cassander",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Greco-Roman trap: a Macedonian ruler after Alexander the Great who is not named anywhere in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-015",
+      "name": "Zorobabelus",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Fake Latinized mashup of Zerubbabel and Zorobabel; this invented form never occurs in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-016",
+      "name": "Beth-elazar",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Fake Hebrew place-name mashup combining 'Beth-' (house of) with 'Elazar'; no such town exists in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-017",
+      "name": "Gomorrah-on-Jordan",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Fake geographic mashup; Gomorrah was a city of the plain, and this compound name is completely invented.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-018",
+      "name": "Gilgamesh",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Ancient Near-Eastern trap: the Mesopotamian epic hero does not appear anywhere in the KJV Bible.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-019",
+      "name": "Jehoshaphatiah",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Fake root mashup attaching an extra '-iah' ending to King Jehoshaphat; not a KJV name.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-020",
+      "name": "Urim-thummimite",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "Fake gentilic mashup formed from the high priest's Urim and Thummim; no such group or term exists in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-001",
+      "name": "Zaphnath-paaneah",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "The Egyptian name Pharaoh gave to Joseph after he interpreted Pharaoh's dreams.",
+      "refs": [
+        "Gen 41:45"
+      ]
+    },
+    {
+      "id": "en-medium-002",
+      "name": "Chushan-rishathaim",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "King of Mesopotamia who oppressed Israel for eight years until Othniel delivered them.",
+      "refs": [
+        "Judg 3:8-10"
+      ]
+    },
+    {
+      "id": "en-medium-003",
+      "name": "Keren-happuch",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "The youngest of Job's three daughters born after his restoration, famed for their beauty.",
+      "refs": [
+        "Job 42:14-15"
+      ]
+    },
+    {
+      "id": "en-medium-004",
+      "name": "Tiglath-pileser",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "King of Assyria who invaded Israel during the reigns of Pekah and Ahaz.",
+      "refs": [
+        "2 Kgs 15:29",
+        "2 Kgs 16:7"
+      ]
+    },
+    {
+      "id": "en-medium-005",
+      "name": "Shear-jashub",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Isaiah's son who accompanied him to meet King Ahaz, bearing a name meaning 'a remnant shall return.'",
+      "refs": [
+        "Isa 7:3"
+      ]
+    },
+    {
+      "id": "en-medium-006",
+      "name": "Linus",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "A Roman believer who sent greetings to Timothy alongside Paul, Pudens, and Claudia.",
+      "refs": [
+        "2 Tim 4:21"
+      ]
+    },
+    {
+      "id": "en-medium-007",
+      "name": "Claudia",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "A Christian woman in Rome whose greetings Paul included at the close of his second letter to Timothy.",
+      "refs": [
+        "2 Tim 4:21"
+      ]
+    },
+    {
+      "id": "en-medium-008",
+      "name": "Rufus",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Son of Simon of Cyrene, and a believer in Rome whom Paul greeted as 'chosen in the Lord.'",
+      "refs": [
+        "Mark 15:21",
+        "Rom 16:13"
+      ]
+    },
+    {
+      "id": "en-medium-009",
+      "name": "Kibroth-hattaavah",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "A wilderness encampment whose name means 'graves of lust,' where Israelites died after craving meat.",
+      "refs": [
+        "Num 11:34",
+        "Num 33:16"
+      ]
+    },
+    {
+      "id": "en-medium-010",
+      "name": "Mene",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "The first word written by the mysterious hand on Belshazzar's palace wall, meaning God had numbered his kingdom.",
+      "refs": [
+        "Dan 5:25-26"
+      ]
+    },
+    {
+      "id": "en-medium-011",
+      "name": "Tobit",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Apocryphal trap: the pious Israelite hero of the Book of Tobit, which is not part of the canonical KJV Old or New Testament.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-012",
+      "name": "Shalmaneser-haddad",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Fake royal mashup combining the Assyrian king Shalmaneser with the Aramean storm-god Hadad; never appears in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-013",
+      "name": "Belshazzar-nebo",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Fake Babylonian mashup joining King Belshazzar with the god Nebo; not found in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-014",
+      "name": "Valerius",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Greco-Roman trap: a common Roman clan name that sounds like Acts or Romans, yet never appears in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-015",
+      "name": "Aurelia",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Greco-Roman trap: a classic Roman feminine name akin to Claudia or Julia, but absent from the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-016",
+      "name": "En-hashaphat",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Fake Hebrew place-name mashup combining 'En-' (spring of) with '-shaphat' (judge); no such spring is in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-017",
+      "name": "Cyrus-darius",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Fake royal mashup merging the Persian kings Cyrus and Darius into a single compound name.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-018",
+      "name": "Nabonidus",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Ancient Near-Eastern trap: the last king of Babylon and father of Belshazzar is never named in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-019",
+      "name": "Zebulon-rimmon",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Fake geographic mashup combining the tribe Zebulun with the place-name Rimmon; not a KJV location.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-020",
+      "name": "Corbanoth",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Fake pluralized mashup of 'Corban' (a gift devoted to God); this form does not appear in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-001",
+      "name": "Huzzab",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "A figure or personified queen of Nineveh mentioned in Nahum's prophecy as being led away captive.",
+      "refs": [
+        "Nah 2:7"
+      ]
+    },
+    {
+      "id": "en-hard-002",
+      "name": "Julia",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "A Christian woman in Rome whom Paul greeted alongside Philologus.",
+      "refs": [
+        "Rom 16:15"
+      ]
+    },
+    {
+      "id": "en-hard-003",
+      "name": "Marcus",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "The KJV form of Mark, cousin to Barnabas, whom Paul commended to the Colossians and mentioned to Philemon.",
+      "refs": [
+        "Col 4:10",
+        "Phlm 1:24"
+      ]
+    },
+    {
+      "id": "en-hard-004",
+      "name": "Alexander",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "A coppersmith who did Paul much evil, as well as the name of a son of Simon of Cyrene.",
+      "refs": [
+        "Mark 15:21",
+        "2 Tim 4:14"
+      ]
+    },
+    {
+      "id": "en-hard-005",
+      "name": "Lo-ruhamah",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "The symbolic name God told Hosea to give his daughter, meaning 'not having obtained mercy.'",
+      "refs": [
+        "Hos 1:6"
+      ]
+    },
+    {
+      "id": "en-hard-006",
+      "name": "Tilgath-pilneser",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "The variant KJV spelling in Chronicles for Tiglath-pileser, king of Assyria.",
+      "refs": [
+        "1 Chr 5:6",
+        "2 Chr 28:20"
+      ]
+    },
+    {
+      "id": "en-hard-007",
+      "name": "Jegar-sahadutha",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "The Aramaic name Laban gave to the heap of witness stones he and Jacob set up in Gilead.",
+      "refs": [
+        "Gen 31:47"
+      ]
+    },
+    {
+      "id": "en-hard-008",
+      "name": "Sargon",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "King of Assyria who sent Tartan to fight against Ashdod, mentioned only once in the KJV.",
+      "refs": [
+        "Isa 20:1"
+      ]
+    },
+    {
+      "id": "en-hard-009",
+      "name": "Hashbadana",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "One of the men who stood at Ezra's left hand when he read the Book of the Law to the people.",
+      "refs": [
+        "Neh 8:4"
+      ]
+    },
+    {
+      "id": "en-hard-010",
+      "name": "Maran-atha",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "An Aramaic expression used by Paul at the close of 1 Corinthians, meaning 'our Lord cometh.'",
+      "refs": [
+        "1 Cor 16:22"
+      ]
+    },
+    {
+      "id": "en-hard-011",
+      "name": "Ahasuerus-artaxerxes",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fake royal mashup combining two distinct Persian king titles used in Esther, Ezra, and Nehemiah.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-012",
+      "name": "Kiriath-baalim",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Fake Hebrew place-name mashup combining 'Kiriath-' (city of) with plural 'Baalim'; not a KJV place name.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-013",
+      "name": "Nebuzar-shazzar",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fake mashup blending Nebuzaradan (captain of the guard) with Belshazzar; does not appear in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-014",
+      "name": "Tiberias-julius",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fake Greco-Roman compound name combining the city of Tiberias with the Roman name Julius.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-015",
+      "name": "Marduk-apal",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Ancient Near-Eastern trap: an Akkadian royal name element not found in this form in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-016",
+      "name": "Sennacherib-pileser",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fake Assyrian royal mashup combining Sennacherib with Tiglath-pileser.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-017",
+      "name": "Rabbath-ashdod",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Fake geographic mashup joining Rabbath (Ammonite capital) with Ashdod (Philistine city); never appears in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-018",
+      "name": "Pelatiah-shaphan",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fake compound name fusing two separate KJV figures, Pelatiah and Shaphan, into one.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-019",
+      "name": "Achish-goliath",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fake Philistine mashup combining King Achish of Gath with the giant Goliath.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-020",
+      "name": "Sepharvaim-cutha",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Fake geographic mashup combining two Assyrian resettlement cities into a single hyphenated name.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-021",
+      "name": "Zacchaeus",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Chief tax collector in Jericho who climbed a sycamore tree to see Jesus.",
+      "refs": [
+        "Luke 19:2-5"
+      ]
+    },
+    {
+      "id": "en-easy-022",
+      "name": "Bartimaeus",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Blind beggar of Jericho, son of Timaeus, healed by Jesus on the roadside.",
+      "refs": [
+        "Mark 10:46-52"
+      ]
+    },
+    {
+      "id": "en-easy-023",
+      "name": "Melchizedek",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "King of Salem and priest of the most high God who blessed Abram.",
+      "refs": [
+        "Gen 14:18",
+        "Ps 110:4"
+      ]
+    },
+    {
+      "id": "en-easy-024",
+      "name": "Onesimus",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Runaway servant of Philemon whom Paul sent back as a beloved brother in Christ.",
+      "refs": [
+        "Phlm 1:10",
+        "Col 4:9"
+      ]
+    },
+    {
+      "id": "en-easy-025",
+      "name": "Balthazar",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Traditional legend name for one of the wise men; the Gospels never name the Magi.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-026",
+      "name": "Melchior",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Traditional legend name for one of the wise men; absent from the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-027",
+      "name": "Veronica",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Figure from later Christian tradition; never mentioned in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-028",
+      "name": "Armageddon",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "The prophetic place of final battle named in the Book of Revelation.",
+      "refs": [
+        "Rev 16:16"
+      ]
+    },
+    {
+      "id": "en-easy-029",
+      "name": "Manna",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "The miraculous bread from heaven that sustained Israel in the wilderness.",
+      "refs": [
+        "Exod 16:15",
+        "Exod 16:31"
+      ]
+    },
+    {
+      "id": "en-easy-030",
+      "name": "Atlantis",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Mythical island from Plato's dialogues; never appears in Scripture.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-031",
+      "name": "Valhalla",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Hall of the slain in Norse mythology; not a biblical place.",
+      "refs": []
+    },
+    {
+      "id": "en-easy-032",
+      "name": "Excalibur",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "Legendary sword of King Arthur from medieval romance; absent from the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-021",
+      "name": "Eutychus",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Young man in Troas who fell from a third-story window during Paul's sermon and was restored to life.",
+      "refs": [
+        "Acts 20:9-12"
+      ]
+    },
+    {
+      "id": "en-medium-022",
+      "name": "Tryphena",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Christian woman in Rome whom Paul greets as one who labors in the Lord.",
+      "refs": [
+        "Rom 16:12"
+      ]
+    },
+    {
+      "id": "en-medium-023",
+      "name": "Longinus",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Later traditional name for the Roman soldier at the cross; the KJV leaves him unnamed.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-024",
+      "name": "Seneca",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Roman Stoic philosopher contemporary with Paul (brother of Gallio), but never named in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-025",
+      "name": "Ashurbanipal",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Historical Assyrian king whose library is famous, but this name does not appear in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-026",
+      "name": "Bethphage",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Village near the Mount of Olives where Jesus sent disciples to fetch a colt.",
+      "refs": [
+        "Matt 21:1",
+        "Mark 11:1"
+      ]
+    },
+    {
+      "id": "en-medium-027",
+      "name": "En-gedi",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Desert oasis by the Dead Sea where David hid in strongholds from King Saul.",
+      "refs": [
+        "1 Sam 23:29",
+        "1 Sam 24:1"
+      ]
+    },
+    {
+      "id": "en-medium-028",
+      "name": "Urim and Thummim",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Sacred lots placed in the high priest's breastplate to inquire of God.",
+      "refs": [
+        "Exod 28:30",
+        "Lev 8:8"
+      ]
+    },
+    {
+      "id": "en-medium-029",
+      "name": "Megiddo",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Fortified city and valley where King Josiah fell in battle against Pharaoh Necho.",
+      "refs": [
+        "2 Kgs 23:29",
+        "2 Chr 35:22"
+      ]
+    },
+    {
+      "id": "en-medium-030",
+      "name": "Ambrosia",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Food of the gods in Greek mythology; not found in Scripture.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-031",
+      "name": "Golem",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Clay figure from medieval Jewish folklore; not a biblical term in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-medium-032",
+      "name": "El Dorado",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Legendary city of gold from South American lore; absent from the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-021",
+      "name": "Pudens",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Believer in Rome who sends greetings to Timothy in Paul's final epistle.",
+      "refs": [
+        "2 Tim 4:21"
+      ]
+    },
+    {
+      "id": "en-hard-022",
+      "name": "Chedorlaomer",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "King of Elam who led a coalition of eastern kings and was defeated by Abram.",
+      "refs": [
+        "Gen 14:1",
+        "Gen 14:9"
+      ]
+    },
+    {
+      "id": "en-hard-023",
+      "name": "Nabopolassar",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Founder of the Neo-Babylonian Empire (father of Nebuchadnezzar), never named in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-024",
+      "name": "Zoroaster",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Ancient Persian prophet of Zoroastrianism; never mentioned in Scripture.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-025",
+      "name": "Mephibosheth-baal",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fake mashup combining Mephibosheth with '-baal' (his alternate name was Merib-baal, not this).",
+      "refs": []
+    },
+    {
+      "id": "en-hard-026",
+      "name": "Kir-haraseth",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Fortified capital city of Moab besieged by Israel, Judah, and Edom.",
+      "refs": [
+        "2 Kgs 3:25"
+      ]
+    },
+    {
+      "id": "en-hard-027",
+      "name": "Chinnereth",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Old Testament name for the Sea of Galilee and a fortified city in Naphtali.",
+      "refs": [
+        "Num 34:11",
+        "Josh 19:35"
+      ]
+    },
+    {
+      "id": "en-hard-028",
+      "name": "Selah",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "Musical or liturgical pause marker appearing frequently in the Psalms and Habakkuk.",
+      "refs": [
+        "Ps 3:2",
+        "Hab 3:3"
+      ]
+    },
+    {
+      "id": "en-hard-029",
+      "name": "Ephod",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "Sacred sleeveless garment worn by the high priest and used when inquiring of the Lord.",
+      "refs": [
+        "Exod 28:6",
+        "1 Sam 23:9"
+      ]
+    },
+    {
+      "id": "en-hard-030",
+      "name": "Carthage",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Ancient Phoenician city-state in North Africa; not mentioned in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-031",
+      "name": "Persepolis",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Ceremonial capital of the Achaemenid Persian Empire; never named in the KJV.",
+      "refs": []
+    },
+    {
+      "id": "en-hard-032",
+      "name": "Menorah-shearim",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "Fake Hebrew compound combining 'menorah' (lampstand) with 'shearim' (gates).",
+      "refs": []
+    }
+  ]
+}

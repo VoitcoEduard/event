@@ -79,7 +79,7 @@
               <span>{{ i + 1 }}. {{ p.nickname }}</span><span>{{ p.totalScore }}</span>
             </div>
           </div>
-		  <div v-if="playerList.length && participantOptions.length" class="grading-card">
+		  <div v-if="canManageContent && playerList.length && participantOptions.length" class="grading-card">
 			<h4>{{ $t('simple_quiz.host.event_identities') }}</h4>
 			<div v-for="p in playerList" :key="p.playerId" class="prog-row">
 				<span>{{ p.nickname }}</span>
@@ -120,6 +120,7 @@ import { quizWS } from '../services/websocket'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
 import { simpleQuizApi } from '../services/simpleQuiz'
 import { getImageUrl } from '../services/media'
+import { session, isAdminOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 
@@ -148,6 +149,9 @@ const goBackToEvent = (event) => {
 const { t } = useI18n()
 const { success } = useToast()
 const { confirm: confirmDialog } = useDialog()
+
+// Linking players to event identities rewrites scores; hosts cannot do it.
+const canManageContent = computed(() => isAdminOrAbove(session.user))
 
 const launched = ref(false)
 const stateStatus = ref('inactive')

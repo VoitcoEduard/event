@@ -39,6 +39,7 @@ func (h *Handler) GetTemplates(w http.ResponseWriter, r *http.Request) {
 	if !h.isAdmin(r) {
 		for i := range templates {
 			templates[i].Data = publicModule(models.Module{Type: templates[i].ModuleType, Data: templates[i].Data}).Data
+			templates[i].SoloConfig = nil
 		}
 	}
 

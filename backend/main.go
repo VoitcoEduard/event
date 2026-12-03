@@ -14,13 +14,20 @@ import (
 	"time"
 
 	"github.com/user/go-expo-sample/backend/auth"
+	"github.com/user/go-expo-sample/backend/bibleorder"
+	"github.com/user/go-expo-sample/backend/continueverse"
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/filestore"
 	"github.com/user/go-expo-sample/backend/handlers"
 	"github.com/user/go-expo-sample/backend/hub"
 	"github.com/user/go-expo-sample/backend/internal/diagnostics"
+	"github.com/user/go-expo-sample/backend/mljudge"
+	"github.com/user/go-expo-sample/backend/oddoneout"
 	"github.com/user/go-expo-sample/backend/postgres"
+	"github.com/user/go-expo-sample/backend/scriptureslip"
 	"github.com/user/go-expo-sample/backend/services"
+	"github.com/user/go-expo-sample/backend/soloengine"
+	"github.com/user/go-expo-sample/backend/truename"
 	"github.com/user/go-expo-sample/backend/utils"
 )
 
@@ -97,6 +104,39 @@ func run() error {
 		Teams:       teams,
 		QuizResults: quizResults,
 	})
+	mlProvider := mljudge.NewProviderFromEnv()
+	mlCache := mljudge.NewTieredCache(db)
+
+	oddOneOutService, err := oddoneout.NewServiceWithML(mlProvider, mlCache)
+	if err != nil {
+		return err
+	}
+	trueNameService, err := truename.NewServiceFromEnv()
+	if err != nil {
+		return err
+	}
+	continueVerseService, err := continueverse.NewServiceWithML(mlProvider, mlCache)
+	if err != nil {
+		return err
+	}
+	scriptureSlipService, err := scriptureslip.NewServiceFromEnv()
+	if err != nil {
+		return err
+	}
+	bibleOrderService := bibleorder.NewService()
+
+	builtinRegistry := soloengine.NewRegistry()
+	builtinRegistry.Register(bibleOrderService.Builtin())
+	builtinRegistry.Register(oddOneOutService.Builtin())
+	builtinRegistry.Register(trueNameService.Builtin())
+	builtinRegistry.Register(continueVerseService.Builtin())
+	builtinRegistry.Register(scriptureSlipService.Builtin())
+
+	soloService := services.NewSoloService(db)
+	if err := soloService.SyncBuiltinGames(ctx, builtinRegistry); err != nil {
+		return err
+	}
+
 	handler := handlers.New(handlers.Dependencies{
 		DB: db, Files: files,
 		Auth:         authService,
@@ -107,6 +147,8 @@ func run() error {
 		Sessions:     services.NewEventSessionService(db),
 		Templates:    services.NewTemplateService(db),
 		Teams:        teams,
+		Solo:         soloService,
+		BuiltinSolo:  builtinRegistry,
 	})
 
 	mux := http.NewServeMux()
@@ -160,6 +202,9 @@ func run() error {
 			}
 			if err := files.Reconcile(ctx, time.Now()); err != nil && workerCtx.Err() == nil {
 				slog.Error("media cleanup failed", "error", err)
+			}
+			if err := db.PruneAbandonedSoloRuns(ctx, 24*time.Hour); err != nil && workerCtx.Err() == nil {
+				slog.Error("solo runs cleanup failed", "error", err)
 			}
 			cancel()
 			select {
@@ -225,7 +270,7 @@ func listenPort(value string) (int, error) {
 }
 
 func appHandler(api, spa http.Handler) http.Handler {
-	prefixes := []string{"/health", "/auth", "/events", "/sessions", "/screensavers", "/tracks", "/templates", "/media", "/ws"}
+	prefixes := []string{"/health", "/auth", "/events", "/sessions", "/screensavers", "/tracks", "/templates", "/media", "/solo", "/ws"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for _, prefix := range prefixes {
 			if r.URL.Path == prefix || strings.HasPrefix(r.URL.Path, prefix+"/") {

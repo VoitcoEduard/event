@@ -64,11 +64,13 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	admin := h.isAdmin(r)
-	cacheResponse := !admin
+	// Hosts and above receive the full event payload (modules included) that
+	// live hosting needs; everyone else gets the public projection.
+	privileged := h.isHost(r)
+	cacheResponse := !privileged
 	w.Header().Set("Cache-Control", "private, no-store")
 	cacheKey := eventCacheKey(id, userID)
-	if cached, ok := eventResponseCache.Get(cacheKey); ok && !admin {
+	if cached, ok := eventResponseCache.Get(cacheKey); ok && !privileged {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(cached)
 		return
@@ -84,7 +86,7 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 	response := EventWithStatus{
 		Event: *event,
 	}
-	if !admin {
+	if !privileged {
 		response.Event = publicEvent(*event)
 	}
 

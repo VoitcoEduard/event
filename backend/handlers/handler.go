@@ -11,6 +11,7 @@ import (
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
 	"github.com/user/go-expo-sample/backend/services"
+	"github.com/user/go-expo-sample/backend/soloengine"
 )
 
 type Dependencies struct {
@@ -24,6 +25,8 @@ type Dependencies struct {
 	Sessions     *services.EventSessionService
 	Templates    *services.TemplateService
 	Teams        *database.TeamRepository
+	Solo         *services.SoloService
+	BuiltinSolo  *soloengine.Registry
 }
 
 type Handler struct {

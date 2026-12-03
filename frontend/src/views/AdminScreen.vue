@@ -6,6 +6,7 @@
         <span>{{ $t('admin.public_portal_link') }}</span>
       </RouterLink>
       <button
+        v-if="canManageContent"
         type="button"
         class="submit-button create-toggle-btn"
         :aria-expanded="showForm ? 'true' : 'false'"
@@ -19,7 +20,7 @@
     <div class="admin-screen">
       <main class="scroll-content">
         <form
-          v-if="showForm"
+          v-if="showForm && canManageContent"
           ref="formCardRef"
           class="form-card"
           novalidate
@@ -112,10 +113,20 @@
                 <button type="button" class="card-action view-action" @click="viewDetails(event)">
                   {{ $t('admin.manage_btn') }}
                 </button>
-                <button type="button" class="card-action edit-action" @click="editEvent(event)">
+                <button
+                  v-if="canManageContent"
+                  type="button"
+                  class="card-action edit-action"
+                  @click="editEvent(event)"
+                >
                   {{ $t('admin.edit_btn') }}
                 </button>
-                <button type="button" class="card-action delete-action" @click="deleteEvent(event)">
+                <button
+                  v-if="canManageContent"
+                  type="button"
+                  class="card-action delete-action"
+                  @click="deleteEvent(event)"
+                >
                   {{ $t('admin.delete_btn') }}
                 </button>
               </div>
@@ -138,6 +149,7 @@ import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { session, isAdminOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 import { useUnsavedChanges } from '../composables/useUnsavedChanges'
@@ -146,6 +158,9 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const { success, error } = useToast()
 const { confirm } = useDialog()
+
+// Hosts run live events but do not create, edit, or delete event content.
+const canManageContent = computed(() => isAdminOrAbove(session.user))
 
 const events = ref([])
 const name = ref('')

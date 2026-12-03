@@ -36,6 +36,10 @@ services:
       GOOGLE_CLIENT_SECRET: ${DEV_GOOGLE_CLIENT_SECRET:?Set development Google OAuth client secret}
       DATABASE_URL: ${DEV_DATABASE_URL:?Set the development PostgreSQL URL}
       MEDIA_ROOT: /app/data/media
+      ML_JUDGE_PROVIDER: ${ML_JUDGE_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_DECISION_MODEL: ${GEMINI_DECISION_MODEL:-gemini-decision-1}
+      GEMINI_ESCALATION_MODEL: ${GEMINI_ESCALATION_MODEL:-gemini-4-hydrogen}
     volumes:
       - /volume1/Docker/quiz-dev/media:/app/data/media
     ports:
