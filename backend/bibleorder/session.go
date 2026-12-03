@@ -187,77 +187,93 @@ func (s *Service) CreateSession(_ context.Context, req CreateSessionRequest) (*C
 func (s *Service) SubmitAnswer(_ context.Context, sessionID, token string, req AnswerRequest) (*AnswerResponse, error) {
 	return soloengine.WithSession(s.store, sessionID, token, func(sess *sessionState, now time.Time) (*AnswerResponse, error) {
 
-	if sess.finished {
-		return nil, fmt.Errorf("%w: session already finished", ErrConflict)
-	}
-	if req.StepIndex != sess.stepIndex || req.StepIndex < 0 || req.StepIndex >= len(sess.deck) {
-		return nil, fmt.Errorf("%w: stepIndex %d does not match active step %d", ErrInvalidInput, req.StepIndex, sess.stepIndex)
-	}
-
-	book := sess.deck[sess.stepIndex]
-	correctSlot := findCorrectSlotIndex(sess.placed, book)
-	neighbors := canonicalNeighbors(sess.orderedBooks, book)
-
-	timedOut := req.TimedOut
-	if sess.timed && !timedOut {
-		limit := time.Duration(sess.timerSeconds)*time.Second + timerGracePeriod
-		if now.Sub(sess.stepStartAt) > limit {
-			timedOut = true
+		if sess.finished {
+			return nil, fmt.Errorf("%w: session already finished", ErrConflict)
 		}
-	}
-
-	if timedOut {
-		sess.status = "timeout"
-		sess.finished = true
-		sess.finishedAt = now
-		placedCopy := make([]BookView, len(sess.placed))
-		copy(placedCopy, sess.placed)
-		return &AnswerResponse{
-			StepIndex:          req.StepIndex,
-			Status:             "timeout",
-			IsCorrect:          false,
-			PointsAwarded:      0,
-			TotalScore:         sess.totalScore,
-			PlacedCount:        sess.placedCount,
-			TotalToPlace:       len(sess.deck),
-			Placed:             placedCopy,
-			CorrectSlotIndex:   &correctSlot,
-			CanonicalNeighbors: &neighbors,
-			Finished:           true,
-			FinalSummary:       sess.finalSummary(),
-		}, nil
-	}
-
-	if req.SlotIndex < 0 || req.SlotIndex >= len(sess.placed)-1 {
-		return nil, fmt.Errorf("%w: slotIndex %d out of range", ErrInvalidInput, req.SlotIndex)
-	}
-
-	if req.SlotIndex == correctSlot {
-		nextPlaced := make([]BookView, 0, len(sess.placed)+1)
-		nextPlaced = append(nextPlaced, sess.placed[:req.SlotIndex+1]...)
-		nextPlaced = append(nextPlaced, book)
-		nextPlaced = append(nextPlaced, sess.placed[req.SlotIndex+1:]...)
-		sess.placed = nextPlaced
-		sess.placedCount++
-
-		pts := pointsPerBook
-		if sess.timed && sess.timerSeconds <= 30 {
-			pts += 25
+		if req.StepIndex != sess.stepIndex || req.StepIndex < 0 || req.StepIndex >= len(sess.deck) {
+			return nil, fmt.Errorf("%w: stepIndex %d does not match active step %d", ErrInvalidInput, req.StepIndex, sess.stepIndex)
 		}
-		sess.totalScore += pts
-		sess.stepIndex++
-		sess.stepStartAt = now
 
-		placedCopy := make([]BookView, len(sess.placed))
-		copy(placedCopy, sess.placed)
+		book := sess.deck[sess.stepIndex]
+		correctSlot := findCorrectSlotIndex(sess.placed, book)
+		neighbors := canonicalNeighbors(sess.orderedBooks, book)
 
-		if sess.stepIndex >= len(sess.deck) {
-			sess.status = "won"
+		timedOut := req.TimedOut
+		if sess.timed && !timedOut {
+			limit := time.Duration(sess.timerSeconds)*time.Second + timerGracePeriod
+			if now.Sub(sess.stepStartAt) > limit {
+				timedOut = true
+			}
+		}
+
+		if timedOut {
+			sess.status = "timeout"
 			sess.finished = true
 			sess.finishedAt = now
+			placedCopy := make([]BookView, len(sess.placed))
+			copy(placedCopy, sess.placed)
+			return &AnswerResponse{
+				StepIndex:          req.StepIndex,
+				Status:             "timeout",
+				IsCorrect:          false,
+				PointsAwarded:      0,
+				TotalScore:         sess.totalScore,
+				PlacedCount:        sess.placedCount,
+				TotalToPlace:       len(sess.deck),
+				Placed:             placedCopy,
+				CorrectSlotIndex:   &correctSlot,
+				CanonicalNeighbors: &neighbors,
+				Finished:           true,
+				FinalSummary:       sess.finalSummary(),
+			}, nil
+		}
+
+		if req.SlotIndex < 0 || req.SlotIndex >= len(sess.placed)-1 {
+			return nil, fmt.Errorf("%w: slotIndex %d out of range", ErrInvalidInput, req.SlotIndex)
+		}
+
+		if req.SlotIndex == correctSlot {
+			nextPlaced := make([]BookView, 0, len(sess.placed)+1)
+			nextPlaced = append(nextPlaced, sess.placed[:req.SlotIndex+1]...)
+			nextPlaced = append(nextPlaced, book)
+			nextPlaced = append(nextPlaced, sess.placed[req.SlotIndex+1:]...)
+			sess.placed = nextPlaced
+			sess.placedCount++
+
+			pts := pointsPerBook
+			if sess.timed && sess.timerSeconds <= 30 {
+				pts += 25
+			}
+			sess.totalScore += pts
+			sess.stepIndex++
+			sess.stepStartAt = now
+
+			placedCopy := make([]BookView, len(sess.placed))
+			copy(placedCopy, sess.placed)
+
+			if sess.stepIndex >= len(sess.deck) {
+				sess.status = "won"
+				sess.finished = true
+				sess.finishedAt = now
+				return &AnswerResponse{
+					StepIndex:      req.StepIndex,
+					Status:         "won",
+					IsCorrect:      true,
+					PointsAwarded:  pts,
+					TotalScore:     sess.totalScore,
+					PlacedCount:    sess.placedCount,
+					TotalToPlace:   len(sess.deck),
+					Placed:         placedCopy,
+					InsertedBookID: book.ID,
+					Finished:       true,
+					FinalSummary:   sess.finalSummary(),
+				}, nil
+			}
+
+			nextBook := redactBookView(sess.deck[sess.stepIndex])
 			return &AnswerResponse{
 				StepIndex:      req.StepIndex,
-				Status:         "won",
+				Status:         "correct",
 				IsCorrect:      true,
 				PointsAwarded:  pts,
 				TotalScore:     sess.totalScore,
@@ -265,50 +281,34 @@ func (s *Service) SubmitAnswer(_ context.Context, sessionID, token string, req A
 				TotalToPlace:   len(sess.deck),
 				Placed:         placedCopy,
 				InsertedBookID: book.ID,
-				Finished:       true,
-				FinalSummary:   sess.finalSummary(),
+				NextBook:       &nextBook,
+				Finished:       false,
 			}, nil
 		}
 
-		nextBook := redactBookView(sess.deck[sess.stepIndex])
+		// Wrong slot -> game ends
+		sess.status = "wrong"
+		sess.finished = true
+		sess.finishedAt = now
+		wrongIdx := req.SlotIndex
+		placedCopy := make([]BookView, len(sess.placed))
+		copy(placedCopy, sess.placed)
+
 		return &AnswerResponse{
-			StepIndex:      req.StepIndex,
-			Status:         "correct",
-			IsCorrect:      true,
-			PointsAwarded:  pts,
-			TotalScore:     sess.totalScore,
-			PlacedCount:    sess.placedCount,
-			TotalToPlace:   len(sess.deck),
-			Placed:         placedCopy,
-			InsertedBookID: book.ID,
-			NextBook:       &nextBook,
-			Finished:       false,
+			StepIndex:          req.StepIndex,
+			Status:             "wrong",
+			IsCorrect:          false,
+			PointsAwarded:      0,
+			TotalScore:         sess.totalScore,
+			PlacedCount:        sess.placedCount,
+			TotalToPlace:       len(sess.deck),
+			Placed:             placedCopy,
+			WrongSlotIndex:     &wrongIdx,
+			CorrectSlotIndex:   &correctSlot,
+			CanonicalNeighbors: &neighbors,
+			Finished:           true,
+			FinalSummary:       sess.finalSummary(),
 		}, nil
-	}
-
-	// Wrong slot -> game ends
-	sess.status = "wrong"
-	sess.finished = true
-	sess.finishedAt = now
-	wrongIdx := req.SlotIndex
-	placedCopy := make([]BookView, len(sess.placed))
-	copy(placedCopy, sess.placed)
-
-	return &AnswerResponse{
-		StepIndex:          req.StepIndex,
-		Status:             "wrong",
-		IsCorrect:          false,
-		PointsAwarded:      0,
-		TotalScore:         sess.totalScore,
-		PlacedCount:        sess.placedCount,
-		TotalToPlace:       len(sess.deck),
-		Placed:             placedCopy,
-		WrongSlotIndex:     &wrongIdx,
-		CorrectSlotIndex:   &correctSlot,
-		CanonicalNeighbors: &neighbors,
-		Finished:           true,
-		FinalSummary:       sess.finalSummary(),
-	}, nil
 	})
 }
 

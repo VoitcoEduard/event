@@ -163,93 +163,93 @@ func (s *Service) SubmitAnswer(_ context.Context, sessionID, token string, req A
 	}
 	return soloengine.WithSession(s.store, sessionID, token, func(sess *sessionState, now time.Time) (*AnswerResponse, error) {
 
-	if sess.finished || req.RoundIndex < sess.currentRound {
-		return nil, fmt.Errorf("%w: round already answered", ErrConflict)
-	}
-	if req.RoundIndex != sess.currentRound || req.RoundIndex < 0 || req.RoundIndex >= len(sess.rounds) {
-		return nil, fmt.Errorf("%w: out-of-order roundIndex %d", ErrInvalidInput, req.RoundIndex)
-	}
-
-	r := &sess.rounds[req.RoundIndex]
-	if r.answered {
-		return nil, fmt.Errorf("%w: round already answered", ErrConflict)
-	}
-
-	guess := *req.Guess
-	isCorrect := guess == r.item.IsTrue
-	basePts := basePointsByDifficulty[r.item.Difficulty]
-	pointsAwarded := 0
-	streakBonus := 0
-
-	if isCorrect {
-		sess.streak++
-		if sess.streak > sess.maxStreak {
-			sess.maxStreak = sess.streak
+		if sess.finished || req.RoundIndex < sess.currentRound {
+			return nil, fmt.Errorf("%w: round already answered", ErrConflict)
 		}
-		pointsAwarded, streakBonus = soloengine.StandardPoints(basePts, sess.streak, false)
-		sess.totalScore += pointsAwarded
-		sess.correctCount++
-	} else {
-		sess.streak = 0
-		sess.incorrectCount++
-	}
-
-	refs := make([]string, len(r.item.Refs))
-	copy(refs, r.item.Refs)
-
-	sess.history = append(sess.history, HistoryEntry{
-		Name:       r.item.Name,
-		IsTrue:     r.item.IsTrue,
-		Guess:      guess,
-		IsCorrect:  isCorrect,
-		Summary:    r.item.Summary,
-		Refs:       refs,
-		Difficulty: r.item.Difficulty,
-	})
-
-	r.answered = true
-	sess.currentRound++
-
-	resp := &AnswerResponse{
-		RoundIndex:    req.RoundIndex,
-		Guess:         guess,
-		IsTrue:        r.item.IsTrue,
-		IsCorrect:     isCorrect,
-		PointsAwarded: pointsAwarded,
-		StreakBonus:   streakBonus,
-		TotalScore:    sess.totalScore,
-		Streak:        sess.streak,
-		MaxStreak:     sess.maxStreak,
-		Name:          r.item.Name,
-		Summary:       r.item.Summary,
-		Refs:          refs,
-	}
-
-	if sess.currentRound >= len(sess.rounds) {
-		sess.finished = true
-		sess.finishedAt = s.store.Now()
-		resp.Finished = true
-		accuracy := 0
-		if len(sess.rounds) > 0 {
-			accuracy = int(math.Round(float64(sess.correctCount) * 100.0 / float64(len(sess.rounds))))
+		if req.RoundIndex != sess.currentRound || req.RoundIndex < 0 || req.RoundIndex >= len(sess.rounds) {
+			return nil, fmt.Errorf("%w: out-of-order roundIndex %d", ErrInvalidInput, req.RoundIndex)
 		}
-		historyCopy := make([]HistoryEntry, len(sess.history))
-		copy(historyCopy, sess.history)
-		resp.FinalSummary = &FinalSummary{
-			TotalScore:     sess.totalScore,
-			CorrectCount:   sess.correctCount,
-			IncorrectCount: sess.incorrectCount,
-			TotalRounds:    len(sess.rounds),
-			Accuracy:       accuracy,
-			MaxStreak:      sess.maxStreak,
-			History:        historyCopy,
-		}
-	} else {
-		next := sess.roundView(sess.currentRound)
-		resp.NextRound = &next
-	}
 
-	return resp, nil
+		r := &sess.rounds[req.RoundIndex]
+		if r.answered {
+			return nil, fmt.Errorf("%w: round already answered", ErrConflict)
+		}
+
+		guess := *req.Guess
+		isCorrect := guess == r.item.IsTrue
+		basePts := basePointsByDifficulty[r.item.Difficulty]
+		pointsAwarded := 0
+		streakBonus := 0
+
+		if isCorrect {
+			sess.streak++
+			if sess.streak > sess.maxStreak {
+				sess.maxStreak = sess.streak
+			}
+			pointsAwarded, streakBonus = soloengine.StandardPoints(basePts, sess.streak, false)
+			sess.totalScore += pointsAwarded
+			sess.correctCount++
+		} else {
+			sess.streak = 0
+			sess.incorrectCount++
+		}
+
+		refs := make([]string, len(r.item.Refs))
+		copy(refs, r.item.Refs)
+
+		sess.history = append(sess.history, HistoryEntry{
+			Name:       r.item.Name,
+			IsTrue:     r.item.IsTrue,
+			Guess:      guess,
+			IsCorrect:  isCorrect,
+			Summary:    r.item.Summary,
+			Refs:       refs,
+			Difficulty: r.item.Difficulty,
+		})
+
+		r.answered = true
+		sess.currentRound++
+
+		resp := &AnswerResponse{
+			RoundIndex:    req.RoundIndex,
+			Guess:         guess,
+			IsTrue:        r.item.IsTrue,
+			IsCorrect:     isCorrect,
+			PointsAwarded: pointsAwarded,
+			StreakBonus:   streakBonus,
+			TotalScore:    sess.totalScore,
+			Streak:        sess.streak,
+			MaxStreak:     sess.maxStreak,
+			Name:          r.item.Name,
+			Summary:       r.item.Summary,
+			Refs:          refs,
+		}
+
+		if sess.currentRound >= len(sess.rounds) {
+			sess.finished = true
+			sess.finishedAt = s.store.Now()
+			resp.Finished = true
+			accuracy := 0
+			if len(sess.rounds) > 0 {
+				accuracy = int(math.Round(float64(sess.correctCount) * 100.0 / float64(len(sess.rounds))))
+			}
+			historyCopy := make([]HistoryEntry, len(sess.history))
+			copy(historyCopy, sess.history)
+			resp.FinalSummary = &FinalSummary{
+				TotalScore:     sess.totalScore,
+				CorrectCount:   sess.correctCount,
+				IncorrectCount: sess.incorrectCount,
+				TotalRounds:    len(sess.rounds),
+				Accuracy:       accuracy,
+				MaxStreak:      sess.maxStreak,
+				History:        historyCopy,
+			}
+		} else {
+			next := sess.roundView(sess.currentRound)
+			resp.NextRound = &next
+		}
+
+		return resp, nil
 	})
 }
 

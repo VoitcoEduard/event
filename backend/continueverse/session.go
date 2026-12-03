@@ -179,38 +179,38 @@ func (s *Service) CreateSession(_ context.Context, req CreateSessionRequest) (*C
 func (s *Service) UseHint(sessionID, token string, roundIndex int) (*HintResponse, error) {
 	return soloengine.WithSession(s.store, sessionID, token, func(sess *sessionState, _ time.Time) (*HintResponse, error) {
 
-	if sess.finished {
-		return nil, fmt.Errorf("%w: session already finished", ErrConflict)
-	}
-	if roundIndex != sess.currentRound || roundIndex < 0 || roundIndex >= len(sess.rounds) {
-		return nil, fmt.Errorf("%w: roundIndex %d does not match active round %d", ErrInvalidInput, roundIndex, sess.currentRound)
-	}
+		if sess.finished {
+			return nil, fmt.Errorf("%w: session already finished", ErrConflict)
+		}
+		if roundIndex != sess.currentRound || roundIndex < 0 || roundIndex >= len(sess.rounds) {
+			return nil, fmt.Errorf("%w: roundIndex %d does not match active round %d", ErrInvalidInput, roundIndex, sess.currentRound)
+		}
 
-	rs := &sess.rounds[roundIndex]
-	if rs.answered {
-		return nil, fmt.Errorf("%w: round already answered", ErrConflict)
-	}
-	if rs.item.Difficulty == "easy" {
-		return nil, fmt.Errorf("%w: hints are not available for easy rounds", ErrInvalidInput)
-	}
+		rs := &sess.rounds[roundIndex]
+		if rs.answered {
+			return nil, fmt.Errorf("%w: round already answered", ErrConflict)
+		}
+		if rs.item.Difficulty == "easy" {
+			return nil, fmt.Errorf("%w: hints are not available for easy rounds", ErrInvalidInput)
+		}
 
-	if !rs.hintUsed {
-		rs.hintUsed = true
-		sess.hintsUsed++
-	}
+		if !rs.hintUsed {
+			rs.hintUsed = true
+			sess.hintsUsed++
+		}
 
-	masked := ""
-	if rs.inputMode == "type" {
-		masked = BuildHintMask(rs.item.Missing)
-	}
+		masked := ""
+		if rs.inputMode == "type" {
+			masked = BuildHintMask(rs.item.Missing)
+		}
 
-	return &HintResponse{
-		RoundIndex:       roundIndex,
-		Ref:              rs.item.Ref,
-		Hint:             rs.item.Hint,
-		MaskedText:       masked,
-		PointsMultiplier: hintMultiplier,
-	}, nil
+		return &HintResponse{
+			RoundIndex:       roundIndex,
+			Ref:              rs.item.Ref,
+			Hint:             rs.item.Hint,
+			MaskedText:       masked,
+			PointsMultiplier: hintMultiplier,
+		}, nil
 	})
 }
 

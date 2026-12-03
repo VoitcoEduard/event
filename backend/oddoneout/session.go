@@ -176,27 +176,27 @@ func (s *Service) CreateSession(_ context.Context, req CreateSessionRequest) (*C
 func (s *Service) UseHint(sessionID, token string, roundIndex int) (*HintResponse, error) {
 	return soloengine.WithSession(s.store, sessionID, token, func(sess *sessionState, _ time.Time) (*HintResponse, error) {
 
-	if sess.finished || roundIndex < sess.currentRound {
-		return nil, fmt.Errorf("%w: round already completed", ErrConflict)
-	}
-	if roundIndex != sess.currentRound || roundIndex < 0 || roundIndex >= len(sess.rounds) {
-		return nil, fmt.Errorf("%w: out-of-order roundIndex %d", ErrInvalidInput, roundIndex)
-	}
+		if sess.finished || roundIndex < sess.currentRound {
+			return nil, fmt.Errorf("%w: round already completed", ErrConflict)
+		}
+		if roundIndex != sess.currentRound || roundIndex < 0 || roundIndex >= len(sess.rounds) {
+			return nil, fmt.Errorf("%w: out-of-order roundIndex %d", ErrInvalidInput, roundIndex)
+		}
 
-	r := &sess.rounds[roundIndex]
-	if r.puzzle.Mode == "open_reason" || r.puzzle.Hint == "" {
-		return nil, fmt.Errorf("%w: hints are not available for this round", ErrInvalidInput)
-	}
-	if !r.hintUsed {
-		r.hintUsed = true
-		sess.hintsUsed++
-	}
+		r := &sess.rounds[roundIndex]
+		if r.puzzle.Mode == "open_reason" || r.puzzle.Hint == "" {
+			return nil, fmt.Errorf("%w: hints are not available for this round", ErrInvalidInput)
+		}
+		if !r.hintUsed {
+			r.hintUsed = true
+			sess.hintsUsed++
+		}
 
-	return &HintResponse{
-		RoundIndex:       roundIndex,
-		Hint:             r.puzzle.Hint,
-		PointsMultiplier: hintMultiplier,
-	}, nil
+		return &HintResponse{
+			RoundIndex:       roundIndex,
+			Hint:             r.puzzle.Hint,
+			PointsMultiplier: hintMultiplier,
+		}, nil
 	})
 }
 

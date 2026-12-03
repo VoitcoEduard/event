@@ -211,186 +211,186 @@ func (s *Service) CreateSession(_ context.Context, req CreateSessionRequest) (*C
 func (s *Service) SubmitAnswer(_ context.Context, sessionID, token string, req AnswerRequest) (*AnswerResponse, error) {
 	return soloengine.WithSession(s.store, sessionID, token, func(sess *sessionState, now time.Time) (*AnswerResponse, error) {
 
-	if sess.finished {
-		return nil, fmt.Errorf("%w: session already finished", ErrConflict)
-	}
-	if req.RoundIndex != sess.currentIndex {
-		return nil, fmt.Errorf("%w: roundIndex %d does not match active round %d", ErrInvalidInput, req.RoundIndex, sess.currentIndex)
-	}
-	if sess.current.answered {
-		return nil, fmt.Errorf("%w: round already answered", ErrConflict)
-	}
-
-	choice := strings.TrimSpace(req.Choice)
-	if choice != "authentic" && choice != "word" && choice != "giveup" {
-		return nil, fmt.Errorf("%w: choice must be 'authentic', 'word', or 'giveup'", ErrInvalidInput)
-	}
-	if choice == "word" && req.WordIndex == nil {
-		return nil, fmt.Errorf("%w: wordIndex is required for word choice", ErrInvalidInput)
-	}
-
-	p := sess.current.puzzle
-	words := sess.current.words
-	var tappedWord string
-	if req.WordIndex != nil {
-		idx := *req.WordIndex
-		if idx < 0 || idx >= len(words) {
-			return nil, fmt.Errorf("%w: wordIndex %d out of range", ErrInvalidInput, idx)
+		if sess.finished {
+			return nil, fmt.Errorf("%w: session already finished", ErrConflict)
 		}
-		tappedWord = words[idx].Text
-	}
-
-	correct := false
-	gaveUp := choice == "giveup"
-	result := ResultCleanCorrect
-
-	switch choice {
-	case "giveup":
-		if p.IsModified {
-			result = ResultFlawMissed
-		} else {
-			result = ResultCleanCorrect
+		if req.RoundIndex != sess.currentIndex {
+			return nil, fmt.Errorf("%w: roundIndex %d does not match active round %d", ErrInvalidInput, req.RoundIndex, sess.currentIndex)
 		}
-	case "authentic":
-		if p.IsModified {
-			result = ResultFlawMissed
-		} else {
-			correct = true
-			result = ResultCleanCorrect
+		if sess.current.answered {
+			return nil, fmt.Errorf("%w: round already answered", ErrConflict)
 		}
-	case "word":
-		if !p.IsModified {
-			result = ResultFalseFlaw
-		} else {
-			matched := false
+
+		choice := strings.TrimSpace(req.Choice)
+		if choice != "authentic" && choice != "word" && choice != "giveup" {
+			return nil, fmt.Errorf("%w: choice must be 'authentic', 'word', or 'giveup'", ErrInvalidInput)
+		}
+		if choice == "word" && req.WordIndex == nil {
+			return nil, fmt.Errorf("%w: wordIndex is required for word choice", ErrInvalidInput)
+		}
+
+		p := sess.current.puzzle
+		words := sess.current.words
+		var tappedWord string
+		if req.WordIndex != nil {
 			idx := *req.WordIndex
-			if idx >= 0 && idx < len(words) {
-				w := words[idx]
-				if w.Start == p.FlawedStart && w.Text == p.FlawedWord {
-					matched = true
+			if idx < 0 || idx >= len(words) {
+				return nil, fmt.Errorf("%w: wordIndex %d out of range", ErrInvalidInput, idx)
+			}
+			tappedWord = words[idx].Text
+		}
+
+		correct := false
+		gaveUp := choice == "giveup"
+		result := ResultCleanCorrect
+
+		switch choice {
+		case "giveup":
+			if p.IsModified {
+				result = ResultFlawMissed
+			} else {
+				result = ResultCleanCorrect
+			}
+		case "authentic":
+			if p.IsModified {
+				result = ResultFlawMissed
+			} else {
+				correct = true
+				result = ResultCleanCorrect
+			}
+		case "word":
+			if !p.IsModified {
+				result = ResultFalseFlaw
+			} else {
+				matched := false
+				idx := *req.WordIndex
+				if idx >= 0 && idx < len(words) {
+					w := words[idx]
+					if w.Start == p.FlawedStart && w.Text == p.FlawedWord {
+						matched = true
+					}
+				}
+				correct = matched
+				if matched {
+					result = ResultFlawFound
+				} else {
+					result = ResultWrongWord
 				}
 			}
-			correct = matched
-			if matched {
-				result = ResultFlawFound
-			} else {
-				result = ResultWrongWord
+		}
+
+		points := 0
+		sess.roundsPlayed++
+		if correct {
+			base := basePointsAuthentic
+			if p.IsModified {
+				base = basePointsFlaw
 			}
-		}
-	}
-
-	points := 0
-	sess.roundsPlayed++
-	if correct {
-		base := basePointsAuthentic
-		if p.IsModified {
-			base = basePointsFlaw
-		}
-		points = soloengine.MultiplierPoints(base, sess.streak, streakStep, maxStreakMultiplier)
-		sess.totalScore += points
-		sess.streak++
-		if sess.streak > sess.maxStreak {
-			sess.maxStreak = sess.streak
-		}
-		sess.correctCount++
-		if p.IsModified {
-			sess.flawsFound++
-		}
-	} else {
-		sess.wrongCount++
-		sess.streak = 0
-		if sess.mode == "endless" && sess.lives > 0 {
-			sess.lives--
-		}
-	}
-
-	sess.current.answered = true
-	ref := fmt.Sprintf("%s %d:%d", p.Book, p.Chapter, p.Verse)
-	sess.history = append(sess.history, HistoryEntry{
-		Reference:    ref,
-		Result:       result,
-		Correct:      correct,
-		Points:       points,
-		OriginalText: p.OriginalText,
-		DisplayText:  p.DisplayText,
-		OriginalWord: p.OriginalWord,
-		FlawedWord:   p.FlawedWord,
-	})
-	if sess.mode == "endless" && len(sess.history) > 100 {
-		sess.history = sess.history[len(sess.history)-100:]
-	}
-
-	finished := false
-	if sess.mode == "endless" {
-		finished = sess.lives <= 0
-	} else {
-		finished = sess.roundsPlayed >= len(sess.deck)
-	}
-	sess.finished = finished
-	if finished && sess.finishedAt.IsZero() {
-		sess.finishedAt = s.store.Now()
-	}
-
-	mult := math.Min(1.0+float64(sess.streak)*streakStep, maxStreakMultiplier)
-	resp := &AnswerResponse{
-		RoundIndex:    req.RoundIndex,
-		Result:        result,
-		Correct:       correct,
-		GaveUp:        gaveUp,
-		PointsAwarded: points,
-		TotalScore:    sess.totalScore,
-		Streak:        sess.streak,
-		MaxStreak:     sess.maxStreak,
-		Multiplier:    math.Round(mult*100) / 100,
-		Lives:         sess.lives,
-		RoundsPlayed:  sess.roundsPlayed,
-		CorrectCount:  sess.correctCount,
-		FlawsFound:    sess.flawsFound,
-		OriginalText:  p.OriginalText,
-		DisplayText:   p.DisplayText,
-		OriginalWord:  p.OriginalWord,
-		FlawedWord:    p.FlawedWord,
-		TappedWord:    tappedWord,
-		Finished:      finished,
-	}
-	if p.IsModified {
-		resp.Highlight = &HighlightSpan{Start: p.FlawedStart, End: p.FlawedEnd}
-	}
-
-	if !finished {
-		sess.currentIndex++
-		var nextPuzzle Puzzle
-		if sess.mode == "classic" {
-			nextPuzzle = sess.deck[sess.currentIndex]
+			points = soloengine.MultiplierPoints(base, sess.streak, streakStep, maxStreakMultiplier)
+			sess.totalScore += points
+			sess.streak++
+			if sess.streak > sess.maxStreak {
+				sess.maxStreak = sess.streak
+			}
+			sess.correctCount++
+			if p.IsModified {
+				sess.flawsFound++
+			}
 		} else {
-			exclude := make(map[string]bool, len(sess.seenIDs))
-			for _, id := range sess.seenIDs {
-				exclude[id] = true
-			}
-			s.mu.Lock()
-			wantModified := s.rng.Intn(2) == 0
-			picked, ok, pickErr := s.bank.PickRandom(sess.lang, sess.difficulty, exclude, wantModified, s.rng)
-			s.mu.Unlock()
-			if pickErr != nil || !ok {
-				sess.finished = true
-				resp.Finished = true
-				resp.FinalSummary = sess.finalSummary()
-				return resp, nil
-			}
-			nextPuzzle = picked
-			sess.seenIDs = append(sess.seenIDs, nextPuzzle.ID)
-			if len(sess.seenIDs) > maxSeenWindow {
-				sess.seenIDs = sess.seenIDs[len(sess.seenIDs)-maxSeenWindow:]
+			sess.wrongCount++
+			sess.streak = 0
+			if sess.mode == "endless" && sess.lives > 0 {
+				sess.lives--
 			}
 		}
-		sess.current = buildRoundState(nextPuzzle)
-		nextView := sess.roundView()
-		resp.NextRound = &nextView
-	} else {
-		resp.FinalSummary = sess.finalSummary()
-	}
 
-	return resp, nil
+		sess.current.answered = true
+		ref := fmt.Sprintf("%s %d:%d", p.Book, p.Chapter, p.Verse)
+		sess.history = append(sess.history, HistoryEntry{
+			Reference:    ref,
+			Result:       result,
+			Correct:      correct,
+			Points:       points,
+			OriginalText: p.OriginalText,
+			DisplayText:  p.DisplayText,
+			OriginalWord: p.OriginalWord,
+			FlawedWord:   p.FlawedWord,
+		})
+		if sess.mode == "endless" && len(sess.history) > 100 {
+			sess.history = sess.history[len(sess.history)-100:]
+		}
+
+		finished := false
+		if sess.mode == "endless" {
+			finished = sess.lives <= 0
+		} else {
+			finished = sess.roundsPlayed >= len(sess.deck)
+		}
+		sess.finished = finished
+		if finished && sess.finishedAt.IsZero() {
+			sess.finishedAt = s.store.Now()
+		}
+
+		mult := math.Min(1.0+float64(sess.streak)*streakStep, maxStreakMultiplier)
+		resp := &AnswerResponse{
+			RoundIndex:    req.RoundIndex,
+			Result:        result,
+			Correct:       correct,
+			GaveUp:        gaveUp,
+			PointsAwarded: points,
+			TotalScore:    sess.totalScore,
+			Streak:        sess.streak,
+			MaxStreak:     sess.maxStreak,
+			Multiplier:    math.Round(mult*100) / 100,
+			Lives:         sess.lives,
+			RoundsPlayed:  sess.roundsPlayed,
+			CorrectCount:  sess.correctCount,
+			FlawsFound:    sess.flawsFound,
+			OriginalText:  p.OriginalText,
+			DisplayText:   p.DisplayText,
+			OriginalWord:  p.OriginalWord,
+			FlawedWord:    p.FlawedWord,
+			TappedWord:    tappedWord,
+			Finished:      finished,
+		}
+		if p.IsModified {
+			resp.Highlight = &HighlightSpan{Start: p.FlawedStart, End: p.FlawedEnd}
+		}
+
+		if !finished {
+			sess.currentIndex++
+			var nextPuzzle Puzzle
+			if sess.mode == "classic" {
+				nextPuzzle = sess.deck[sess.currentIndex]
+			} else {
+				exclude := make(map[string]bool, len(sess.seenIDs))
+				for _, id := range sess.seenIDs {
+					exclude[id] = true
+				}
+				s.mu.Lock()
+				wantModified := s.rng.Intn(2) == 0
+				picked, ok, pickErr := s.bank.PickRandom(sess.lang, sess.difficulty, exclude, wantModified, s.rng)
+				s.mu.Unlock()
+				if pickErr != nil || !ok {
+					sess.finished = true
+					resp.Finished = true
+					resp.FinalSummary = sess.finalSummary()
+					return resp, nil
+				}
+				nextPuzzle = picked
+				sess.seenIDs = append(sess.seenIDs, nextPuzzle.ID)
+				if len(sess.seenIDs) > maxSeenWindow {
+					sess.seenIDs = sess.seenIDs[len(sess.seenIDs)-maxSeenWindow:]
+				}
+			}
+			sess.current = buildRoundState(nextPuzzle)
+			nextView := sess.roundView()
+			resp.NextRound = &nextView
+		} else {
+			resp.FinalSummary = sess.finalSummary()
+		}
+
+		return resp, nil
 	})
 }
 
