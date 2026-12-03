@@ -68,7 +68,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 		t.Fatalf("ready: %v", err)
 	}
 	v, target, err := store.Versions(ctx)
-	if err != nil || v != 2 || target != 2 {
+	if err != nil || v != 3 || target != 3 {
 		t.Fatalf("versions %d/%d: %v", v, target, err)
 	}
 
@@ -321,7 +321,11 @@ func TestUpgradeFromVersionOne(t *testing.T) {
 	if err := store.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Pool.Exec(ctx, `ALTER TABLE participants DROP COLUMN secret_hash; DELETE FROM goose_db_version WHERE version_id=2`); err != nil {
+	if _, err := store.Pool.Exec(ctx, `
+		DROP TABLE IF EXISTS ml_judge_cache, solo_leaderboard_entries, solo_runs, solo_games, solo_players;
+		ALTER TABLE participants DROP COLUMN secret_hash;
+		DELETE FROM goose_db_version WHERE version_id >= 2;
+	`); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Migrate(ctx); err != nil {
@@ -331,7 +335,7 @@ func TestUpgradeFromVersionOne(t *testing.T) {
 		t.Fatalf("ready after upgrade: %v", err)
 	}
 	if err := store.Migrate(ctx); err != nil {
-		t.Fatalf("restart at version 2: %v", err)
+		t.Fatalf("restart at latest version: %v", err)
 	}
 }
 

@@ -258,6 +258,11 @@ func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 	if !isHost {
 		return
 	}
+	if h.eventByModule == nil {
+		log.Printf("Error finding event for module %s: event lookup unavailable", moduleID)
+		h.sendToClient(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{"code": "start_failed", "message": "Could not load quiz event. Please try again."}}))
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	event, err := h.eventByModule(ctx, moduleID)

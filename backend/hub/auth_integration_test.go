@@ -179,15 +179,21 @@ func TestWebSocketHostRoleGate(t *testing.T) {
 		return conn
 	}
 
-	// A host may run live hosting messages. start_quiz on an empty session
-	// sends no reply, so a follow-up host:join doubles as the liveness probe.
+	// A host may run live hosting messages. Drain until host:join's final
+	// state:update so no buffered replies remain before the close check below.
 	joinProbe := func(conn *websocket.Conn, kind string) {
 		t.Helper()
 		if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:join","payload":{"moduleId":"quiz-1","eventId":"event-1"}}`)); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := conn.ReadMessage(); err != nil {
-			t.Fatalf("%s closed the host socket: %v", kind, err)
+		for {
+			_, raw, err := conn.ReadMessage()
+			if err != nil {
+				t.Fatalf("%s closed the host socket: %v", kind, err)
+			}
+			if strings.Contains(string(raw), `"type":"state:update"`) {
+				return
+			}
 		}
 	}
 	hostConn := connect(hostToken)
