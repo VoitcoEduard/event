@@ -4,9 +4,9 @@
 
     <div class="host-topbar">
       <div class="host-topbar-left">
-        <a :href="backToEventUrl" class="host-back-link" @click="goBackToEvent">
+        <a :href="backUrl" class="host-back-link" @click="goBack">
           <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
-          <span>{{ $t('host.back_to_event') }}</span>
+          <span>{{ quickGameMode ? $t('games_hub.back_to_games') : $t('host.back_to_event') }}</span>
         </a>
         <span v-if="hostContextLabel" class="host-topbar-context">{{ hostContextLabel }}</span>
       </div>
@@ -33,6 +33,9 @@
         <div class="lobby-actions">
             <button type="button" class="copy-link-btn" @click="copyProjectorLink">
                 {{ $t('quiz.host.copy_link') }}
+            </button>
+            <button type="button" class="copy-link-btn copy-join-link-btn" @click="copyJoinLink">
+                {{ $t('games_hub.copy_join_link') }}
             </button>
         </div>
       </div>
@@ -423,7 +426,15 @@
          </div>
        </div>
 
-       <button type="button" class="control-btn" @click="exitQuiz" style="margin-top: 20px; z-index: 1;">{{ $t('quiz.host.end_quiz') }}</button>
+       <div v-if="quickGameMode" class="host-controls" style="margin-top: 20px; z-index: 1;">
+         <button type="button" class="control-btn primary" @click="playAgain">
+           {{ $t('games_hub.play_again_btn') }}
+         </button>
+         <button type="button" class="control-btn" @click="finishQuickGame">
+           {{ $t('games_hub.finish_and_exit_btn') }}
+         </button>
+       </div>
+       <button v-else type="button" class="control-btn" @click="exitQuiz" style="margin-top: 20px; z-index: 1;">{{ $t('quiz.host.end_quiz') }}</button>
     </div>
 
     <audio ref="bgMusicPlayer" :src="fullMusicUrl" loop id="bg-music-player"></audio>
@@ -451,22 +462,31 @@ import { copyTextToClipboard } from '../utils/clipboard'
 import WrongPictureTargetCrop from '../components/WrongPictureTargetCrop.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AdminThemeToggle from '../components/AdminThemeToggle.vue'
-import { session, isAdminOrAbove } from '../session'
+import { session, isHostOrAbove } from '../session'
+import { endQuickGame } from '../services/quickGames'
 
 const props = defineProps({
   eventName: { type: String, default: '' },
-  moduleName: { type: String, default: '' }
+  moduleName: { type: String, default: '' },
+  isQuickGame: { type: Boolean, default: false }
 })
 
 const route = useRoute()
 const router = useRouter()
 const eventId = route.params.eventId
 const moduleId = route.params.moduleId
+const detectedQuickGame = ref(false)
+const quickGameMode = computed(() => Boolean(props.isQuickGame || detectedQuickGame.value || route?.meta?.quickGame))
 const backToEventUrl = `/admin/events/${eventId}`
-const hostContextLabel = computed(() => [props.eventName, props.moduleName].filter(Boolean).join(' / '))
-const goBackToEvent = (event) => {
+const backUrl = computed(() => quickGameMode.value ? '/games' : backToEventUrl)
+const hostContextLabel = computed(() => (
+  quickGameMode.value
+    ? (props.moduleName || props.eventName || '')
+    : [props.eventName, props.moduleName].filter(Boolean).join(' / ')
+))
+const goBack = (event) => {
   event?.preventDefault?.()
-  router.push(backToEventUrl)
+  router.push(backUrl.value)
 }
 
 const gameState = ref('lobby') 
@@ -805,9 +825,21 @@ const nextState = () => {
     }
 }
 
+const playAgain = () => {
+    quizWS.send('host:reset_quiz', { moduleId })
+}
+
+const finishQuickGame = async () => {
+    try {
+        await endQuickGame(eventId)
+    } catch {
+        // Still navigate back so host isn't trapped.
+    }
+    router.push('/games')
+}
+
 const exitQuiz = async () => {
-    // Resetting a finished quiz destroys its results and stays admin-only.
-    if (isAdminOrAbove(session.user)) {
+    if (isHostOrAbove(session.user)) {
         quizWS.send('host:reset_quiz', { moduleId })
         await new Promise(resolve => setTimeout(resolve, 300))
     }
@@ -866,6 +898,15 @@ const enableAudio = () => {
 const { success, error: showError } = useToast()
 const { t } = useI18n()
 
+const copyJoinLink = async () => {
+    const copied = await copyTextToClipboard(qrCodeUrl.value)
+    if (copied) {
+        success(t('games_hub.join_link_copied'))
+    } else {
+        showError(t('host.copy_link_failed'))
+    }
+}
+
 const copyProjectorLink = async () => {
     const url = `${window.location.origin}/projector/${eventId}`
     const copied = await copyTextToClipboard(url)
@@ -888,6 +929,9 @@ onMounted(async () => {
         const data = await res.json()
         if (stopped) return
         pinCode.value = data.pin || eventId
+        if (data.kind === 'quick_game') {
+            detectedQuickGame.value = true
+        }
         const mod = data.modules?.find(m => m.id === moduleId)
         if (mod && mod.data) {
             if (mod.data.questions) {

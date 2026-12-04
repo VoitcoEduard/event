@@ -32,7 +32,7 @@ func TestSessionAndApprovalIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	memberAgain, err := store.UpsertGoogleUser(ctx, "issuer", "member-sub", "second@example.test", "Second")
-	if err != nil || memberAgain.ID != member.ID || memberAgain.Status != "pending" {
+	if err != nil || memberAgain.ID != member.ID || memberAgain.Status != "active" {
 		t.Fatalf("identity changed: %#v %v", memberAgain, err)
 	}
 	ownerToken, _, err := store.NewSession(ctx, owner.ID)
@@ -146,17 +146,17 @@ func TestThreeTierRoleManagementIntegration(t *testing.T) {
 		return w
 	}
 
-	// New Google sign-ups default to the least-privileged pending host.
+	// New Google sign-ups default to an immediately active host user.
 	signup, err := store.UpsertGoogleUser(ctx, "issuer", "signup-sub", "signup@example.test", "Signup")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if signup.Role != RoleHost || signup.Status != "pending" {
-		t.Fatalf("new Google user = role %q status %q, want pending host", signup.Role, signup.Status)
+	if signup.Role != RoleHost || signup.Status != "active" {
+		t.Fatalf("new Google user = role %q status %q, want active host", signup.Role, signup.Status)
 	}
 
-	// An existing Google identity keeps its stored role on re-login.
-	if again, err := store.UpsertGoogleUser(ctx, "issuer", "signup-sub", "signup@example.test", "Signup Two"); err != nil || again.Role != RoleHost || again.Status != "pending" {
+	// An existing Google identity keeps its stored role and status on re-login.
+	if again, err := store.UpsertGoogleUser(ctx, "issuer", "signup-sub", "signup@example.test", "Signup Two"); err != nil || again.Role != RoleHost || again.Status != "active" {
 		t.Fatalf("re-login changed role: %#v %v", again, err)
 	}
 

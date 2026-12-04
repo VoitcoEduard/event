@@ -197,7 +197,7 @@ func (h *Handler) GetModule(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "private, no-store")
-	if h.isHost(r) {
+	if h.canManageEventByID(r, r.PathValue("eventID")) {
 		_ = json.NewEncoder(w).Encode(module)
 	} else {
 		_ = json.NewEncoder(w).Encode(publicModule(*module))

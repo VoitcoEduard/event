@@ -47,12 +47,22 @@ type Module struct {
 	ActivationRules []ActivationRule         `json:"activationRules,omitempty"`
 }
 
+const (
+	EventKindEvent     = "event"
+	EventKindQuickGame = "quick_game"
+
+	TemplateVisibilityPublic  = "public"
+	TemplateVisibilityPrivate = "private"
+)
+
 type Template struct {
 	ID          string              `json:"id"`
 	Name        string              `json:"name"`
 	Description string              `json:"description"`
 	ModuleType  ModuleType          `json:"moduleType"`
 	Data        map[string]any      `json:"data"`
+	OwnerUserID string              `json:"ownerUserId,omitempty"`
+	Visibility  string              `json:"visibility,omitempty"`
 	SoloConfig  *TemplateSoloConfig `json:"soloConfig,omitempty"`
 	CreatedAt   time.Time           `json:"createdAt"`
 }
@@ -110,6 +120,9 @@ type EventScoringPolicy struct {
 type Event struct {
 	ID                string              `json:"id"`
 	Pin               string              `json:"pin,omitempty"`
+	Kind              string              `json:"kind,omitempty"`
+	OwnerUserID       string              `json:"ownerUserId,omitempty"`
+	SourceTemplateID  string              `json:"sourceTemplateId,omitempty"`
 	Name              string              `json:"name"`
 	Description       string              `json:"description"`
 	Language          string              `json:"language"`

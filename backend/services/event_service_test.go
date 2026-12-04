@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/user/go-expo-sample/backend/models"
+	"github.com/user/go-expo-sample/backend/postgres"
 )
 
 type mockEventStore struct {
@@ -30,6 +31,9 @@ func (m *mockEventStore) GetByModule(_ context.Context, _ string) (*models.Event
 	return nil, nil
 }
 func (m *mockEventStore) List(_ context.Context) ([]models.Event, error) { return nil, nil }
+func (m *mockEventStore) ListFiltered(_ context.Context, _ postgres.EventListFilter) ([]models.Event, error) {
+	return nil, nil
+}
 func (m *mockEventStore) Update(_ context.Context, _ string, _ *models.Event) error {
 	return nil
 }
@@ -99,6 +103,35 @@ func TestGetSlidesIsReadOnlyAndPreservesExplicitEmptySlides(t *testing.T) {
 	}
 	if len(created.Slides) != 2 || !strings.Contains(created.Slides[0].Elements[0].Content, "?pin="+created.Pin) {
 		t.Fatalf("Create did not initialize default slides: %+v", created.Slides)
+	}
+}
+
+func TestCreateQuickGameSkipsWelcomeFormAndDeepCopiesData(t *testing.T) {
+	ctx := context.Background()
+	store := &mockEventStore{events: map[string]*models.Event{}}
+	svc := &EventService{store: store}
+
+	tpl := &models.Template{
+		ID:          "tpl-1",
+		Name:        "Bible Trivia",
+		Description: "Quick round",
+		ModuleType:  models.ModuleTypeQuiz,
+		Data: map[string]any{
+			"questions": []any{map[string]any{"text": "Q1"}},
+		},
+	}
+	ev, err := svc.CreateQuickGame(ctx, "user-42", tpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Kind != models.EventKindQuickGame || !ev.IsActive || ev.OwnerUserID != "user-42" || ev.SourceTemplateID != "tpl-1" {
+		t.Fatalf("unexpected quick game event metadata: %+v", ev)
+	}
+	if len(ev.Modules) != 1 || ev.Modules[0].Type != models.ModuleTypeQuiz || !ev.Modules[0].IsActive {
+		t.Fatalf("expected exactly one active quiz module (no Welcome form), got %+v", ev.Modules)
+	}
+	if len(ev.Pin) != 6 {
+		t.Fatalf("expected 6-digit PIN, got %q", ev.Pin)
 	}
 }
 

@@ -24,8 +24,16 @@ func (s *TemplateService) Create(ctx context.Context, template *models.Template)
 	return s.Repo.Create(ctx, template)
 }
 
+func (s *TemplateService) GetByID(ctx context.Context, id string) (*models.Template, error) {
+	return s.Repo.GetByID(ctx, id)
+}
+
 func (s *TemplateService) List(ctx context.Context) ([]models.Template, error) {
 	return s.Repo.List(ctx)
+}
+
+func (s *TemplateService) ListForUser(ctx context.Context, ownerUserID string, includeAll bool) ([]models.Template, error) {
+	return s.Repo.ListForUser(ctx, ownerUserID, includeAll)
 }
 
 func (s *TemplateService) Delete(ctx context.Context, id string) error {

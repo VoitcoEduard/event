@@ -329,6 +329,7 @@ import WrongPictureAnswerReview from '../components/WrongPictureAnswerReview.vue
 import AppIcon from '../components/AppIcon.vue'
 import { questionCache } from '../utils/questionCache'
 import { signalQueue } from '../utils/signalQueue'
+import * as appUtils from '../utils'
 import { getUserName, newUUID } from '../utils'
 import { getImageUrl } from '../services/media'
 import { calculateTotalScore } from '../utils/wrongPicturesScoring'
@@ -551,9 +552,76 @@ watch(currentQuestion, (question) => {
     preloadImages(question)
 })
 
+const safeAppUtil = (key) => {
+    try {
+        return Object.prototype.hasOwnProperty.call(appUtils, key) ? appUtils[key] : undefined
+    } catch {
+        return undefined
+    }
+}
+
+const isQuickGameContext = computed(() => {
+    if (route.query?.quick === '1') return true
+    try {
+        const stored = JSON.parse(sessionStorage.getItem('currentEvent') || 'null')
+        return stored?.id === eventId && stored?.kind === 'quick_game'
+    } catch {
+        return false
+    }
+})
+
+const ensureParticipantRegistered = async (displayName) => {
+    const getSecret = safeAppUtil('getParticipantSecret')
+    const setSecret = safeAppUtil('setParticipantSecret')
+    const getUid = safeAppUtil('getUserId')
+    const setUid = safeAppUtil('setUserId')
+    const apiBase = safeAppUtil('API_BASE_URL')
+    if (typeof getSecret !== 'function' || typeof getUid !== 'function' || typeof apiBase !== 'string') {
+        return
+    }
+    if (getSecret(eventId)) return
+    const join = (id, secret) => fetch(`${apiBase}/events/${encodeURIComponent(eventId)}/participants/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: id, displayName, joinSecret: secret })
+    })
+    try {
+        let uid = getUid()
+        let res = await join(uid, '')
+        if (res.status === 409) {
+            uid = newUUID()
+            res = await join(uid, '')
+            if (res.ok && typeof setUid === 'function') {
+                setUid(uid)
+            }
+        }
+        if (res.ok) {
+            const participant = await res.json()
+            if (participant?.joinSecret && typeof setSecret === 'function') {
+                setSecret(eventId, participant.joinSecret)
+            }
+        }
+    } catch {
+        // Let WebSocket join report any connectivity issue.
+    }
+}
+
 const joinLobby = () => {
-    if (!nickname.value.trim()) return
-    quizWS.connect(moduleId, nickname.value, false, false, eventId)
+    const trimmed = nickname.value.trim()
+    if (!trimmed) return
+    const setName = safeAppUtil('setUserName')
+    if (typeof setName === 'function') {
+        setName(trimmed)
+    }
+    const getSecret = safeAppUtil('getParticipantSecret')
+    if (isQuickGameContext.value && typeof getSecret === 'function' && !getSecret(eventId)) {
+        joined.value = true
+        void ensureParticipantRegistered(trimmed).finally(() => {
+            quizWS.connect(moduleId, trimmed, false, false, eventId)
+        })
+        return
+    }
+    quizWS.connect(moduleId, trimmed, false, false, eventId)
     joined.value = true
 }
 
@@ -600,6 +668,10 @@ const submitAnswer = (answerData) => {
 
 const goHome = () => {
     quizWS.disconnect()
+    if (isQuickGameContext.value) {
+        router.push('/')
+        return
+    }
     router.push({ path: '/event', query: { id: eventId } })
 }
 

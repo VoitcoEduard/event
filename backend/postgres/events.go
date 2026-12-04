@@ -18,13 +18,13 @@ type eventQuery interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
-const eventColumns = `id::text, pin, name, description, language, is_active, created_at, screensaver_config, screen_state, slides, participant_policy, scoring_policy`
+const eventColumns = `id::text, pin, kind, COALESCE(owner_user_id, ''), COALESCE(source_template_id::text, ''), name, description, language, is_active, created_at, screensaver_config, screen_state, slides, participant_policy, scoring_policy`
 const moduleColumns = `id::text, type, is_active, name, data, inputs, outputs, activation_rules`
 
 func scanEvent(row scanner) (*models.Event, error) {
 	var e models.Event
 	var screensaver, screen, slides, participant, scoring []byte
-	if err := row.Scan(&e.ID, &e.Pin, &e.Name, &e.Description, &e.Language, &e.IsActive, &e.CreatedAt, &screensaver, &screen, &slides, &participant, &scoring); err != nil {
+	if err := row.Scan(&e.ID, &e.Pin, &e.Kind, &e.OwnerUserID, &e.SourceTemplateID, &e.Name, &e.Description, &e.Language, &e.IsActive, &e.CreatedAt, &screensaver, &screen, &slides, &participant, &scoring); err != nil {
 		return nil, translate(err)
 	}
 	for _, f := range []struct {
@@ -117,12 +117,17 @@ func (s *Store) CreateEvent(ctx context.Context, e *models.Event) error {
 	if err != nil {
 		return err
 	}
+	kind := e.Kind
+	if kind == "" {
+		kind = models.EventKindEvent
+	}
+	e.Kind = kind
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	_, err = tx.Exec(ctx, `INSERT INTO events (id,pin,name,description,language,is_active,created_at,screensaver_config,screen_state,slides,participant_policy,scoring_policy) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, e.ID, e.Pin, e.Name, e.Description, e.Language, e.IsActive, e.CreatedAt, screensaver, screen, slides, participant, scoring)
+	_, err = tx.Exec(ctx, `INSERT INTO events (id,pin,kind,owner_user_id,source_template_id,name,description,language,is_active,created_at,screensaver_config,screen_state,slides,participant_policy,scoring_policy) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,'')::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, e.ID, e.Pin, kind, e.OwnerUserID, e.SourceTemplateID, e.Name, e.Description, e.Language, e.IsActive, e.CreatedAt, screensaver, screen, slides, participant, scoring)
 	if err != nil {
 		return translate(err)
 	}
@@ -167,8 +172,34 @@ func (s *Store) GetEventByModule(ctx context.Context, id string) (*models.Event,
 	}
 	return s.GetEvent(ctx, eventID)
 }
+
+type EventListFilter struct {
+	Kind        string
+	OwnerUserID string
+	ActiveOnly  bool
+}
+
 func (s *Store) ListEvents(ctx context.Context) ([]models.Event, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT `+eventColumns+` FROM events ORDER BY created_at DESC,id`)
+	return s.ListEventsFiltered(ctx, EventListFilter{})
+}
+
+func (s *Store) ListEventsFiltered(ctx context.Context, filter EventListFilter) ([]models.Event, error) {
+	query := `SELECT ` + eventColumns + ` FROM events WHERE 1=1`
+	args := make([]any, 0, 3)
+	if filter.Kind != "" {
+		args = append(args, filter.Kind)
+		query += fmt.Sprintf(" AND kind=$%d", len(args))
+	}
+	if filter.OwnerUserID != "" {
+		args = append(args, filter.OwnerUserID)
+		query += fmt.Sprintf(" AND owner_user_id=$%d", len(args))
+	}
+	if filter.ActiveOnly {
+		query += " AND is_active=true"
+	}
+	query += ` ORDER BY created_at DESC,id`
+
+	rows, err := s.Pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, translate(err)
 	}

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/user/go-expo-sample/backend/models"
 )
 
@@ -212,7 +213,7 @@ func scanTemplate(row scanner) (*models.Template, error) {
 	var sgPublished, sgLB *bool
 	var sgSort *int
 	var sgConfigRaw []byte
-	if err := row.Scan(&v.ID, &v.Name, &v.Description, &v.ModuleType, &data, &v.CreatedAt,
+	if err := row.Scan(&v.ID, &v.Name, &v.Description, &v.ModuleType, &data, &v.OwnerUserID, &v.Visibility, &v.CreatedAt,
 		&sgSlug, &sgTitle, &sgDesc, &sgPublished, &sgLB, &sgSort, &sgConfigRaw); err != nil {
 		return nil, translate(err)
 	}
@@ -251,19 +252,24 @@ func scanTemplate(row scanner) (*models.Template, error) {
 	return &v, nil
 }
 
-const templateColumns = `t.id::text,t.name,t.description,t.module_type,t.data,t.created_at,sg.slug,sg.title,sg.description,sg.is_published,sg.leaderboard_enabled,sg.sort_order,sg.config`
+const templateColumns = `t.id::text,t.name,t.description,t.module_type,t.data,COALESCE(t.owner_user_id,''),t.visibility,t.created_at,sg.slug,sg.title,sg.description,sg.is_published,sg.leaderboard_enabled,sg.sort_order,sg.config`
 
 func (s *Store) CreateTemplate(ctx context.Context, v *models.Template) error {
 	data, err := marshal(v.Data)
 	if err != nil {
 		return err
 	}
+	visibility := v.Visibility
+	if visibility == "" {
+		visibility = models.TemplateVisibilityPublic
+	}
+	v.Visibility = visibility
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err = tx.Exec(ctx, `INSERT INTO templates(id,name,description,module_type,data,created_at) VALUES ($1,$2,$3,$4,$5,$6)`, v.ID, v.Name, v.Description, v.ModuleType, data, v.CreatedAt); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO templates(id,name,description,module_type,data,owner_user_id,visibility,created_at) VALUES ($1,$2,$3,$4,$5,NULLIF($6,''),$7,$8)`, v.ID, v.Name, v.Description, v.ModuleType, data, v.OwnerUserID, visibility, v.CreatedAt); err != nil {
 		return translate(err)
 	}
 	if v.SoloConfig != nil {
@@ -292,6 +298,25 @@ func (s *Store) Templates(ctx context.Context) ([]models.Template, error) {
 	}
 	return out, rows.Err()
 }
+func (s *Store) TemplatesForUser(ctx context.Context, ownerUserID string, includeAll bool) ([]models.Template, error) {
+	if includeAll {
+		return s.Templates(ctx)
+	}
+	rows, err := s.Pool.Query(ctx, `SELECT `+templateColumns+` FROM templates t LEFT JOIN solo_games sg ON sg.template_id = t.id WHERE t.visibility='public' OR t.owner_user_id=$1 ORDER BY t.created_at,t.id`, ownerUserID)
+	if err != nil {
+		return nil, translate(err)
+	}
+	defer rows.Close()
+	out := []models.Template{}
+	for rows.Next() {
+		v, err := scanTemplate(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *v)
+	}
+	return out, rows.Err()
+}
 func (s *Store) UpdateTemplate(ctx context.Context, id string, v *models.Template) error {
 	data, err := marshal(v.Data)
 	if err != nil {
@@ -302,7 +327,12 @@ func (s *Store) UpdateTemplate(ctx context.Context, id string, v *models.Templat
 		return err
 	}
 	defer tx.Rollback(ctx)
-	tag, err := tx.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5 WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data)
+	var tag pgconn.CommandTag
+	if v.Visibility != "" {
+		tag, err = tx.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5,visibility=$6 WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data, v.Visibility)
+	} else {
+		tag, err = tx.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5 WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data)
+	}
 	if err := affected(tag, err); err != nil {
 		return err
 	}

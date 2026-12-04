@@ -76,6 +76,7 @@ function makeRouter(initialPath = '/admin/events') {
     routes: [
       { path: '/', component: Dummy },
       { path: '/login', component: Dummy },
+      { path: '/games', component: Dummy },
       { path: '/admin', redirect: '/admin/events' },
       { path: '/admin/events', component: Dummy },
       { path: '/admin/events/:eventId', component: Dummy },
@@ -130,24 +131,25 @@ afterEach(() => {
 })
 
 describe('AdminLayout role gating', () => {
-  it('shows only Events to a host plus the host badge', async () => {
+  it('shows Games and Events (Pro) to a regular signed-in host plus the host badge', async () => {
     setUser('host')
-    const router = await makeRouter('/admin/events')
+    const router = await makeRouter('/games')
     const wrapper = track(mount(AdminLayout, { global: { plugins: [i18n, router] } }))
 
-    expect(wrapper.findAll('.admin-nav-link').map(l => l.attributes('href'))).toEqual(['/admin/events'])
+    expect(wrapper.findAll('.admin-nav-link').map(l => l.attributes('href'))).toEqual(['/games', '/admin/events'])
     const badge = wrapper.find('.admin-role-badge')
     expect(badge.exists()).toBe(true)
     expect(badge.classes()).toContain('role-host')
     expect(badge.text()).toBe('Host')
   })
 
-  it('shows Events, Library, and Solo to an admin plus the admin badge', async () => {
+  it('shows Games, Events, Library, and Solo to an admin plus the admin badge', async () => {
     setUser('admin')
     const router = await makeRouter('/admin/events')
     const wrapper = track(mount(AdminLayout, { global: { plugins: [i18n, router] } }))
 
     expect(wrapper.findAll('.admin-nav-link').map(l => l.attributes('href'))).toEqual([
+      '/games',
       '/admin/events',
       '/admin/library/quizzes',
       '/admin/solo',
@@ -163,6 +165,7 @@ describe('AdminLayout role gating', () => {
     const wrapper = track(mount(AdminLayout, { global: { plugins: [i18n, router] } }))
 
     expect(wrapper.findAll('.admin-nav-link').map(l => l.attributes('href'))).toEqual([
+      '/games',
       '/admin/events',
       '/admin/library/quizzes',
       '/admin/solo',
@@ -313,20 +316,19 @@ describe('LoginScreen dev role picker', () => {
   })
 })
 
-describe('AdminScreen host gating', () => {
-  it('hides event creation and per-card edit/delete from a host', async () => {
+describe('AdminScreen two-tier self-serve Pro events', () => {
+  it('allows an active signed-in user (host) to manage their own Pro events and links back to Games', async () => {
     setUser('host')
     const router = await makeRouter('/admin/events')
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ([{ id: 'evt-1', name: 'Gala', isActive: true }]) })))
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ([{ id: 'evt-1', name: 'My Gala', isActive: true }]) })))
 
     const wrapper = track(mount(AdminScreen, { global: { plugins: [i18n, router], stubs: { AppIcon: true } } }))
     await flushPromises()
 
-    expect(wrapper.find('.create-toggle-btn').exists()).toBe(false)
-    expect(wrapper.find('.form-card').exists()).toBe(false)
-    expect(wrapper.find('.edit-action').exists()).toBe(false)
-    expect(wrapper.find('.delete-action').exists()).toBe(false)
-    expect(wrapper.find('.view-action').exists()).toBe(true)
+    expect(wrapper.find('.create-toggle-btn').exists()).toBe(true)
+    expect(wrapper.find('.edit-action').exists()).toBe(true)
+    expect(wrapper.find('.delete-action').exists()).toBe(true)
+    expect(wrapper.find('.pro-events-games-link').attributes('href')).toBe('/games')
   })
 
   it('keeps event management for an admin', async () => {
@@ -343,7 +345,7 @@ describe('AdminScreen host gating', () => {
   })
 })
 
-describe('AdminEventDetailsScreen host gating', () => {
+describe('AdminEventDetailsScreen own-event management', () => {
   const eventPayload = {
     id: 'evt-1',
     name: 'Annual Gala',
@@ -379,42 +381,17 @@ describe('AdminEventDetailsScreen host gating', () => {
     return { wrapper, fetchMock }
   }
 
-  it('hides library, module configuration, and destruction from a host', async () => {
+  it('gives an active signed-in user full controls for their own Pro event', async () => {
     const { wrapper } = await mountDetails('host')
 
-    expect(wrapper.find('.event-subnav .library-btn').exists()).toBe(false)
-    expect(wrapper.find('.add-button').exists()).toBe(false)
-    expect(wrapper.find('.add-module-modal-stub').exists()).toBe(false)
-    expect(wrapper.find('.config-btn').exists()).toBe(false)
-    expect(wrapper.find('.delete-btn').exists()).toBe(false)
-    // Live hosting stays available.
-    expect(wrapper.find('.host-btn').exists()).toBe(true)
-  })
-
-  it('keeps the full editor chrome for an admin', async () => {
-    const { wrapper } = await mountDetails('admin')
-
-    expect(wrapper.find('.event-subnav .library-btn').exists()).toBe(true)
     expect(wrapper.find('.add-button').exists()).toBe(true)
     expect(wrapper.find('.config-btn').exists()).toBe(true)
     expect(wrapper.find('.delete-btn').exists()).toBe(true)
+    expect(wrapper.find('.host-btn').exists()).toBe(true)
   })
 
-  it('lets a host stop an active quiz module without the destructive reset', async () => {
+  it('resets the quiz session before deactivating an active quiz module', async () => {
     const { wrapper, fetchMock } = await mountDetails('host')
-
-    await wrapper.find('.module-actions .stop-button').trigger('click')
-    await flushPromises()
-
-    const resetCall = fetchMock.mock.calls.find(([u, o]) => o?.method === 'POST' && (u.includes('/quiz/reset') || u.includes('/simple-quiz/reset')))
-    expect(resetCall).toBeUndefined()
-    const statusCall = fetchMock.mock.calls.find(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/modules/m-1/status')
-    expect(statusCall).toBeTruthy()
-    expect(JSON.parse(statusCall[1].body)).toEqual({ isActive: false })
-  })
-
-  it('resets the quiz session before an admin deactivates the module', async () => {
-    const { wrapper, fetchMock } = await mountDetails('admin')
 
     await wrapper.find('.module-actions .stop-button').trigger('click')
     await flushPromises()
@@ -423,10 +400,11 @@ describe('AdminEventDetailsScreen host gating', () => {
     expect(resetCall).toBeTruthy()
     const statusCall = fetchMock.mock.calls.find(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/modules/m-1/status')
     expect(statusCall).toBeTruthy()
+    expect(JSON.parse(statusCall[1].body)).toEqual({ isActive: false })
   })
 })
 
-describe('ScreenManagerScreen host gating', () => {
+describe('ScreenManagerScreen own-event editing', () => {
   const slidesPayload = [{
     id: 's-1',
     type: 'welcome',
@@ -455,42 +433,23 @@ describe('ScreenManagerScreen host gating', () => {
     return { wrapper, fetchMock }
   }
 
-  it('hides editing UI from a host and pushes screen-state without saving slides', async () => {
-    const { wrapper, fetchMock } = await mountScreenManager('host')
+  it('saves slides before pushing for both host (own event) and admin', async () => {
+    for (const role of ['host', 'admin']) {
+      const { wrapper, fetchMock } = await mountScreenManager(role)
 
-    expect(wrapper.find('.save-btn').exists()).toBe(false)
-    expect(wrapper.find('.add-slide-btn').exists()).toBe(false)
-    expect(wrapper.find('.delete-slide').exists()).toBe(false)
-    expect(wrapper.find('#panel-properties').exists()).toBe(false)
-    expect(wrapper.find('#tab-properties').exists()).toBe(false)
-    // Hosts have a single mobile panel, so the tablist disappears entirely.
-    expect(wrapper.find('.mobile-panel-tabs').exists()).toBe(false)
-    expect(wrapper.find('.push-btn').exists()).toBe(true)
+      expect(wrapper.find('.save-btn').exists()).toBe(true)
+      expect(wrapper.find('#panel-properties').exists()).toBe(true)
 
-    await wrapper.find('.push-btn').trigger('click')
-    await flushPromises()
+      await wrapper.find('.push-btn').trigger('click')
+      await flushPromises()
 
-    expect(fetchMock.mock.calls.some(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/slides')).toBe(false)
-    const pushCall = fetchMock.mock.calls.find(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/screen-state')
-    expect(pushCall).toBeTruthy()
-    expect(JSON.parse(pushCall[1].body).activeSlide.id).toBe('s-1')
-  })
-
-  it('saves slides before pushing for an admin', async () => {
-    const { wrapper, fetchMock } = await mountScreenManager('admin')
-
-    expect(wrapper.find('.save-btn').exists()).toBe(true)
-    expect(wrapper.find('#panel-properties').exists()).toBe(true)
-
-    await wrapper.find('.push-btn').trigger('click')
-    await flushPromises()
-
-    expect(fetchMock.mock.calls.some(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/slides')).toBe(true)
-    expect(fetchMock.mock.calls.some(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/screen-state')).toBe(true)
+      expect(fetchMock.mock.calls.some(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/slides')).toBe(true)
+      expect(fetchMock.mock.calls.some(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/screen-state')).toBe(true)
+    }
   })
 })
 
-describe('DataLibraryScreen read-only host mode', () => {
+describe('DataLibraryScreen own-event score editing', () => {
   const mountDataLibrary = async (role) => {
     setUser(role)
     const router = await makeRouter('/admin/events/evt-1/data')
@@ -499,8 +458,6 @@ describe('DataLibraryScreen read-only host mode', () => {
       id: 'evt-1',
       name: 'Quiz Event',
       modules: [
-        // Manual points restricted to teams, so the players tab shows the
-        // manual-disabled hint to users who can edit scores.
         { id: 'mod-q', name: 'Classic Quiz', type: 'quiz', data: { manualScoreTarget: 'teams' } },
       ],
     }
@@ -523,40 +480,25 @@ describe('DataLibraryScreen read-only host mode', () => {
       global: { plugins: [i18n, router], stubs: { AppIcon: true } },
     }))
     await flushPromises()
-    // Select the quiz module tab so manual points become relevant.
     const tab = wrapper.findAll('.data-tabs button').find(b => b.text() === 'Classic Quiz')
     await tab.trigger('click')
     await flushPromises()
     return wrapper
   }
 
-  it('renders static values without editing controls for a host', async () => {
-    const wrapper = await mountDataLibrary('host')
+  it('shows the editing spreadsheet and manual-disabled hint for both host (own event) and admin', async () => {
+    for (const role of ['host', 'admin']) {
+      const wrapper = await mountDataLibrary(role)
 
-    expect(wrapper.find('th.actions-cell').exists()).toBe(false)
-    expect(wrapper.find('td.actions-cell').exists()).toBe(false)
-    // Neither the edit hint nor the manual-disabled hint shows for hosts.
-    expect(wrapper.find('.sheet-hint').exists()).toBe(false)
-    expect(wrapper.findAll('input').length).toBe(0)
-    // The score row itself is visible as plain text.
-    expect(wrapper.find('tbody').text()).toContain('Alice')
-  })
-
-  it('keeps the editing spreadsheet and manual-disabled hint for an admin', async () => {
-    const wrapper = await mountDataLibrary('admin')
-
-    expect(wrapper.find('th.actions-cell').exists()).toBe(true)
-    expect(wrapper.find('.sheet-hint').exists()).toBe(true)
-    expect(wrapper.find('.sheet-hint').text()).toContain('Manual entry for Players is disabled')
-    expect(wrapper.findAll('input').length).toBeGreaterThan(0)
+      expect(wrapper.find('th.actions-cell').exists()).toBe(true)
+      expect(wrapper.find('.sheet-hint').exists()).toBe(true)
+      expect(wrapper.find('.sheet-hint').text()).toContain('Manual entry for Players is disabled')
+      expect(wrapper.findAll('input').length).toBeGreaterThan(0)
+    }
   })
 })
 
-describe('SimpleQuizHostScreen host gating', () => {
-  const lobbyState = {
-    status: 'lobby', currentIndex: 0, total: 1, players: 0, answeredCount: 0,
-    playerList: [], questions: [{ text: 'Q1' }], progress: [],
-  }
+describe('SimpleQuizHostScreen own-event controls', () => {
   const questionState = {
     status: 'question_open', currentIndex: 0, total: 1, players: 1, answeredCount: 0,
     playerList: [{ playerId: 'pl-1', nickname: 'Ada', participantId: '' }],
@@ -585,33 +527,17 @@ describe('SimpleQuizHostScreen host gating', () => {
     return wrapper
   }
 
-  it('hides the Event Identities card from a host but keeps the judge link', async () => {
-    const wrapper = await mountSimpleHost('host', lobbyState)
-
-    // Lobby: the judge link stays available to hosts.
-    const judgeLink = wrapper.findAll('.copy-link-btn').find(b => b.text() === 'Copy judge link')
-    expect(judgeLink?.exists()).toBe(true)
-
-    // Question view: no participant-linking card for hosts.
-    mockSimpleQuizApi.state.mockResolvedValue(questionState)
-    mockQuizWS.emit('simple:state', {})
-    await flushPromises()
-
-    const headings = wrapper.findAll('.grading-card h4').map(h => h.text())
-    expect(headings).not.toContain('Event identities')
-    expect(wrapper.find('.grading-card select').exists()).toBe(false)
-  })
-
-  it('shows the Event Identities card to an admin', async () => {
-    const wrapper = await mountSimpleHost('admin', questionState)
-
-    const headings = wrapper.findAll('.grading-card h4').map(h => h.text())
-    expect(headings).toContain('Event identities')
-    expect(wrapper.find('.grading-card select').exists()).toBe(true)
+  it('shows the Event Identities card for both host (own event) and admin', async () => {
+    for (const role of ['host', 'admin']) {
+      const wrapper = await mountSimpleHost(role, questionState)
+      const headings = wrapper.findAll('.grading-card h4').map(h => h.text())
+      expect(headings).toContain('Event identities')
+      expect(wrapper.find('.grading-card select').exists()).toBe(true)
+    }
   })
 })
 
-describe('QuizHostScreen exit gating', () => {
+describe('QuizHostScreen exit behavior', () => {
   const mountQuizHost = async (role) => {
     setUser(role)
     const router = await makeRouter('/admin/events/evt-1/modules/m-1/host')
@@ -631,22 +557,16 @@ describe('QuizHostScreen exit gating', () => {
     return wrapper
   }
 
-  it('lets a host exit the podium without sending the destructive reset', async () => {
-    const wrapper = await mountQuizHost('host')
-
-    await wrapper.find('.final-container .control-btn').trigger('click')
-    await flushPromises()
-
-    expect(mockQuizWS.send).not.toHaveBeenCalledWith('host:reset_quiz', expect.anything())
-  })
-
-  it('resets the quiz when an admin exits the podium', async () => {
+  it('resets the quiz when a host or admin exits the podium on their event', async () => {
     vi.useFakeTimers()
-    const wrapper = await mountQuizHost('admin')
+    for (const role of ['host', 'admin']) {
+      mockQuizWS.send.mockClear()
+      const wrapper = await mountQuizHost(role)
 
-    await wrapper.find('.final-container .control-btn').trigger('click')
-    await vi.advanceTimersByTimeAsync(400)
+      await wrapper.find('.final-container .control-btn').trigger('click')
+      await vi.advanceTimersByTimeAsync(400)
 
-    expect(mockQuizWS.send).toHaveBeenCalledWith('host:reset_quiz', { moduleId: 'm-1' })
+      expect(mockQuizWS.send).toHaveBeenCalledWith('host:reset_quiz', { moduleId: 'm-1' })
+    }
   })
 })

@@ -329,7 +329,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import QRCodeVue from 'qrcode.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
-import { session, isAdminOrAbove } from '../session'
+import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 import { getImageUrl, getScreensavers } from '../services/media'
@@ -343,7 +343,7 @@ const { success, error } = useToast()
 const { confirm: confirmDialog, prompt: promptDialog } = useDialog()
 
 // Hosts push existing slides to the projector but do not edit slide content.
-const canManageContent = computed(() => isAdminOrAbove(session.user))
+const canManageContent = computed(() => isHostOrAbove(session.user))
 
 const eventId = computed(() => {
   const raw = route.params?.eventId ?? route.params?.id ?? route.query?.eventId

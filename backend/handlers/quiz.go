@@ -78,7 +78,7 @@ func (h *Handler) GetQuizState(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !h.isHost(r) {
+	if !h.canManageEventByID(r, eventID) {
 		writeJSON(w, map[string]any{
 			"eventId": session.EventID, "moduleId": session.ModuleID,
 			"state": session.State, "currentIndex": session.CurrentIndex,
@@ -257,7 +257,7 @@ func (h *Handler) GetQuizResults(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "private, no-store")
-	if h.isHost(r) {
+	if h.canManageEventByID(r, eventID) {
 		json.NewEncoder(w).Encode(session)
 		return
 	}

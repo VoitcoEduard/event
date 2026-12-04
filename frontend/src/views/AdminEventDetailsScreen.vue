@@ -240,7 +240,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import AddModuleModal from '../components/AddModuleModal.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
-import { session, isAdminOrAbove } from '../session'
+import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 
@@ -267,7 +267,7 @@ const shareDrawerOpen = ref(false)
 
 // Hosts toggle module active state without the admin-only destructive quiz
 // resets; module configuration stays with admins and owners.
-const canManageContent = computed(() => isAdminOrAbove(session.user))
+const canManageContent = computed(() => isHostOrAbove(session.user))
 
 let eventFetchSeq = 0
 

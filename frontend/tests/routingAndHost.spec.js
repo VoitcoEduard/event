@@ -205,9 +205,9 @@ describe('Phase 2 canonical routing and legacy redirects', () => {
 
 describe('Role-based admin route guards', () => {
   const roleCases = [
-    { role: 'host', allowed: ['/admin/events', '/admin/events/evt-1', '/admin/events/evt-1/modules/mod-1/host', '/admin/events/evt-1/projector', '/admin/events/evt-1/teams', '/admin/events/evt-1/data'], denied: ['/admin/events/evt-1/modules/mod-1/edit', '/admin/library/quizzes', '/admin/library/quizzes/new', '/admin/library/quizzes/tpl-1/edit', '/admin/solo', '/admin/users'] },
-    { role: 'admin', allowed: ['/admin/events', '/admin/events/evt-1/modules/mod-1/edit', '/admin/library/quizzes', '/admin/library/quizzes/new', '/admin/library/quizzes/tpl-1/edit', '/admin/solo'], denied: ['/admin/users'] },
-    { role: 'owner', allowed: ['/admin/events', '/admin/library/quizzes', '/admin/solo', '/admin/users'], denied: [] },
+    { role: 'host', allowed: ['/games', '/games/new/quizzes', '/games/quizzes/tpl-1/edit', '/games/live/evt-1/mod-1/host', '/admin/events', '/admin/events/evt-1', '/admin/events/evt-1/modules/mod-1/edit', '/admin/events/evt-1/modules/mod-1/host', '/admin/events/evt-1/projector', '/admin/events/evt-1/teams', '/admin/events/evt-1/data', '/admin/library/quizzes'], denied: ['/admin/solo', '/admin/users'] },
+    { role: 'admin', allowed: ['/games', '/admin/events', '/admin/events/evt-1/modules/mod-1/edit', '/admin/library/quizzes', '/admin/library/quizzes/new', '/admin/library/quizzes/tpl-1/edit', '/admin/solo'], denied: ['/admin/users'] },
+    { role: 'owner', allowed: ['/games', '/admin/events', '/admin/library/quizzes', '/admin/solo', '/admin/users'], denied: [] },
   ]
 
   for (const { role, allowed, denied } of roleCases) {
@@ -221,7 +221,7 @@ describe('Role-based admin route guards', () => {
       }
       for (const path of denied) {
         await router.push(path)
-        expect(router.currentRoute.value.name, `${role} should be redirected from ${path}`).toBe('admin-events')
+        expect(router.currentRoute.value.name, `${role} should be redirected from ${path}`).toBe('games-library')
       }
     })
   }
@@ -230,12 +230,13 @@ describe('Role-based admin route guards', () => {
     mockSessionState.user = { id: 'u1', role: 'host', status: 'active' }
     const router = createAppRouter(createMemoryHistory())
 
+    expect(sanitizeAdminReturnTo('/games', router)).toBe('/games')
     expect(sanitizeAdminReturnTo('/admin/events/evt-1', router)).toBe('/admin/events/evt-1')
-    expect(sanitizeAdminReturnTo('/admin/library/quizzes', router)).toBeNull()
+    expect(sanitizeAdminReturnTo('/admin/solo', router)).toBeNull()
     expect(sanitizeAdminReturnTo('/admin/users', router)).toBeNull()
 
     mockSessionState.user = { id: 'u1', role: 'admin', status: 'active' }
-    expect(sanitizeAdminReturnTo('/admin/library/quizzes', router)).toBe('/admin/library/quizzes')
+    expect(sanitizeAdminReturnTo('/admin/solo', router)).toBe('/admin/solo')
     expect(sanitizeAdminReturnTo('/admin/users', router)).toBeNull()
 
     mockSessionState.user = { id: 'u1', role: 'owner', status: 'active' }
@@ -246,13 +247,13 @@ describe('Role-based admin route guards', () => {
     mockSessionState.user = null
     const router = createAppRouter(createMemoryHistory())
 
-    await router.push('/admin/library/quizzes/tpl-2/edit')
+    await router.push('/admin/solo')
     expect(router.currentRoute.value.name).toBe('login')
-    expect(sessionStorage.getItem('adminReturnPath')).toBe('/admin/library/quizzes/tpl-2/edit')
+    expect(sessionStorage.getItem('adminReturnPath')).toBe('/admin/solo')
 
     mockSessionState.user = { id: 'u1', role: 'host', status: 'active' }
-    await router.push('/admin')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events')
+    await router.push('/games')
+    expect(router.currentRoute.value.fullPath).toBe('/games')
   })
 
   it('sends an active user with an unknown role to login instead of looping', async () => {

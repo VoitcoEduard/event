@@ -1027,7 +1027,7 @@ func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) authorizeSimpleQuizView(w http.ResponseWriter, r *http.Request, s *models.SimpleQuizSession, view, playerID string) bool {
 	w.Header().Set("Cache-Control", "private, no-store")
-	if view == "host" && !h.isHost(r) {
+	if view == "host" && !h.canManageEventByID(r, s.EventID) {
 		http.Error(w, "Administrator access required", http.StatusUnauthorized)
 		return false
 	}

@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
@@ -22,6 +23,7 @@ type EventStore interface {
 	Get(ctx context.Context, id string) (*models.Event, error)
 	GetByModule(ctx context.Context, id string) (*models.Event, error)
 	List(ctx context.Context) ([]models.Event, error)
+	ListFiltered(ctx context.Context, filter postgres.EventListFilter) ([]models.Event, error)
 	Update(ctx context.Context, id string, e *models.Event) error
 	Delete(ctx context.Context, id string) error
 	SetStatus(ctx context.Context, id string, active bool) error
@@ -50,6 +52,9 @@ func (s *EventService) db() EventStore {
 
 func (s *EventService) Create(ctx context.Context, event *models.Event) error {
 	event.ID = utils.NewID()
+	if event.Kind == "" {
+		event.Kind = models.EventKindEvent
+	}
 	event.IsActive = false
 	event.CreatedAt = time.Now()
 	welcomeLabel := "What is your name?"
@@ -69,6 +74,55 @@ func (s *EventService) Create(ctx context.Context, event *models.Event) error {
 			}},
 		},
 	}}
+	return s.createWithUniquePIN(ctx, event)
+}
+
+func cloneMapData(src map[string]any) map[string]any {
+	if src == nil {
+		return map[string]any{}
+	}
+	raw, err := json.Marshal(src)
+	if err != nil {
+		return map[string]any{}
+	}
+	var out map[string]any
+	if err := json.Unmarshal(raw, &out); err != nil || out == nil {
+		return map[string]any{}
+	}
+	return out
+}
+
+// CreateQuickGame creates an immediately active single-module quick game
+// backed by an event of kind "quick_game", without a mandatory Welcome form.
+func (s *EventService) CreateQuickGame(ctx context.Context, ownerUserID string, tpl *models.Template) (*models.Event, error) {
+	if tpl == nil {
+		return nil, errors.New("template is required")
+	}
+	moduleID := utils.NewID()
+	event := &models.Event{
+		ID:               utils.NewID(),
+		Kind:             models.EventKindQuickGame,
+		OwnerUserID:      ownerUserID,
+		SourceTemplateID: tpl.ID,
+		Name:             tpl.Name,
+		Description:      tpl.Description,
+		IsActive:         true,
+		CreatedAt:        time.Now(),
+		Modules: []models.Module{{
+			ID:       moduleID,
+			Type:     tpl.ModuleType,
+			Name:     tpl.Name,
+			IsActive: true,
+			Data:     cloneMapData(tpl.Data),
+		}},
+	}
+	if err := s.createWithUniquePIN(ctx, event); err != nil {
+		return nil, err
+	}
+	return event, nil
+}
+
+func (s *EventService) createWithUniquePIN(ctx context.Context, event *models.Event) error {
 	for i := 0; i < 10; i++ {
 		pin, err := utils.NewEventPIN()
 		if err != nil {
@@ -98,6 +152,10 @@ func (s *EventService) Create(ctx context.Context, event *models.Event) error {
 
 func (s *EventService) List(ctx context.Context) ([]models.Event, error) {
 	return s.db().List(ctx)
+}
+
+func (s *EventService) ListFiltered(ctx context.Context, filter postgres.EventListFilter) ([]models.Event, error) {
+	return s.db().ListFiltered(ctx, filter)
 }
 
 func (s *EventService) Get(ctx context.Context, id string) (*models.Event, error) {

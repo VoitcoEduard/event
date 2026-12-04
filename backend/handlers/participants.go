@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"errors"
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/models"
 )
@@ -106,11 +107,11 @@ func (h *Handler) UpdateParticipantName(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !hasProof || !valid {
-		if !h.isAdmin(r) {
+		if !h.canManageEventByID(r, eventID) {
 			http.Error(w, "Invalid participant credentials", http.StatusForbidden)
 			return
 		}
-		if _, _, ok := h.deps.Auth.Authorize(w, r, false); !ok {
+		if _, _, ok := h.deps.Auth.AuthorizeRole(w, r, auth.RoleHost); !ok {
 			return
 		}
 	}

@@ -50,6 +50,17 @@
         </button>
       </div>
 
+      <RouterLink to="/games" class="host-cta">
+        <span class="host-cta-icon" aria-hidden="true">
+          <AppIcon name="play" :size="22" />
+        </span>
+        <span class="solo-cta-text">
+          <span class="solo-cta-title">{{ $t('main.host_cta') }}</span>
+          <span class="solo-cta-desc">{{ $t('main.host_desc') }}</span>
+        </span>
+        <AppIcon class="host-cta-arrow" name="arrowRight" :size="18" aria-hidden="true" />
+      </RouterLink>
+
       <RouterLink to="/play" class="solo-cta">
         <span class="solo-cta-icon" aria-hidden="true">
           <AppIcon name="quiz" :size="22" />
@@ -79,6 +90,7 @@ const pin = ref('')
 const loading = ref(false)
 const error = ref('')
 
+import * as appUtils from '../utils'
 import { API_BASE_URL } from '../utils'
 import AppIcon from '../components/AppIcon.vue'
 
@@ -102,6 +114,36 @@ const changeLanguage = () => {
   try { localStorage.setItem('userLanguage', locale.value) } catch {  }
 }
 
+const registerQuickGameParticipant = async (eventId) => {
+  if (typeof appUtils.getUserId !== 'function' || typeof appUtils.getParticipantSecret !== 'function') return
+  const existingSecret = appUtils.getParticipantSecret(eventId)
+  const displayName = typeof appUtils.getUserName === 'function' ? appUtils.getUserName() : ''
+  const join = (id, secret) => fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}/participants/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: id, displayName, joinSecret: secret })
+  })
+  try {
+    let uid = appUtils.getUserId()
+    let res = await join(uid, existingSecret)
+    if (res.status === 409 && !existingSecret && typeof appUtils.newUUID === 'function') {
+      uid = appUtils.newUUID()
+      res = await join(uid, '')
+      if (res.ok && typeof appUtils.setUserId === 'function') {
+        appUtils.setUserId(uid)
+      }
+    }
+    if (res.ok) {
+      const participant = await res.json()
+      if (participant?.joinSecret && typeof appUtils.setParticipantSecret === 'function') {
+        appUtils.setParticipantSecret(eventId, participant.joinSecret)
+      }
+    }
+  } catch {
+    // QuizPlayerScreen will retry participant registration if needed.
+  }
+}
+
 const handleConnect = async () => {
   error.value = ''
   if (!pin.value || pin.value.length !== 6) {
@@ -120,6 +162,17 @@ const handleConnect = async () => {
     if (response.ok) {
       const event = await response.json()
       try { sessionStorage.setItem('currentEvent', JSON.stringify(event)) } catch {  }
+
+      if (event?.kind === 'quick_game' && Array.isArray(event.modules)) {
+        const gameMod = event.modules.find(m => m.isActive && (m.type === 'quiz' || m.type === 'wrong_pictures')) || event.modules[0]
+        if (gameMod?.id) {
+          await registerQuickGameParticipant(event.id)
+          const routePrefix = gameMod.type === 'wrong_pictures' ? 'wrong-pictures' : 'quiz'
+          router.push({ path: `/${routePrefix}/${event.id}/${gameMod.id}/player`, query: { quick: '1' } })
+          return
+        }
+      }
+
       router.push('/event')
     } else {
       if (response.status === 404) {
@@ -389,6 +442,52 @@ const goToAdmin = () => {
 .admin-link:focus-visible {
   outline: 2px solid #75b7ff;
   outline-offset: 2px;
+}
+
+.host-cta {
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(20, 127, 245, 0.16) 0%, rgba(16, 185, 129, 0.1) 100%);
+  border: 1px solid rgba(56, 152, 255, 0.45);
+  color: #ffffff;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.host-cta:hover {
+  border-color: #60a5fa;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(20, 127, 245, 0.24);
+}
+
+.host-cta:focus-visible {
+  outline: 2px solid #75b7ff;
+  outline-offset: 2px;
+}
+
+.host-cta-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(20, 127, 245, 0.25);
+  border: 1px solid rgba(96, 165, 250, 0.5);
+  color: #bfdbfe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.host-cta-arrow {
+  color: #bfdbfe;
+  flex-shrink: 0;
 }
 
 .solo-cta {

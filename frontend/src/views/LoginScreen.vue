@@ -104,7 +104,7 @@ async function handleLogin() {
       return
     }
 		await loadSession(true)
-    router.push('/admin')
+    router.push('/games')
   } catch (e) {
     error.value = t('login.errors.failed')
   } finally {

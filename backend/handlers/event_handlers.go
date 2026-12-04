@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/models"
+	"github.com/user/go-expo-sample/backend/postgres"
 	"github.com/user/go-expo-sample/backend/utils"
 )
 
@@ -14,6 +16,11 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusBadRequest)
 		return
 	}
+
+	if user, ok := h.currentUser(r); ok {
+		event.OwnerUserID = user.ID
+	}
+	event.Kind = models.EventKindEvent
 
 	if err := h.deps.Events.Create(r.Context(), &event); err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
@@ -28,13 +35,27 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetEvents(w http.ResponseWriter, r *http.Request) {
-	if cached, ok := eventsListCache.Get(eventsListCacheKey); ok {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write(cached)
-		return
+	kind := r.URL.Query().Get("kind")
+	if kind == "" {
+		kind = models.EventKindEvent
+	} else if kind == "all" {
+		kind = ""
+	}
+	activeOnly := r.URL.Query().Get("activeOnly") == "true"
+
+	filter := postgres.EventListFilter{
+		Kind:       kind,
+		ActiveOnly: activeOnly,
 	}
 
-	events, err := h.deps.Events.List(r.Context())
+	if user, ok := h.currentUser(r); ok {
+		scope := r.URL.Query().Get("scope")
+		if !auth.HasRole(user.Role, auth.RoleAdmin) || scope == "mine" {
+			filter.OwnerUserID = user.ID
+		}
+	}
+
+	events, err := h.deps.Events.ListFiltered(r.Context(), filter)
 	if err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
@@ -45,9 +66,9 @@ func (h *Handler) GetEvents(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	eventsListCache.Set(eventsListCacheKey, data)
 
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Write(data)
 }
 
@@ -64,22 +85,22 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Hosts and above receive the full event payload (modules included) that
-	// live hosting needs; everyone else gets the public projection.
-	privileged := h.isHost(r)
+	eventService := h.deps.Events
+	event, err := eventService.Get(r.Context(), id)
+	if err != nil {
+		http.Error(w, "Event not found", http.StatusNotFound)
+		return
+	}
+
+	// Only admins or the event's owner receive the full event payload
+	// (questions and secrets included); everyone else gets the public projection.
+	privileged := h.canManageEvent(r, event)
 	cacheResponse := !privileged
 	w.Header().Set("Cache-Control", "private, no-store")
 	cacheKey := eventCacheKey(id, userID)
 	if cached, ok := eventResponseCache.Get(cacheKey); ok && !privileged {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(cached)
-		return
-	}
-
-	eventService := h.deps.Events
-	event, err := eventService.Get(r.Context(), id)
-	if err != nil {
-		http.Error(w, "Event not found", http.StatusNotFound)
 		return
 	}
 

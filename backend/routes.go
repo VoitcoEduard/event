@@ -12,28 +12,30 @@ type routeEntry struct {
 	pattern string
 	handler http.HandlerFunc
 	// minRole is the minimum global role required to reach the handler:
-	// "" (public), auth.RoleHost, or auth.RoleAdmin.
+	// "" (public), auth.RoleHost (any active Google user), or auth.RoleAdmin.
 	minRole string
 }
 
 // routeTable lists every API route together with its role gate. Owner-only
 // user management lives under /auth/* and is registered by the auth service.
+// Event-scoped routes with minRole=RoleHost also pass through RequireEventAccess
+// so regular users can only manage events and quick games they own.
 func routeTable(h *handlers.Handler) []routeEntry {
 	return []routeEntry{
 		{"GET /events", h.GetEvents, auth.RoleHost},
-		{"POST /events", h.CreateEvent, auth.RoleAdmin},
+		{"POST /events", h.CreateEvent, auth.RoleHost},
 		{"POST /events/connect", h.ConnectToEvent, ""},
 		{"GET /events/{eventID}", h.GetEvent, ""},
-		{"PUT /events/{eventID}", h.UpdateEvent, auth.RoleAdmin},
-		{"DELETE /events/{eventID}", h.DeleteEvent, auth.RoleAdmin},
+		{"PUT /events/{eventID}", h.UpdateEvent, auth.RoleHost},
+		{"DELETE /events/{eventID}", h.DeleteEvent, auth.RoleHost},
 		{"PUT /events/{eventID}/status", h.UpdateEventStatus, auth.RoleHost},
 		{"GET /events/{eventID}/screensaver", h.GetScreensaverConfig, ""},
-		{"PUT /events/{eventID}/screensaver", h.UpdateScreensaverConfig, auth.RoleAdmin},
+		{"PUT /events/{eventID}/screensaver", h.UpdateScreensaverConfig, auth.RoleHost},
 		{"GET /events/{eventID}/screen-state", h.GetScreenState, ""},
 		{"PUT /events/{eventID}/screen-state", h.UpdateScreenState, auth.RoleHost},
 		{"GET /events/{eventID}/screen-stream", h.ScreenStream, ""},
 		{"GET /events/{eventID}/slides", h.GetSlides, ""},
-		{"PUT /events/{eventID}/slides", h.SaveSlides, auth.RoleAdmin},
+		{"PUT /events/{eventID}/slides", h.SaveSlides, auth.RoleHost},
 		{"POST /events/{eventID}/sessions", h.CreateSession, auth.RoleHost},
 		{"GET /events/{eventID}/teams", h.GetTeams, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}/teams/state", h.GetTeamsActivity, ""},
@@ -49,27 +51,27 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"PUT /events/{eventID}/teams/{teamID}", h.UpdateTeam, auth.RoleHost},
 		{"DELETE /events/{eventID}/teams/{teamID}", h.DeleteTeam, auth.RoleHost},
 		{"GET /events/{eventID}/scores", h.GetEventScores, auth.RoleHost},
-		{"PUT /events/{eventID}/modules/{moduleID}/manual-score-target", h.SetManualScoreTarget, auth.RoleAdmin},
-		{"PUT /events/{eventID}/modules/{moduleID}/manual-scores/{target}/{targetID}", h.SetManualScore, auth.RoleAdmin},
+		{"PUT /events/{eventID}/modules/{moduleID}/manual-score-target", h.SetManualScoreTarget, auth.RoleHost},
+		{"PUT /events/{eventID}/modules/{moduleID}/manual-scores/{target}/{targetID}", h.SetManualScore, auth.RoleHost},
 		{"GET /events/{eventID}/participants", h.GetParticipants, auth.RoleHost},
 		{"POST /events/{eventID}/participants/join", h.JoinEvent, ""},
 		{"POST /events/{eventID}/participants/{participantID}/name", h.UpdateParticipantName, ""},
-		{"POST /events/{eventID}/modules", h.AddModule, auth.RoleAdmin},
+		{"POST /events/{eventID}/modules", h.AddModule, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}", h.GetModule, ""},
-		{"PUT /events/{eventID}/modules/{moduleID}", h.UpdateModule, auth.RoleAdmin},
-		{"DELETE /events/{eventID}/modules/{moduleID}", h.DeleteModule, auth.RoleAdmin},
+		{"PUT /events/{eventID}/modules/{moduleID}", h.UpdateModule, auth.RoleHost},
+		{"DELETE /events/{eventID}/modules/{moduleID}", h.DeleteModule, auth.RoleHost},
 		{"PUT /events/{eventID}/modules/{moduleID}/status", h.UpdateModuleStatus, auth.RoleHost},
-		{"PUT /events/{eventID}/modules/{moduleID}/publish", h.PublishModule, auth.RoleAdmin},
+		{"PUT /events/{eventID}/modules/{moduleID}/publish", h.PublishModule, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/response", h.SubmitModuleResponse, ""},
 		{"GET /events/{eventID}/modules/{moduleID}/responses", h.GetModuleResponses, auth.RoleHost},
-		{"PUT /events/{eventID}/modules/{moduleID}/responses/{responseID}", h.UpdateModuleResponse, auth.RoleAdmin},
-		{"PUT /events/{eventID}/modules/{moduleID}/quiz-scores/{userID}", h.UpdateQuizScore, auth.RoleAdmin},
-		{"PUT /events/{eventID}/modules/{moduleID}/quiz/questions", h.UpdateQuizQuestions, auth.RoleAdmin},
+		{"PUT /events/{eventID}/modules/{moduleID}/responses/{responseID}", h.UpdateModuleResponse, auth.RoleHost},
+		{"PUT /events/{eventID}/modules/{moduleID}/quiz-scores/{userID}", h.UpdateQuizScore, auth.RoleHost},
+		{"PUT /events/{eventID}/modules/{moduleID}/quiz/questions", h.UpdateQuizQuestions, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}/quiz/state", h.GetQuizState, ""},
 		{"POST /events/{eventID}/modules/{moduleID}/quiz/start", h.StartQuiz, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/quiz/next", h.NextQuestion, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}/quiz/results", h.GetQuizResults, ""},
-		{"POST /events/{eventID}/modules/{moduleID}/quiz/reset", h.ResetQuiz, auth.RoleAdmin},
+		{"POST /events/{eventID}/modules/{moduleID}/quiz/reset", h.ResetQuiz, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/launch", h.LaunchSimpleQuiz, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/open", h.OpenSimpleQuizQuestion, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/lock", h.LockSimpleQuizAnswers, auth.RoleHost},
@@ -80,8 +82,8 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/publish", h.PublishSimpleQuizResults, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/update-published", h.UpdateSimpleQuizPublished, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/complete", h.CompleteSimpleQuiz, auth.RoleHost},
-		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/reset", h.ResetSimpleQuiz, auth.RoleAdmin},
-		{"PUT /events/{eventID}/modules/{moduleID}/simple-quiz/players/{playerID}/participant", h.LinkSimpleQuizParticipant, auth.RoleAdmin},
+		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/reset", h.ResetSimpleQuiz, auth.RoleHost},
+		{"PUT /events/{eventID}/modules/{moduleID}/simple-quiz/players/{playerID}/participant", h.LinkSimpleQuizParticipant, auth.RoleHost},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/join", h.JoinSimpleQuiz, ""},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/answers", h.SubmitSimpleQuizAnswer, ""},
 		{"GET /events/{eventID}/modules/{moduleID}/simple-quiz/state", h.GetSimpleQuizState, ""},
@@ -89,24 +91,28 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"PUT /events/{eventID}/modules/{moduleID}/simple-quiz/grade", h.GradeSimpleQuizAnswer, ""},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/undo", h.UndoSimpleQuizGrade, ""},
 		{"GET /events/{eventID}/modules/{moduleID}/simple-quiz/results", h.GetSimpleQuizResults, ""},
-		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/judge-token/rotate", h.RotateSimpleQuizJudgeToken, auth.RoleAdmin},
+		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/judge-token/rotate", h.RotateSimpleQuizJudgeToken, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}/wrongpictures/preload", h.PreloadWrongPictures, ""},
 		{"GET /sessions/{sessionID}", h.GetSession, auth.RoleHost},
 		{"PUT /sessions/{sessionID}/status", h.UpdateSessionStatus, auth.RoleHost},
 		{"PUT /sessions/{sessionID}/active_module", h.AdvanceSessionModule, auth.RoleHost},
+		{"GET /quick-games/active", h.ListActiveQuickGames, auth.RoleHost},
+		{"POST /quick-games/{templateID}/launch", h.LaunchQuickGame, auth.RoleHost},
+		{"POST /quick-games/{eventID}/end", h.EndQuickGame, auth.RoleHost},
 		{"GET /screensavers", h.GetScreensavers, ""},
 		{"POST /screensavers", h.CreateScreensaver, auth.RoleAdmin},
 		{"DELETE /screensavers/{screensaverID}", h.DeleteScreensaver, auth.RoleAdmin},
 		{"GET /tracks", h.GetTracks, ""},
 		{"POST /tracks", h.CreateTrack, auth.RoleAdmin},
 		{"DELETE /tracks/{trackID}", h.DeleteTrack, auth.RoleAdmin},
-		{"GET /templates", h.GetTemplates, ""},
-		{"POST /templates", h.SaveTemplate, auth.RoleAdmin},
-		{"PUT /templates/{templateID}", h.UpdateTemplate, auth.RoleAdmin},
-		{"DELETE /templates/{templateID}", h.DeleteTemplate, auth.RoleAdmin},
-		{"POST /media/upload", h.UploadMedia, auth.RoleAdmin},
+		{"GET /templates", h.GetTemplates, auth.RoleHost},
+		{"POST /templates", h.SaveTemplate, auth.RoleHost},
+		{"POST /templates/{templateID}/duplicate", h.DuplicateTemplate, auth.RoleHost},
+		{"PUT /templates/{templateID}", h.UpdateTemplate, auth.RoleHost},
+		{"DELETE /templates/{templateID}", h.DeleteTemplate, auth.RoleHost},
+		{"POST /media/upload", h.UploadMedia, auth.RoleHost},
 		{"GET /media/{mediaID}/file", h.ServeMedia, ""},
-		{"GET /media/{mediaID}", h.GetMedia, auth.RoleAdmin},
+		{"GET /media/{mediaID}", h.GetMedia, auth.RoleHost},
 		{"DELETE /media/{mediaID}", h.DeleteMedia, auth.RoleAdmin},
 		{"POST /solo/players", h.CreateSoloPlayer, ""},
 		{"GET /solo/players/me", h.GetSoloPlayerMe, ""},
@@ -141,6 +147,13 @@ func registerRoutes(mux *http.ServeMux, h *handlers.Handler) {
 		handler := route.handler
 		if strings.Contains(route.pattern, "/simple-quiz/") {
 			handler = h.RequireSimpleQuizModule(handler)
+		}
+		if route.minRole == auth.RoleHost {
+			if strings.Contains(route.pattern, "/events/{eventID}") {
+				handler = h.RequireEventAccess(handler)
+			} else if strings.Contains(route.pattern, "/sessions/{sessionID}") {
+				handler = h.RequireSessionAccess(handler)
+			}
 		}
 		if route.minRole != "" {
 			handler = h.RequireRole(route.minRole, handler)

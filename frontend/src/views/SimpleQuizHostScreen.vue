@@ -120,7 +120,7 @@ import { quizWS } from '../services/websocket'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
 import { simpleQuizApi } from '../services/simpleQuiz'
 import { getImageUrl } from '../services/media'
-import { session, isAdminOrAbove } from '../session'
+import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 
@@ -151,7 +151,7 @@ const { success } = useToast()
 const { confirm: confirmDialog } = useDialog()
 
 // Linking players to event identities rewrites scores; hosts cannot do it.
-const canManageContent = computed(() => isAdminOrAbove(session.user))
+const canManageContent = computed(() => isHostOrAbove(session.user))
 
 const launched = ref(false)
 const stateStatus = ref('inactive')

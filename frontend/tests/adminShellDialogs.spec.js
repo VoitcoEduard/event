@@ -19,6 +19,7 @@ function makeTestRouter(initialPath = '/admin/events') {
     routes: [
       { path: '/', component: Dummy },
       { path: '/login', component: Dummy },
+      { path: '/games', component: Dummy },
       { path: '/admin/events', component: Dummy },
       { path: '/admin/event/:id', component: Dummy },
       { path: '/admin/library/quizzes', component: Dummy },
@@ -95,18 +96,19 @@ describe('AdminLayout', () => {
       global: { plugins: [i18n, router] }
     }))
 
-    expect(wrapper.find('.admin-brand').attributes('href')).toBe('/admin/events')
+    expect(wrapper.find('.admin-brand').attributes('href')).toBe('/games')
 
     const navLinks = wrapper.findAll('.admin-nav-link')
-    expect(navLinks.map(l => l.attributes('href'))).toEqual(['/admin/events', '/admin/library/quizzes', '/admin/solo'])
-    expect(navLinks[0].classes()).toContain('active')
-    expect(navLinks[0].attributes('aria-current')).toBe('page')
-    expect(navLinks[1].classes()).not.toContain('active')
+    expect(navLinks.map(l => l.attributes('href'))).toEqual(['/games', '/admin/events', '/admin/library/quizzes', '/admin/solo'])
+    expect(navLinks[1].classes()).toContain('active')
+    expect(navLinks[1].attributes('aria-current')).toBe('page')
+    expect(navLinks[0].classes()).not.toContain('active')
 
     session.user = { id: 'u-owner', role: 'owner', status: 'active' }
     await nextTick()
     const ownerLinks = wrapper.findAll('.admin-nav-link')
     expect(ownerLinks.map(l => l.attributes('href'))).toEqual([
+      '/games',
       '/admin/events',
       '/admin/library/quizzes',
       '/admin/solo',
@@ -116,8 +118,8 @@ describe('AdminLayout', () => {
     await router.push('/admin/library/quizzes')
     await flushPromises()
     const updatedLinks = wrapper.findAll('.admin-nav-link')
-    expect(updatedLinks[0].classes()).not.toContain('active')
-    expect(updatedLinks[1].classes()).toContain('active')
+    expect(updatedLinks[1].classes()).not.toContain('active')
+    expect(updatedLinks[2].classes()).toContain('active')
 
     expect(wrapper.find('.admin-theme-control').classes()).toContain('admin-theme-control--inline')
     expect(wrapper.find('.test-page-action').text()).toBe('Save')
@@ -170,7 +172,7 @@ describe('AdminLayout', () => {
     expect(wrapper.find('#admin-shell-nav-panel').classes()).not.toContain('is-open')
 
     await toggle.trigger('click')
-    const eventsLink = wrapper.findAll('.admin-nav-link')[0]
+    const eventsLink = wrapper.findAll('.admin-nav-link')[1]
     expect(eventsLink.attributes('href')).toBe('/admin/events')
     await eventsLink.trigger('click')
     expect(wrapper.find('#admin-shell-nav-panel').classes()).not.toContain('is-open')

@@ -36,6 +36,9 @@ func (r *EventRepository) GetByModule(ctx context.Context, id string) (*models.E
 func (r *EventRepository) List(ctx context.Context) ([]models.Event, error) {
 	return r.DB.ListEvents(ctx)
 }
+func (r *EventRepository) ListFiltered(ctx context.Context, filter postgres.EventListFilter) ([]models.Event, error) {
+	return r.DB.ListEventsFiltered(ctx, filter)
+}
 func (r *EventRepository) Update(ctx context.Context, id string, e *models.Event) error {
 	return r.DB.UpdateEvent(ctx, id, e)
 }
@@ -249,6 +252,9 @@ func (r *TemplateRepository) GetByID(ctx context.Context, id string) (*models.Te
 }
 func (r *TemplateRepository) List(ctx context.Context) ([]models.Template, error) {
 	return r.DB.Templates(ctx)
+}
+func (r *TemplateRepository) ListForUser(ctx context.Context, ownerUserID string, includeAll bool) ([]models.Template, error) {
+	return r.DB.TemplatesForUser(ctx, ownerUserID, includeAll)
 }
 func (r *TemplateRepository) Delete(ctx context.Context, id string) error {
 	return r.DB.DeleteTemplate(ctx, id)

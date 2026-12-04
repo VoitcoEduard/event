@@ -270,7 +270,7 @@ func (s *Service) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	destination := "/pending"
 	if user.Status == "active" {
-		destination = "/admin"
+		destination = "/games"
 	}
 	http.Redirect(w, r, destination, http.StatusFound)
 }

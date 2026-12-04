@@ -270,7 +270,7 @@ func listenPort(value string) (int, error) {
 }
 
 func appHandler(api, spa http.Handler) http.Handler {
-	prefixes := []string{"/health", "/auth", "/events", "/sessions", "/screensavers", "/tracks", "/templates", "/media", "/solo", "/ws"}
+	prefixes := []string{"/health", "/auth", "/events", "/sessions", "/quick-games", "/screensavers", "/tracks", "/templates", "/media", "/solo", "/ws"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for _, prefix := range prefixes {
 			if r.URL.Path == prefix || strings.HasPrefix(r.URL.Path, prefix+"/") {

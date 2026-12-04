@@ -92,7 +92,7 @@ func TestGoogleCallbackWithFakeOIDCProvider(t *testing.T) {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, r)
 		if name == "valid" {
-			if w.Code != 302 || w.Header().Get("Location") != "/pending" {
+			if w.Code != 302 || w.Header().Get("Location") != "/games" {
 				t.Fatalf("valid callback: %d %s", w.Code, w.Body.String())
 			}
 			if !strings.Contains(w.Header().Get("Set-Cookie"), "__Host-") {

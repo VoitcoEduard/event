@@ -3,7 +3,7 @@
     <header class="admin-topbar">
       <div class="admin-topbar-inner">
         <div class="admin-topbar-start">
-          <RouterLink to="/admin/events" class="admin-brand" @click="mobileMenuOpen = false">
+          <RouterLink to="/games" class="admin-brand" @click="mobileMenuOpen = false">
             <AppIcon name="sliders" :size="18" aria-hidden="true" />
             <span class="admin-brand-text">{{ $t('admin_shell.brand') }}</span>
           </RouterLink>
@@ -26,12 +26,21 @@
         >
           <nav class="admin-primary-nav" :aria-label="$t('admin_shell.nav_label')">
             <RouterLink
-              to="/admin/events"
+              to="/games"
               class="admin-nav-link" @click="mobileMenuOpen = false"
+              :class="{ active: isGamesActive }"
+              :aria-current="isGamesActive ? 'page' : undefined"
+            >
+              {{ $t('admin_shell.games') }}
+            </RouterLink>
+            <RouterLink
+              to="/admin/events"
+              class="admin-nav-link admin-nav-link--pro" @click="mobileMenuOpen = false"
               :class="{ active: isEventsActive }"
               :aria-current="isEventsActive ? 'page' : undefined"
             >
-              {{ $t('admin_shell.events') }}
+              <span>{{ $t('admin_shell.events') }}</span>
+              <span class="admin-pro-pill">{{ $t('admin_shell.pro_badge') }}</span>
             </RouterLink>
             <RouterLink
               v-if="canManageContent"
@@ -174,6 +183,11 @@ const mobileMenuOpen = ref(false)
 const signingOut = ref(false)
 
 const currentPath = computed(() => route?.path || '')
+
+const isGamesActive = computed(() => {
+  const path = currentPath.value
+  return path === '/games' || path.startsWith('/games/')
+})
 
 const isEventsActive = computed(() => {
   const path = currentPath.value
@@ -332,6 +346,29 @@ async function handleSignOut() {
 
 .admin-nav-link.active {
   background: var(--admin-primary-soft, #e8f2ff);
+  color: var(--admin-primary, #0969da);
+}
+
+.admin-nav-link--pro {
+  gap: 6px;
+}
+
+.admin-pro-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border-strong, #c8ced8);
+  background: var(--admin-surface-subtle, #f8f9fb);
+  color: var(--admin-text-dim, #667085);
+  line-height: 1.4;
+}
+
+.admin-nav-link.active .admin-pro-pill {
+  border-color: color-mix(in srgb, var(--admin-primary, #0969da) 35%, transparent);
+  background: var(--admin-surface, #ffffff);
   color: var(--admin-primary, #0969da);
 }
 

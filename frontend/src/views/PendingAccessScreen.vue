@@ -33,7 +33,7 @@ async function check() {
   busy.value = true
   try {
     const user = await loadSession(true)
-    if (user?.status === 'active') router.push('/admin')
+    if (user?.status === 'active') router.push('/games')
     else if (!user) router.push('/login')
     else if (user.status === 'disabled') router.push({ name: 'login', query: { error: 'disabled' } })
   } catch {

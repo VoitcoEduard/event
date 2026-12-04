@@ -4,6 +4,7 @@
     :key="`quiz-host-${eventId}-${moduleId}`"
     :event-name="eventName"
     :module-name="moduleName"
+    :is-quick-game="isQuickGame"
   />
   <SimpleQuizHostScreen
     v-else-if="moduleType === 'simple_quiz'"
@@ -73,6 +74,8 @@ const errorMessage = ref('')
 const eventName = ref('')
 const moduleName = ref('')
 const moduleType = ref('')
+const eventKind = ref('')
+const isQuickGame = computed(() => Boolean(route?.meta?.quickGame || eventKind.value === 'quick_game'))
 
 let loadSeq = 0
 
@@ -123,6 +126,7 @@ async function loadHostContext() {
       const eventData = await eventRes.value.json()
       if (seq !== loadSeq) return
       eventName.value = eventData?.name || ''
+      eventKind.value = eventData?.kind || ''
     }
 
     if (moduleRes.status !== 'fulfilled' || !moduleRes.value.ok) {

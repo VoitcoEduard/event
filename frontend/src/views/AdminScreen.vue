@@ -86,6 +86,17 @@
           </div>
         </form>
 
+        <div class="pro-events-note">
+          <div class="pro-events-note-text">
+            <span class="pro-events-pill">{{ $t('admin_shell.pro_badge') }}</span>
+            <span>{{ $t('admin.pro_events_hint') }}</span>
+          </div>
+          <RouterLink to="/games" class="pro-events-games-link">
+            <span>{{ $t('admin.pro_events_games_cta') }}</span>
+            <AppIcon name="arrowRight" :size="15" aria-hidden="true" />
+          </RouterLink>
+        </div>
+
         <div class="section-header">
           <h1 class="section-title">{{ $t('admin.events_heading') }}</h1>
         </div>
@@ -149,7 +160,7 @@ import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
-import { session, isAdminOrAbove } from '../session'
+import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 import { useUnsavedChanges } from '../composables/useUnsavedChanges'
@@ -159,8 +170,8 @@ const router = useRouter()
 const { success, error } = useToast()
 const { confirm } = useDialog()
 
-// Hosts run live events but do not create, edit, or delete event content.
-const canManageContent = computed(() => isAdminOrAbove(session.user))
+// Any active signed-in user manages their own Pro events; admins also see org events.
+const canManageContent = computed(() => isHostOrAbove(session.user))
 
 const events = ref([])
 const name = ref('')
@@ -709,6 +720,53 @@ const viewDetails = (event) => {
     width: 100%;
     justify-content: center;
   }
+}
+
+.pro-events-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: var(--admin-surface, #ffffff);
+  border: 1px dashed var(--admin-border-strong, #c8ced8);
+  font-size: 13.5px;
+  color: var(--admin-text-muted, #475467);
+}
+
+.pro-events-note-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pro-events-pill {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--admin-primary-soft, #e8f2ff);
+  color: var(--admin-primary, #0969da);
+}
+
+.pro-events-games-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  color: var(--admin-primary, #0969da);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pro-events-games-link:hover {
+  text-decoration: underline;
 }
 
 @media (pointer: coarse) {

@@ -42,7 +42,7 @@ func scanUser(row scanner) (AuthUser, error) {
 	return u, translate(err)
 }
 func (s *Store) UpsertGoogleUser(ctx context.Context, issuer, subject, email, name string) (AuthUser, error) {
-	return scanUser(s.Pool.QueryRow(ctx, `INSERT INTO auth_users(id,issuer,subject,email,name,role,status,created_at) VALUES ($1,$2,$3,$4,$5,'host','pending',now()) ON CONFLICT(issuer,subject) DO UPDATE SET email=excluded.email,name=excluded.name RETURNING `+userColumns, uuid.NewString(), issuer, subject, email, name))
+	return scanUser(s.Pool.QueryRow(ctx, `INSERT INTO auth_users(id,issuer,subject,email,name,role,status,created_at) VALUES ($1,$2,$3,$4,$5,'host','active',now()) ON CONFLICT(issuer,subject) DO UPDATE SET email=excluded.email,name=excluded.name RETURNING `+userColumns, uuid.NewString(), issuer, subject, email, name))
 }
 func (s *Store) EnsureDevUser(ctx context.Context, role string) (AuthUser, error) {
 	switch role {

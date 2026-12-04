@@ -5,8 +5,18 @@
         <span v-if="isDirty" class="unsaved-pill">{{ $t('template_editor.unsaved_badge') }}</span>
         <RouterLink :to="libraryTabLocation" class="cancel-link">
           <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
-          <span>{{ $t('template_editor.back_to_library') }}</span>
+          <span>{{ isGamesContext ? $t('games_hub.back_to_games') : $t('template_editor.back_to_library') }}</span>
         </RouterLink>
+        <button
+          v-if="!unsupportedTab && !loadError && isPlayableGameType"
+          type="button"
+          class="save-and-host-btn"
+          :disabled="saving || loading"
+          @click="saveAndHostTemplate"
+        >
+          <AppIcon name="play" :size="15" aria-hidden="true" />
+          <span>{{ $t('games_hub.save_and_host_btn') }}</span>
+        </button>
         <button
           v-if="!unsupportedTab && !loadError"
           type="button"
@@ -84,10 +94,23 @@
                 :placeholder="$t('template_editor.description_placeholder')"
               ></textarea>
             </div>
+            <div v-if="isAdmin" class="field-group">
+              <label for="template-visibility-select" class="field-label">
+                {{ $t('games_hub.visibility_label') }}
+              </label>
+              <select
+                id="template-visibility-select"
+                v-model="form.visibility"
+                class="field-input"
+              >
+                <option value="public">{{ $t('games_hub.visibility_public') }}</option>
+                <option value="private">{{ $t('games_hub.visibility_private') }}</option>
+              </select>
+            </div>
           </section>
 
           <section
-            v-if="effectiveModuleType === 'quiz' || effectiveModuleType === 'wrong_pictures'"
+            v-if="isAdmin && (effectiveModuleType === 'quiz' || effectiveModuleType === 'wrong_pictures')"
             class="template-meta-card solo-mode-card"
             data-testid="template-solo-mode-card"
           >
@@ -211,12 +234,17 @@ import {
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 import { useUnsavedChanges } from '../composables/useUnsavedChanges'
+import { session, isAdminOrAbove } from '../session'
+import { launchQuickGame } from '../services/quickGames'
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { success, error } = useToast()
 const { confirm: confirmDialog } = useDialog()
+
+const isAdmin = computed(() => isAdminOrAbove(session.user))
+const isGamesContext = computed(() => Boolean(route?.meta?.gamesContext || route?.path?.startsWith('/games')))
 
 const templateId = computed(() => {
   const raw = route?.params?.templateId
@@ -230,10 +258,18 @@ const unsupportedTab = computed(() => tabConfig.value.kind === 'media')
 const tabLabel = computed(() => t(tabConfig.value.labelKey))
 
 const safeReturnTo = computed(() => resolveSafeReturnTo(route?.query?.returnTo, router))
-const libraryTabLocation = computed(() => ({
-  path: `/admin/library/${canonicalTab.value}`,
-  query: safeReturnTo.value ? { returnTo: safeReturnTo.value } : {}
-}))
+const libraryTabLocation = computed(() => {
+  if (isGamesContext.value) {
+    return {
+      path: '/games',
+      query: { scope: form.visibility === 'private' || !isAdmin.value ? 'mine' : 'catalog' }
+    }
+  }
+  return {
+    path: `/admin/library/${canonicalTab.value}`,
+    query: safeReturnTo.value ? { returnTo: safeReturnTo.value } : {}
+  }
+})
 
 const loading = ref(false)
 const saving = ref(false)
@@ -266,12 +302,16 @@ const form = reactive({
   name: '',
   description: '',
   moduleType: tabConfig.value.moduleType,
+  visibility: isAdmin.value ? 'public' : 'private',
   questions: [],
   timeline: [],
   soloConfig: defaultSoloConfig()
 })
 
 const effectiveModuleType = computed(() => form.moduleType || tabConfig.value.moduleType)
+const isPlayableGameType = computed(() => (
+  effectiveModuleType.value === 'quiz' || effectiveModuleType.value === 'wrong_pictures'
+))
 
 const pageTitle = computed(() => {
   if (isEditMode.value) return t('template_editor.edit_title')
@@ -284,6 +324,12 @@ const breadcrumbs = computed(() => {
   const leaf = isEditMode.value
     ? (form.name.trim() || t('template_editor.untitled'))
     : t('template_editor.new_breadcrumb')
+  if (isGamesContext.value) {
+    return [
+      { label: t('admin_shell.games'), to: '/games' },
+      { label: leaf }
+    ]
+  }
   return [
     { label: t('admin_shell.library'), to: '/admin/library/quizzes' },
     { label: tabLabel.value, to: libraryTabLocation.value },
@@ -295,9 +341,10 @@ const currentSnapshot = computed(() => JSON.stringify({
   name: form.name,
   description: form.description,
   moduleType: effectiveModuleType.value,
+  visibility: form.visibility,
   questions: form.questions,
   timeline: form.timeline,
-  soloConfig: (effectiveModuleType.value === 'quiz' || effectiveModuleType.value === 'wrong_pictures')
+  soloConfig: (isAdmin.value && isPlayableGameType.value)
     ? form.soloConfig
     : null
 }))
@@ -339,6 +386,7 @@ const resetBlankForm = () => {
   form.name = ''
   form.description = ''
   form.moduleType = tabConfig.value.moduleType
+  form.visibility = isAdmin.value && !isGamesContext.value ? 'public' : 'private'
   form.questions = []
   form.timeline = []
   form.soloConfig = defaultSoloConfig()
@@ -387,6 +435,7 @@ const loadTemplate = async () => {
     form.name = match.name || ''
     form.description = match.description || ''
     form.moduleType = inferredType
+    form.visibility = match.visibility || (isAdmin.value ? 'public' : 'private')
     form.questions = (inferredType === 'quiz' || inferredType === 'wrong_pictures')
       ? sanitizeTemplateQuestions(inferredType, match.data?.questions || [])
       : []
@@ -490,7 +539,16 @@ const handleUpdateTimeline = (newTimeline) => {
   form.timeline = Array.isArray(newTimeline) ? newTimeline : []
 }
 
+let launchAfterNextSave = false
+
+const saveAndHostTemplate = () => {
+  launchAfterNextSave = true
+  return saveTemplate()
+}
+
 const saveTemplate = async () => {
+  const launchAfterSave = launchAfterNextSave
+  launchAfterNextSave = false
   const trimmedName = form.name.trim()
   if (!trimmedName) {
     nameError.value = t('template_editor.errors.name_required')
@@ -560,10 +618,11 @@ const saveTemplate = async () => {
       name: trimmedName,
       description: form.description,
       moduleType: type,
+      visibility: isAdmin.value ? form.visibility : 'private',
       data: isQuizOrWrongPictures
         ? { questions: form.questions }
         : { timeline: form.timeline },
-      ...(isQuizOrWrongPictures ? { soloConfig: { ...form.soloConfig } } : {})
+      ...(isAdmin.value && isQuizOrWrongPictures ? { soloConfig: { ...form.soloConfig } } : {})
     }
 
     const url = isEditMode.value
@@ -591,9 +650,21 @@ const saveTemplate = async () => {
       return
     }
 
+    const savedId = method === 'POST' ? result.id : templateId.value
     form.name = trimmedName
     initialSnapshot.value = currentSnapshot.value
     success(t('template_editor.saved'))
+
+    if (launchAfterSave && isQuizOrWrongPictures && savedId) {
+      try {
+        const launched = await launchQuickGame(savedId)
+        await router.push(launched.hostUrl || `/games/live/${launched.eventId}/${launched.moduleId}/host`)
+        return
+      } catch {
+        error(t('games_hub.launch_error'))
+      }
+    }
+
     await router.push(safeReturnTo.value || libraryTabLocation.value)
   } catch (err) {
     console.error(err)
@@ -647,6 +718,27 @@ const saveTemplate = async () => {
 
 .cancel-link:hover {
   background: var(--admin-surface-hover, #2c2c2e);
+}
+
+.save-and-host-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-success, #15803d);
+  background: var(--admin-success, #15803d);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.save-and-host-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .save-btn {

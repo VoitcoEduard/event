@@ -112,19 +112,28 @@ type Dependencies struct {
 	QuizResults    *services.QuizResultService
 }
 
-// RoleActive reports whether the session token belongs to an active user
-// holding at least minRole in the global role hierarchy.
-func (h *QuizHub) RoleActive(token, minRole string) bool {
+// ActiveUser resolves an active authenticated user from a session token.
+func (h *QuizHub) ActiveUser(token string) (auth.User, bool) {
 	if h.authService == nil || token == "" {
-		return false
+		return auth.User{}, false
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_, user, err := h.authService.Store.Resolve(ctx, token)
-	return err == nil && user.Status == "active" && auth.HasRole(user.Role, minRole)
+	if err != nil || user.Status != "active" {
+		return auth.User{}, false
+	}
+	return user, true
 }
 
-// AdminActive gates destructive host actions (quiz resets): admin or owner.
+// RoleActive reports whether the session token belongs to an active user
+// holding at least minRole in the global role hierarchy.
+func (h *QuizHub) RoleActive(token, minRole string) bool {
+	user, ok := h.ActiveUser(token)
+	return ok && auth.HasRole(user.Role, minRole)
+}
+
+// AdminActive gates admin-only host actions: admin or owner.
 func (h *QuizHub) AdminActive(token string) bool {
 	return h.RoleActive(token, auth.RoleAdmin)
 }
@@ -132,6 +141,31 @@ func (h *QuizHub) AdminActive(token string) bool {
 // HostActive gates live hosting messages and keeps privileged sockets open.
 func (h *QuizHub) HostActive(token string) bool {
 	return h.RoleActive(token, auth.RoleHost)
+}
+
+// CanManageModule reports whether the session holder may control live hosting
+// actions for moduleID (admins always; regular users only for events they own).
+func (h *QuizHub) CanManageModule(token, moduleID string, adminOnlyWithoutStore bool) bool {
+	user, ok := h.ActiveUser(token)
+	if !ok || !auth.HasRole(user.Role, auth.RoleHost) {
+		return false
+	}
+	if auth.HasRole(user.Role, auth.RoleAdmin) {
+		return true
+	}
+	if h.eventByModule == nil {
+		return !adminOnlyWithoutStore
+	}
+	if moduleID == "" {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	event, err := h.eventByModule(ctx, moduleID)
+	if err != nil || event == nil {
+		return false
+	}
+	return event.OwnerUserID != "" && event.OwnerUserID == user.ID
 }
 
 func NewQuizHub(deps Dependencies) *QuizHub {
@@ -255,14 +289,13 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		h.mu.Unlock()
 	}
 	if strings.HasPrefix(msg.Type, "host:") || msg.Type == "teams:admin_join" || msg.Type == "simple:host_join" {
-		// Resetting a finished quiz destroys its results and stays admin-only;
-		// all other live hosting messages are available to hosts.
-		if msg.Type == "host:reset_quiz" {
-			if !h.AdminActive(client.AdminToken) {
-				client.Reject()
-				return
+		targetModuleID := client.ModuleID
+		if data, ok := msg.Payload.(map[string]interface{}); ok {
+			if mID, _ := data["moduleId"].(string); mID != "" {
+				targetModuleID = mID
 			}
-		} else if !h.HostActive(client.AdminToken) {
+		}
+		if !h.CanManageModule(client.AdminToken, targetModuleID, msg.Type == "host:reset_quiz") {
 			client.Reject()
 			return
 		}
