@@ -126,10 +126,8 @@ async function handleLogin() {
            max(84px, calc(76px + env(safe-area-inset-bottom, 0px)))
            max(16px, env(safe-area-inset-left, 0px));
   box-sizing: border-box;
-  background: #0f0f13;
-  background-image: radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.12) 0%, transparent 60%),
-                    radial-gradient(ellipse at 80% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
-  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--app-hero-bg);
+  font-family: var(--app-font);
   position: relative;
 }
 
@@ -162,16 +160,15 @@ async function handleLogin() {
 }
 
 .login-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  padding: clamp(24px, 6vw, 44px) clamp(20px, 5vw, 36px);
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: 10px;
+  padding: clamp(24px, 6vw, 40px) clamp(20px, 5vw, 32px);
   width: 100%;
   max-width: 400px;
   box-sizing: border-box;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
-  animation: fadeUp 0.4s ease;
+  box-shadow: var(--app-shadow-lift);
+  animation: fadeUp 0.3s ease;
 }
 
 @keyframes fadeUp {

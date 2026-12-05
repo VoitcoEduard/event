@@ -999,45 +999,44 @@ onUnmounted(() => {
     width: 100vw;
     height: 100vh;
     height: 100dvh;
-    background-color: #46178F;
-    color: white;
+    background-color: var(--app-bg);
+    color: var(--app-ink);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     position: relative;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--app-font);
     box-sizing: border-box;
 }
 
 .bg-layer {
     position: absolute;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: radial-gradient(circle at center, rgba(0,0,0,0) 0%, rgba(0,0,0,0.2) 100%);
+    background: var(--app-hero-bg);
     z-index: 0;
 }
 
 .language-switcher-container {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 12px;
+    right: 14px;
     z-index: 100;
 }
 
 .lang-select {
-    background: rgba(15, 23, 42, 0.72);
-    color: #ffffff;
-    border: 1.5px solid rgba(255, 255, 255, 0.5);
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
+    background: var(--app-card);
+    color: var(--app-ink);
+    border: 1px solid var(--app-border-strong);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
     cursor: pointer;
     outline: none;
-    backdrop-filter: blur(8px);
 }
 .lang-select option {
-    background: #1e1b4b;
-    color: #ffffff;
+    background: var(--app-card);
+    color: var(--app-ink);
 }
 
 .state-container {
@@ -1059,42 +1058,47 @@ onUnmounted(() => {
 }
 
 .logo {
-    font-size: 3rem;
-    font-weight: 900;
-    margin-bottom: 40px;
-    text-shadow: 2px 2px 0px #000;
+    font-size: clamp(2.1rem, 6vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 28px;
+    color: var(--app-ink);
 }
 
 .card {
-    background: white;
-    padding: 20px;
-    border-radius: 4px;
+    background: var(--app-card);
+    border: 1px solid var(--app-border-strong);
+    padding: 22px;
+    border-radius: var(--app-radius-md);
     width: 100%;
     max-width: 400px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    gap: 12px;
+    box-shadow: var(--app-shadow-lift);
 }
 
 .nickname-input {
-    padding: 15px;
-    border: 2px solid #ccc;
-    border-radius: 4px;
-    font-size: 1.2rem;
+    padding: 14px;
+    border: 1.5px solid var(--app-border-strong);
+    border-radius: var(--app-radius-sm);
+    background: var(--app-surface);
+    color: var(--app-ink);
+    font-size: 1.1rem;
     text-align: center;
-    font-weight: bold;
+    font-weight: 700;
 }
 
 .join-btn {
-    background-color: #333;
-    color: white;
-    padding: 15px;
+    background-color: var(--app-accent);
+    color: #ffffff;
+    padding: 14px;
     border: none;
-    border-radius: 4px;
-    font-size: 1.2rem;
-    font-weight: bold;
+    border-radius: 999px;
+    font-size: 1.05rem;
+    font-weight: 700;
     cursor: pointer;
+    box-shadow: var(--app-shadow-btn);
 }
 .join-btn:disabled { opacity: 0.5; }
 
@@ -1104,39 +1108,31 @@ onUnmounted(() => {
 }
 
 .nickname-display {
-    font-size: 2.5rem;
-    font-weight: 900;
-    margin: 20px 0;
+    font-size: 2.3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--app-ink);
+    margin: 16px 0;
 }
 
 .lobby-wait-msg {
-    color: rgba(255, 255, 255, 0.88);
+    color: var(--app-muted);
     font-size: 1rem;
     font-weight: 600;
     margin-top: 8px;
 }
 
 .loader {
-    width: 40px;
-    height: 40px;
-    border: 4px solid rgba(255,255,255,0.3);
-    border-top: 4px solid white;
+    width: 52px;
+    height: 52px;
+    border: 5px solid var(--app-border-strong);
+    border-top: 5px solid var(--app-accent);
     border-radius: 50%;
     animation: spin 1s linear infinite;
-    margin: 20px auto;
+    margin: 24px auto;
 }
 
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-.loader {
-    width: 60px;
-    height: 60px;
-    border: 6px solid rgba(255,255,255,0.3);
-    border-top: 6px solid white;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-    margin: 30px auto;
-}
 
 .get-ready-container {
     justify-content: center;
@@ -1515,19 +1511,20 @@ onUnmounted(() => {
 .rank-label { font-size: 1rem; font-weight: 600; text-transform: uppercase; }
 
 .exit-btn {
-    margin-top: 40px;
-    background: rgba(255,255,255,0.2);
-    border: 2px solid white;
-    color: white;
-    padding: 10px 30px;
-    border-radius: 20px;
+    margin-top: 32px;
+    background: var(--app-card);
+    border: 1.5px solid var(--app-border-strong);
+    color: var(--app-ink);
+    padding: 12px 28px;
+    border-radius: 999px;
     cursor: pointer;
-    font-weight: bold;
+    font-weight: 700;
 }
 
 .player-leaderboard-container {
     justify-content: center;
-    background: linear-gradient(135deg, #46178F, #2A0D5D);
+    background: var(--app-bg);
+    color: var(--app-ink);
     text-align: center;
 }
 
@@ -1892,27 +1889,25 @@ onUnmounted(() => {
 
 .number-answer-input {
   width: 100%;
-  background: rgba(255, 255, 255, 0.14);
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  border-radius: 16px;
-  padding: 20px;
-  color: white;
-  font-size: 2.5rem;
-  font-weight: 700;
+  background: var(--app-card);
+  border: 1.5px solid var(--app-border-strong);
+  border-radius: var(--app-radius-md);
+  padding: 18px;
+  color: var(--app-ink);
+  font-size: 2.3rem;
+  font-weight: 800;
   text-align: center;
   outline: none;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
+  transition: all 0.2s ease;
 }
 
 .number-answer-input:focus {
-  border-color: #0A84FF;
-  background: rgba(10, 132, 255, 0.18);
-  box-shadow: 0 0 20px rgba(10, 132, 255, 0.25);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 20%, transparent);
 }
 
 .number-answer-input::placeholder {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--app-placeholder);
   opacity: 1;
   font-size: 1.2rem;
   font-weight: 500;
@@ -1926,30 +1921,30 @@ onUnmounted(() => {
 
 .number-submit-btn {
   width: 100%;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 1.2rem;
+  padding: 16px;
+  background: var(--app-surface);
+  color: var(--app-muted);
+  font-size: 1.1rem;
   font-weight: 800;
-  border: 1.5px solid rgba(255, 255, 255, 0.42);
-  border-radius: 16px;
+  border: 1.5px solid var(--app-border-strong);
+  border-radius: 999px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.04em;
 }
 
 .number-submit-btn:disabled {
-  opacity: 0.72;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
 .number-submit-btn.active {
-  background: #16a34a;
-  color: white;
-  border-color: #22c55e;
+  background: var(--app-accent);
+  color: #ffffff;
+  border-color: var(--app-accent);
   opacity: 1;
-  box-shadow: 0 8px 16px rgba(22, 163, 74, 0.35);
+  box-shadow: var(--app-shadow-btn);
 }
 
 .number-submit-btn:active:not(:disabled) {

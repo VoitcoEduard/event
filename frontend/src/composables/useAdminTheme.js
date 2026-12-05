@@ -28,15 +28,25 @@ let storageListenerInstalled = false
 const applyDocumentTheme = () => {
   if (typeof document === 'undefined') return
 
+  document.documentElement.dataset.appTheme = theme.value
+  document.documentElement.style.colorScheme = theme.value
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]')
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme.value === 'dark' ? '#202124' : '#ffffff')
+  }
+
   if (adminAppearanceActive.value) {
     document.documentElement.dataset.adminAppearance = 'true'
     document.documentElement.dataset.adminTheme = theme.value
-    document.documentElement.style.colorScheme = theme.value
   } else {
     delete document.documentElement.dataset.adminAppearance
     delete document.documentElement.dataset.adminTheme
-    document.documentElement.style.removeProperty('color-scheme')
   }
+}
+
+if (typeof document !== 'undefined') {
+  applyDocumentTheme()
 }
 
 const persistTheme = value => {

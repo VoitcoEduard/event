@@ -1,81 +1,101 @@
 <template>
   <div class="main-screen">
-    <div class="bg-glow"></div>
+    <div class="hero-sky" aria-hidden="true"></div>
 
-    <div class="language-switcher">
-      <select v-model="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
-        <option value="en">English</option>
-        <option value="ru">Русский</option>
-        <option value="ro">Română</option>
-      </select>
-    </div>
+    <header class="main-topbar">
+      <div class="main-topbar-inner">
+        <div class="topbar-brand">
+          <img src="/brand-mark.svg" alt="" width="30" height="30" class="brand-mark-img" />
+          <span class="topbar-brand-name">{{ $t('main.title') }}</span>
+        </div>
 
-    <div class="content">
+        <div class="topbar-actions">
+          <button class="admin-link" type="button" @click="goToAdmin">
+            {{ $t('main.admin_link') }}
+          </button>
+
+          <AdminThemeToggle variant="inline" />
+
+          <div class="language-switcher">
+            <select v-model="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
+              <option value="en">English</option>
+              <option value="ru">Русский</option>
+              <option value="ro">Română</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
       <div class="brand">
-        <div class="brand-icon"><img src="/brand-mark.svg" alt="" width="48" height="48" /></div>
         <h1 class="title">{{ $t('main.title') }}</h1>
         <p class="subtitle">{{ $t('main.subtitle') }}</p>
       </div>
 
       <div class="card">
-        <h2 class="card-title">{{ $t('main.connect_title') }}</h2>
+        <div class="card-head">
+          <h2 class="card-title">{{ $t('main.connect_title') }}</h2>
+          <div class="input-hint">{{ pin.length }}/6</div>
+        </div>
         <p class="card-text">{{ $t('main.connect_desc') }}</p>
 
-        <div class="input-wrapper">
-          <input
-            v-model="pin"
-            type="text"
-            inputmode="numeric"
-            pattern="[0-9]*"
-            :placeholder="$t('main.pin_placeholder')"
-            maxlength="6"
-            class="input"
-            @input="handlePinInput"
-          />
-          <div class="input-hint">{{ pin.length }}/6</div>
+        <div class="pin-row">
+          <div class="input-wrapper">
+            <input
+              v-model="pin"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              :placeholder="$t('main.pin_placeholder')"
+              maxlength="6"
+              class="input"
+              @input="handlePinInput"
+              @keydown.enter="handleConnect"
+            />
+          </div>
+
+          <button
+            class="connect-button"
+            type="button"
+            @click="handleConnect"
+            :disabled="loading"
+            :class="{ 'is-loading': loading }"
+          >
+            <span v-if="loading" class="loading-spinner"></span>
+            <span v-else class="btn-label">{{ $t('main.connect_btn') }} <AppIcon name="arrowRight" :size="17" /></span>
+          </button>
         </div>
 
         <p v-if="error" class="error-text">
-          <AppIcon class="error-icon" name="alert" :size="18" /> {{ error }}
+          <AppIcon class="error-icon" name="alert" :size="16" /> {{ error }}
         </p>
-
-        <button
-          class="connect-button"
-          @click="handleConnect"
-          :disabled="loading"
-          :class="{ 'is-loading': loading }"
-        >
-          <span v-if="loading" class="loading-spinner"></span>
-          <span v-else class="btn-label">{{ $t('main.connect_btn') }} <AppIcon name="arrowRight" :size="18" /></span>
-        </button>
       </div>
 
-      <RouterLink to="/games" class="host-cta">
-        <span class="host-cta-icon" aria-hidden="true">
-          <AppIcon name="play" :size="22" />
-        </span>
-        <span class="solo-cta-text">
-          <span class="solo-cta-title">{{ $t('main.host_cta') }}</span>
-          <span class="solo-cta-desc">{{ $t('main.host_desc') }}</span>
-        </span>
-        <AppIcon class="host-cta-arrow" name="arrowRight" :size="18" aria-hidden="true" />
-      </RouterLink>
+      <div class="portal-cta-grid">
+        <RouterLink to="/games" class="host-cta">
+          <span class="host-cta-icon" aria-hidden="true">
+            <AppIcon name="play" :size="20" />
+          </span>
+          <span class="solo-cta-text">
+            <span class="solo-cta-title">{{ $t('main.host_cta') }}</span>
+            <span class="solo-cta-desc">{{ $t('main.host_desc') }}</span>
+          </span>
+          <AppIcon class="host-cta-arrow" name="arrowRight" :size="17" aria-hidden="true" />
+        </RouterLink>
 
-      <RouterLink to="/play" class="solo-cta">
-        <span class="solo-cta-icon" aria-hidden="true">
-          <AppIcon name="quiz" :size="22" />
-        </span>
-        <span class="solo-cta-text">
-          <span class="solo-cta-title">{{ $t('main.solo_cta') }}</span>
-          <span class="solo-cta-desc">{{ $t('main.solo_desc') }}</span>
-        </span>
-        <AppIcon class="solo-cta-arrow" name="arrowRight" :size="18" aria-hidden="true" />
-      </RouterLink>
-
-      <button class="admin-link" @click="goToAdmin">
-        {{ $t('main.admin_link') }}
-      </button>
-    </div>
+        <RouterLink to="/play" class="solo-cta">
+          <span class="solo-cta-icon" aria-hidden="true">
+            <AppIcon name="quiz" :size="20" />
+          </span>
+          <span class="solo-cta-text">
+            <span class="solo-cta-title">{{ $t('main.solo_cta') }}</span>
+            <span class="solo-cta-desc">{{ $t('main.solo_desc') }}</span>
+          </span>
+          <AppIcon class="solo-cta-arrow" name="arrowRight" :size="17" aria-hidden="true" />
+        </RouterLink>
+      </div>
+    </main>
   </div>
 </template>
 
@@ -93,6 +113,7 @@ const error = ref('')
 import * as appUtils from '../utils'
 import { API_BASE_URL } from '../utils'
 import AppIcon from '../components/AppIcon.vue'
+import AdminThemeToggle from '../components/AdminThemeToggle.vue'
 
 onMounted(() => {
   const params = new URLSearchParams(window.location.search)
@@ -100,7 +121,7 @@ onMounted(() => {
   if (pinParam) {
     pin.value = pinParam
     if (pin.value.length === 6) {
-        handleConnect()
+      handleConnect()
     }
   }
 })
@@ -111,7 +132,7 @@ const handlePinInput = (e) => {
 }
 
 const changeLanguage = () => {
-  try { localStorage.setItem('userLanguage', locale.value) } catch {  }
+  try { localStorage.setItem('userLanguage', locale.value) } catch { }
 }
 
 const registerQuickGameParticipant = async (eventId) => {
@@ -161,7 +182,7 @@ const handleConnect = async () => {
 
     if (response.ok) {
       const event = await response.json()
-      try { sessionStorage.setItem('currentEvent', JSON.stringify(event)) } catch {  }
+      try { sessionStorage.setItem('currentEvent', JSON.stringify(event)) } catch { }
 
       if (event?.kind === 'quick_game' && Array.isArray(event.modules)) {
         const gameMod = event.modules.find(m => m.isActive && (m.type === 'quiz' || m.type === 'wrong_pictures')) || event.modules[0]
@@ -197,62 +218,120 @@ const goToAdmin = () => {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
-* { font-family: 'Inter', sans-serif; box-sizing: border-box; }
-
 .main-screen {
   min-height: 100vh;
-  background: #0d0d0f;
+  min-height: 100dvh;
+  background: var(--app-bg);
+  color: var(--app-ink);
   display: flex;
   flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.hero-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--app-hero-bg);
+  pointer-events: none;
+}
+
+.main-topbar {
+  width: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.main-topbar-inner {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 16px clamp(16px, 4vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark-img {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: block;
+}
+
+.topbar-brand-name {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--app-ink);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-link {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  overflow: hidden;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: var(--app-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s var(--app-ease), color 0.16s var(--app-ease);
 }
 
-.bg-glow {
-  position: absolute;
-  top: -200px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.12) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
+.admin-link:hover {
+  background: var(--app-surface);
+  color: var(--app-ink);
 }
 
-.language-switcher {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  z-index: 10;
+.admin-link:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
 }
 
 .language-switcher select {
-  background-color: #1a1a1f;
-  color: #e4e4e7;
-  border: 1px solid #3f3f4e;
-  padding: 7px 12px;
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: var(--app-ink);
   font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.16s var(--app-ease);
 }
 
-.language-switcher select:hover {
-  border-color: #444;
-  color: #fff;
+.language-switcher select:hover,
+.language-switcher select:focus-visible {
+  border-color: var(--app-accent);
 }
 
 .content {
   position: relative;
   z-index: 1;
-  width: 92%;
-  max-width: 400px;
+  width: min(640px, 100%);
+  margin: auto;
+  padding: clamp(24px, 5vh, 52px) clamp(16px, 4vw, 28px) clamp(40px, 8vh, 72px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -262,146 +341,135 @@ const goToAdmin = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 36px;
-}
-
-.brand-icon {
-  margin-bottom: 14px;
-  filter: drop-shadow(0 0 16px rgba(20, 127, 245, 0.42));
-  animation: pulse-glow 2.5s ease-in-out infinite;
-}
-
-@keyframes pulse-glow {
-  0%, 100% { filter: drop-shadow(0 0 12px rgba(20, 127, 245, 0.35)); }
-  50%       { filter: drop-shadow(0 0 22px rgba(20, 127, 245, 0.6)); }
+  text-align: center;
+  margin-bottom: 28px;
 }
 
 .title {
-  font-size: 34px;
-  font-weight: 900;
-  color: #fff;
-  margin-bottom: 6px;
-  letter-spacing: -1px;
-  text-align: center;
+  font-size: clamp(28px, 5.2vw, 46px);
+  font-weight: 800;
+  color: var(--app-ink);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  margin-bottom: 10px;
+  text-wrap: balance;
 }
 
 .subtitle {
-  font-size: 12px;
-  color: #a1a1aa;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  text-align: center;
+  font-size: clamp(14px, 2vw, 16px);
+  color: var(--app-muted);
+  font-weight: 500;
+  line-height: 1.55;
+  max-width: 46ch;
 }
 
 .card {
-  background: #161619;
-  padding: 32px 28px;
-  border-radius: 24px;
-  width: 100%;
-  border: 1px solid #2a2a35;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  background: var(--app-card);
+  padding: 24px 24px 22px;
+  border-radius: var(--app-radius-md);
+  width: min(100%, 490px);
+  border: 1px solid var(--app-border-strong);
+  box-shadow: var(--app-shadow-lift);
   display: flex;
   flex-direction: column;
-  align-items: center;
   margin-bottom: 20px;
 }
 
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
 .card-title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
-  color: #fff;
-  margin-bottom: 6px;
-  text-align: center;
+  letter-spacing: -0.025em;
+  color: var(--app-ink);
+}
+
+.input-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-accent-deep);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  padding: 2px 10px;
+  border-radius: 999px;
 }
 
 .card-text {
-  font-size: 14px;
-  color: #b4b8c2;
-  text-align: center;
-  margin-bottom: 28px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  color: var(--app-muted);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.pin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
 }
 
 .input-wrapper {
   position: relative;
-  width: 100%;
-  margin-bottom: 20px;
+  flex: 1;
+  min-width: 0;
 }
 
 .input {
   width: 100%;
-  background: #0d0d0f;
-  border-radius: 14px;
-  padding: 18px 16px;
-  font-size: 28px;
+  height: 52px;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-sm);
+  padding: 0 16px;
+  font-size: 24px;
   font-weight: 800;
   text-align: center;
-  letter-spacing: 10px;
-  color: #fff;
-  border: 2px solid #2a2a35;
+  letter-spacing: 0.28em;
+  color: var(--app-ink);
+  border: 1.5px solid var(--app-border-strong);
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  caret-color: #147ff5;
+  transition: border-color 0.16s var(--app-ease), background-color 0.16s var(--app-ease), box-shadow 0.16s var(--app-ease);
+  caret-color: var(--app-accent);
 }
 
 .input:focus {
-  border-color: #147ff5;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  background: var(--app-input-focus);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 18%, transparent);
 }
 
 .input::placeholder {
-  color: #8b8b96;
-  letter-spacing: 4px;
-  font-size: 20px;
-}
-
-.input-hint {
-  position: absolute;
-  bottom: -20px;
-  right: 0;
-  font-size: 11px;
-  color: #9ca3af;
-  font-weight: 600;
-}
-
-.error-text {
-  color: #f87171;
-  font-size: 13px;
-  margin-top: 4px;
-  margin-bottom: 16px;
-  text-align: center;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.error-icon {
-  font-style: normal;
+  color: var(--app-placeholder);
+  letter-spacing: 0.22em;
 }
 
 .connect-button {
-  background: linear-gradient(135deg, #2d8cff 0%, #0a6cf5 100%);
-  padding: 17px;
-  border-radius: 14px;
-  width: 100%;
-  color: white;
-  font-size: 16px;
+  background: var(--app-accent);
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 15px;
   font-weight: 700;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   border: none;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
-  margin-top: 8px;
+  transition: background-color 0.16s var(--app-ease), transform 0.16s var(--app-ease), opacity 0.16s;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .connect-button:hover:not(:disabled) {
+  background: var(--app-accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 28px rgba(99, 102, 241, 0.5);
 }
 
 .connect-button:active:not(:disabled) {
@@ -409,127 +477,83 @@ const goToAdmin = () => {
 }
 
 .connect-button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .btn-label {
-  letter-spacing: 0.3px;
-}
-
-.admin-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 12px 20px;
-  background: none;
-  border: none;
-  border-radius: 8px;
-  color: #b4b8c2;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-  transition: color 0.2s;
+  gap: 6px;
 }
 
-.admin-link:hover {
-  color: #ffffff;
-}
-
-.admin-link:focus-visible {
-  outline: 2px solid #75b7ff;
-  outline-offset: 2px;
-}
-
-.host-cta {
-  width: 100%;
-  min-height: 56px;
-  padding: 14px 18px;
-  margin-bottom: 10px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(20, 127, 245, 0.16) 0%, rgba(16, 185, 129, 0.1) 100%);
-  border: 1px solid rgba(56, 152, 255, 0.45);
-  color: #ffffff;
-  text-decoration: none;
+.error-text {
+  color: var(--app-rose-ink);
+  font-size: 13px;
+  margin-top: 12px;
+  font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 14px;
-  cursor: pointer;
-  transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  gap: 6px;
 }
 
-.host-cta:hover {
-  border-color: #60a5fa;
-  transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(20, 127, 245, 0.24);
+.portal-cta-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.host-cta:focus-visible {
-  outline: 2px solid #75b7ff;
-  outline-offset: 2px;
-}
-
-.host-cta-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: rgba(20, 127, 245, 0.25);
-  border: 1px solid rgba(96, 165, 250, 0.5);
-  color: #bfdbfe;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.host-cta-arrow {
-  color: #bfdbfe;
-  flex-shrink: 0;
-}
-
+.host-cta,
 .solo-cta {
   width: 100%;
-  min-height: 56px;
-  padding: 14px 18px;
-  margin-bottom: 14px;
-  border-radius: 18px;
-  background: #16161d;
-  border: 1px solid #35354a;
-  color: #ffffff;
+  min-height: 68px;
+  padding: 15px 16px;
+  border-radius: var(--app-radius-md);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow-soft);
+  color: var(--app-ink);
   text-decoration: none;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
   cursor: pointer;
-  transition: transform 0.15s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  transition: transform 0.16s var(--app-ease), border-color 0.16s var(--app-ease), box-shadow 0.16s var(--app-ease), background-color 0.16s var(--app-ease);
 }
 
+.host-cta:hover,
 .solo-cta:hover {
-  background: #1d1d28;
-  border-color: #6366f1;
-  transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(99, 102, 241, 0.22);
+  border-color: var(--app-accent-border);
+  transform: translateY(-2px);
+  box-shadow: var(--app-shadow-lift);
 }
 
+.host-cta:focus-visible,
 .solo-cta:focus-visible {
-  outline: 2px solid #75b7ff;
+  outline: 2px solid var(--app-accent);
   outline-offset: 2px;
 }
 
+.host-cta-icon,
 .solo-cta-icon {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
-  background: rgba(99, 102, 241, 0.22);
-  border: 1px solid rgba(129, 140, 248, 0.45);
-  color: #c7d2fe;
+  border-radius: var(--app-radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.host-cta-icon {
+  background: var(--app-accent-soft);
+  color: var(--app-accent-deep);
+}
+
+.solo-cta-icon {
+  background: var(--app-violet-bg);
+  color: var(--app-violet-ink);
 }
 
 .solo-cta-text {
@@ -541,34 +565,69 @@ const goToAdmin = () => {
 }
 
 .solo-cta-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
   line-height: 1.3;
 }
 
 .solo-cta-desc {
-  font-size: 12.5px;
-  color: #c4c7d4;
-  line-height: 1.35;
+  font-size: 12px;
+  color: var(--app-muted);
+  line-height: 1.4;
   margin-top: 2px;
 }
 
+.host-cta-arrow,
 .solo-cta-arrow {
-  color: #c7d2fe;
+  color: var(--app-muted);
   flex-shrink: 0;
 }
 
 .loading-spinner {
-  width: 22px;
-  height: 22px;
-  border: 2.5px solid rgba(255, 255, 255, 0.25);
-  border-top-color: white;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .main-topbar-inner {
+    padding: 12px 16px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .admin-link {
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+
+  .card {
+    padding: 18px 16px;
+  }
+
+  .pin-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .connect-button {
+    width: 100%;
+    height: 48px;
+  }
+
+  .portal-cta-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

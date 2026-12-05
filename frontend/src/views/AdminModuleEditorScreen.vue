@@ -1658,19 +1658,19 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  min-height: 38px;
+  padding: 7px 15px;
+  border-radius: 999px;
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  border: 1px solid var(--admin-border-strong, #c8ced8);
-  background: var(--admin-surface, #ffffff);
-  color: var(--admin-text, #101828);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
   transition: background-color 0.15s, border-color 0.15s;
 }
 
@@ -1757,11 +1757,11 @@ onUnmounted(() => {
 }
 
 .editor-settings-card {
-  background: var(--admin-surface, #ffffff);
-  border: 1px solid var(--admin-border, #dde1e7);
-  border-radius: 12px;
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 10px;
   padding: 18px 20px;
-  box-shadow: var(--admin-shadow, 0 1px 2px rgba(16, 24, 40, 0.06));
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
 }
 
 .settings-card-heading {
@@ -2162,19 +2162,21 @@ onUnmounted(() => {
 }
 
 :global(html[data-admin-appearance="true"] .module-editor-screen .quiz-outline-sidebar) {
-  background: var(--admin-surface) !important;
+  background: var(--app-sidebar, var(--admin-surface-subtle)) !important;
   border-color: var(--admin-border) !important;
   color: var(--admin-text) !important;
 }
 
 :global(html[data-admin-appearance="true"] .module-editor-screen .outline-item) {
-  background: var(--admin-surface-subtle) !important;
+  background: var(--admin-surface) !important;
   border-color: var(--admin-border) !important;
+  border-left: 3px solid transparent !important;
 }
 
 :global(html[data-admin-appearance="true"] .module-editor-screen .outline-item.is-active) {
   background: var(--admin-primary-soft) !important;
   border-color: var(--admin-primary) !important;
+  border-left-color: var(--admin-primary-solid) !important;
 }
 
 :global(html[data-admin-appearance="true"] .module-editor-screen .outline-item.has-error) {

@@ -372,9 +372,9 @@ defineExpose({
   min-inline-size: 0;
   box-sizing: border-box;
   flex-shrink: 0;
-  background-color: var(--admin-surface, #1C1C1E);
-  border: 1px solid var(--admin-border, #3A3A3C);
-  border-radius: 12px;
+  background-color: var(--app-sidebar, var(--admin-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 10px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -423,16 +423,18 @@ defineExpose({
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
-  border: 1px solid var(--admin-border, #3A3A3C);
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-left: 3px solid transparent;
   border-radius: 8px;
-  background: var(--admin-surface-subtle, #2C2C2E);
+  background: var(--admin-surface, var(--app-card));
   padding: 4px;
   transition: border-color 0.15s, background-color 0.15s;
 }
 
 .outline-item.is-active {
-  border-color: var(--admin-primary, #0A84FF);
-  background: var(--admin-primary-soft, rgba(10, 132, 255, 0.14));
+  border-color: var(--admin-primary, var(--app-accent));
+  border-left-color: var(--admin-primary-solid, var(--app-accent));
+  background: var(--admin-primary-soft, var(--app-accent-soft));
 }
 
 .outline-item.has-error {
@@ -594,27 +596,28 @@ defineExpose({
 }
 
 .add-classic-btn {
-  background-color: var(--admin-primary-solid, #0A84FF);
+  background-color: var(--admin-primary-solid, var(--app-accent));
   color: #FFFFFF;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  border: 1px solid var(--admin-primary-solid, #0A84FF);
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-weight: 700;
+  border: 1px solid var(--admin-primary-solid, var(--app-accent));
   cursor: pointer;
   min-block-size: 44px;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .add-classic-btn:hover {
-  background-color: var(--admin-primary-hover, #0070E0);
+  background-color: var(--admin-primary-hover, var(--app-accent-hover));
 }
 
 .add-other-btn {
-  background-color: var(--admin-surface-subtle, #2C2C2E);
-  color: var(--admin-text, #FFFFFF);
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-weight: 600;
-  border: 1px solid var(--admin-border-strong, #48484A);
+  background-color: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
   cursor: pointer;
   min-block-size: 44px;
 }

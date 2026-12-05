@@ -706,18 +706,18 @@ const saveTemplate = async () => {
   align-items: center;
   gap: 6px;
   min-height: 38px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--admin-border-strong, #3a3a3c);
-  background: var(--admin-surface, #1e1e1e);
-  color: var(--admin-text, #ffffff);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .cancel-link:hover {
-  background: var(--admin-surface-hover, #2c2c2e);
+  background: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .save-and-host-btn {
@@ -727,12 +727,12 @@ const saveTemplate = async () => {
   gap: 6px;
   min-height: 38px;
   padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--admin-success, #15803d);
-  background: var(--admin-success, #15803d);
+  border-radius: 999px;
+  border: 1px solid var(--admin-success-solid, #15803d);
+  background: var(--admin-success-solid, #15803d);
   color: #ffffff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -747,13 +747,14 @@ const saveTemplate = async () => {
   justify-content: center;
   min-height: 38px;
   padding: 8px 18px;
-  border-radius: 8px;
-  border: 1px solid var(--admin-primary-solid, #0969da);
-  background: var(--admin-primary-solid, #0969da);
+  border-radius: 999px;
+  border: 1px solid var(--admin-primary-solid, var(--app-accent));
+  background: var(--admin-primary-solid, var(--app-accent));
   color: #ffffff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .save-btn:disabled {
@@ -794,13 +795,13 @@ const saveTemplate = async () => {
 }
 
 .template-meta-card {
-  background: var(--admin-surface, #1e1e1e);
-  border: 1px solid var(--admin-border, #333333);
-  border-radius: 12px;
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 10px;
   padding: 20px;
   display: grid;
   gap: 16px;
-  box-shadow: var(--admin-shadow, none);
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
 }
 
 .solo-mode-header {

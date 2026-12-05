@@ -283,10 +283,10 @@ async function handleSignOut() {
   gap: 8px;
   min-height: 40px;
   padding: 4px 8px 4px 2px;
-  color: var(--admin-text, #101828);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  color: var(--admin-text, var(--app-ink));
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   text-decoration: none;
   border-radius: 8px;
 }
@@ -328,12 +328,12 @@ async function handleSignOut() {
 .admin-nav-link {
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 36px;
   padding: 6px 12px;
   border-radius: 8px;
-  color: var(--admin-text-muted, #475467);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 13.5px;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 0.15s, color 0.15s;

@@ -578,13 +578,15 @@ const artStyle = computed(() => ({
   width: 100%;
   height: 140px;
   overflow: hidden;
-  border-bottom: 1px solid #eadbc6;
-  background: linear-gradient(
-    135deg,
-    var(--art-bg-start, #fdf0db) 0%,
-    var(--art-bg-end, #f5ddb9) 100%
-  );
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-art-sky);
 }
+
+.solo-illustration--odd-one-out { background: var(--app-art-lilac); }
+.solo-illustration--true-name { background: var(--app-art-peach); }
+.solo-illustration--continue-verse { background: var(--app-art-mint); }
+.solo-illustration--scripture-slip { background: var(--app-art-indigo); }
+.solo-illustration--wrong-pictures { background: var(--app-art-peach); }
 
 .solo-illustration::before,
 .solo-illustration::after {
@@ -599,8 +601,8 @@ const artStyle = computed(() => ({
   height: 112px;
   top: -34px;
   right: -8px;
-  background: var(--art-orb-primary, #e8b874);
-  opacity: 0.55;
+  background: var(--app-accent-soft);
+  opacity: 0.45;
 }
 
 .solo-illustration::after {
@@ -608,8 +610,8 @@ const artStyle = computed(() => ({
   height: 96px;
   bottom: -32px;
   left: -4px;
-  background: var(--art-orb-secondary, #e49b78);
-  opacity: 0.45;
+  background: var(--app-violet-bg);
+  opacity: 0.35;
 }
 
 .solo-illustration__svg {

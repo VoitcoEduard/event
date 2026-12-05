@@ -146,27 +146,28 @@ async function handleSubmit() {
 </script>
 
 <style scoped>
-.solo-modal-backdrop {
+.solo-modal-backdrop,
+.solo-modal-backdrop.is-warm {
   position: fixed;
   inset: 0;
   z-index: 900;
-  background: rgba(5, 5, 10, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(16, 17, 20, 0.56);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
 }
 
-.solo-modal-card {
+.solo-modal-card,
+.solo-modal-backdrop.is-warm .solo-modal-card {
   width: 100%;
   max-width: 420px;
-  background: #16161c;
-  border: 1px solid #2e2e3d;
-  border-radius: 20px;
-  padding: 24px;
-  color: #f4f4f6;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  background: var(--app-card);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-md);
+  padding: 22px;
+  color: var(--app-ink);
+  box-shadow: var(--app-shadow-lift);
 }
 
 .solo-modal-header {
@@ -177,36 +178,42 @@ async function handleSubmit() {
   margin-bottom: 8px;
 }
 
-.solo-modal-title {
+.solo-modal-title,
+.solo-modal-backdrop.is-warm .solo-modal-title {
   margin: 0;
-  font-size: 19px;
+  font-family: var(--app-font);
+  font-size: 18px;
   font-weight: 800;
-  color: #ffffff;
+  letter-spacing: -0.025em;
+  color: var(--app-ink);
 }
 
-.solo-modal-close {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  border: 1px solid #2e2e3d;
-  background: #1f1f29;
-  color: #d4d4dc;
+.solo-modal-close,
+.solo-modal-backdrop.is-warm .solo-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-surface);
+  color: var(--app-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
 
-.solo-modal-close:hover {
-  color: #ffffff;
-  border-color: #4f4f68;
+.solo-modal-close:hover,
+.solo-modal-backdrop.is-warm .solo-modal-close:hover {
+  color: var(--app-ink);
+  border-color: var(--app-accent-border);
 }
 
-.solo-modal-desc {
+.solo-modal-desc,
+.solo-modal-backdrop.is-warm .solo-modal-desc {
   margin: 0 0 18px;
   font-size: 14px;
   line-height: 1.5;
-  color: #b4b8c2;
+  color: var(--app-muted);
 }
 
 .solo-modal-form {
@@ -214,32 +221,43 @@ async function handleSubmit() {
   flex-direction: column;
 }
 
-.solo-modal-label {
+.solo-modal-label,
+.solo-modal-backdrop.is-warm .solo-modal-label {
   font-size: 13px;
-  font-weight: 600;
-  color: #e4e4ec;
+  font-weight: 700;
+  color: var(--app-ink);
   margin-bottom: 8px;
 }
 
-.solo-modal-input {
+.solo-modal-input,
+.solo-modal-backdrop.is-warm .solo-modal-input {
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 10px 14px;
-  border-radius: 12px;
-  border: 2px solid #2e2e3d;
-  background: #0d0d12;
-  color: #ffffff;
+  border-radius: var(--app-radius-sm);
+  border: 1.5px solid var(--app-border-strong);
+  background: var(--app-surface);
+  color: var(--app-ink);
   font-size: 15px;
   outline: none;
   box-sizing: border-box;
 }
 
-.solo-modal-input:focus {
-  border-color: #6366f1;
+.solo-modal-input::placeholder,
+.solo-modal-backdrop.is-warm .solo-modal-input::placeholder {
+  color: var(--app-placeholder);
 }
 
-.solo-modal-input.has-error {
-  border-color: #f87171;
+.solo-modal-input:focus,
+.solo-modal-backdrop.is-warm .solo-modal-input:focus {
+  background: var(--app-input-focus);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 18%, transparent);
+}
+
+.solo-modal-input.has-error,
+.solo-modal-backdrop.is-warm .solo-modal-input.has-error {
+  border-color: var(--app-rose-ink);
 }
 
 .solo-modal-meta {
@@ -252,17 +270,20 @@ async function handleSubmit() {
   font-size: 12px;
 }
 
-.solo-modal-error {
-  color: #f87171;
-  font-weight: 500;
+.solo-modal-error,
+.solo-modal-backdrop.is-warm .solo-modal-error {
+  color: var(--app-rose-ink);
+  font-weight: 600;
 }
 
-.solo-modal-hint {
-  color: #9ca3af;
+.solo-modal-hint,
+.solo-modal-count,
+.solo-modal-backdrop.is-warm .solo-modal-hint,
+.solo-modal-backdrop.is-warm .solo-modal-count {
+  color: var(--app-muted);
 }
 
 .solo-modal-count {
-  color: #9ca3af;
   flex-shrink: 0;
 }
 
@@ -274,24 +295,27 @@ async function handleSubmit() {
 
 .solo-btn-secondary,
 .solo-btn-primary {
-  min-height: 44px;
-  padding: 10px 18px;
-  border-radius: 12px;
+  min-height: 42px;
+  padding: 9px 18px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
-.solo-btn-secondary {
-  border: 1px solid #353548;
-  background: #1f1f29;
-  color: #e4e4ec;
+.solo-btn-secondary,
+.solo-modal-backdrop.is-warm .solo-btn-secondary {
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: var(--app-ink);
 }
 
-.solo-btn-primary {
+.solo-btn-primary,
+.solo-modal-backdrop.is-warm .solo-btn-primary {
   border: none;
-  background: linear-gradient(135deg, #2d8cff 0%, #0a6cf5 100%);
+  background: var(--app-accent);
   color: #ffffff;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .solo-btn-secondary:disabled,
@@ -300,83 +324,8 @@ async function handleSubmit() {
   cursor: not-allowed;
 }
 
-.solo-modal-backdrop.is-warm {
-  color-scheme: light;
-  background: rgba(44, 34, 27, 0.45);
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-card {
-  background: #fffdf9;
-  border-color: #e5d6c1;
-  color: #2c221b;
-  box-shadow: 0 24px 60px rgba(68, 44, 22, 0.2);
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-title {
-  font-family: 'Lora', Georgia, 'Times New Roman', serif;
-  color: #2c221b;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-close {
-  border-color: #d9c7b0;
-  background: #f7efe2;
-  color: #4d3c2e;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-close:hover {
-  color: #2c221b;
-  border-color: #b84e29;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-desc {
-  color: #5e4d40;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-label {
-  color: #2c221b;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-input {
-  border-color: #b39a7d;
-  background: #fffdf9;
-  color: #2c221b;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-input::placeholder {
-  color: #8a7562;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-input:focus {
-  border-color: #b84e29;
-  box-shadow: 0 0 0 3px rgba(184, 78, 41, 0.16);
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-input.has-error {
-  border-color: #b42318;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-error {
-  color: #b42318;
-}
-
-.solo-modal-backdrop.is-warm .solo-modal-hint,
-.solo-modal-backdrop.is-warm .solo-modal-count {
-  color: #6b5949;
-}
-
-.solo-modal-backdrop.is-warm .solo-btn-secondary {
-  border-color: #d4c0a7;
-  background: #f4ebdc;
-  color: #3e2f25;
-}
-
-.solo-modal-backdrop.is-warm .solo-btn-primary {
-  background: linear-gradient(135deg, #d16840 0%, #b84e29 100%);
-  color: #fffdf9;
-}
-
-.solo-modal-backdrop.is-warm :focus-visible {
-  outline: 3px solid #b84e29;
+.solo-modal-backdrop :focus-visible {
+  outline: 3px solid var(--app-accent);
   outline-offset: 2px;
 }
 </style>

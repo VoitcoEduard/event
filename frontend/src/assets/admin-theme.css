@@ -13,33 +13,33 @@
 html[data-admin-appearance="true"] {
   --target-size: 24px;
   scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
-  --admin-bg: #f5f6f8;
+  --admin-bg: #ffffff;
   --admin-surface: #ffffff;
-  --admin-surface-subtle: #f8f9fb;
-  --admin-surface-hover: #eef2f7;
-  --admin-border: #dde1e7;
-  --admin-border-strong: #c8ced8;
-  --admin-text: #101828;
-  --admin-text-muted: #475467;
-  --admin-text-dim: #667085;
-  --admin-primary: #0969da;
-  --admin-primary-solid: #0969da;
-  --admin-primary-hover: #0758b8;
-  --admin-primary-soft: #e8f2ff;
-  --admin-danger: #b42318;
-  --admin-danger-solid: #b42318;
-  --admin-danger-soft: #feebe9;
-  --admin-success: #18733b;
-  --admin-success-solid: #18733b;
-  --admin-success-soft: #e3f5e9;
-  --admin-warning: #925f0a;
-  --admin-warning-soft: #fff2d8;
-  --admin-focus: #0b69d1;
-  --admin-overlay: #e4e7ec;
-  --admin-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --admin-surface-subtle: #f3f6fc;
+  --admin-surface-hover: #eaf0fb;
+  --admin-border: rgba(20, 33, 61, 0.11);
+  --admin-border-strong: rgba(20, 33, 61, 0.19);
+  --admin-text: #14213d;
+  --admin-text-muted: #4a5878;
+  --admin-text-dim: #667594;
+  --admin-primary: #2563eb;
+  --admin-primary-solid: #2563eb;
+  --admin-primary-hover: #1d4ed8;
+  --admin-primary-soft: #e3ecff;
+  --admin-danger: #b91c1c;
+  --admin-danger-solid: #b91c1c;
+  --admin-danger-soft: #fee2e2;
+  --admin-success: #15803d;
+  --admin-success-solid: #15803d;
+  --admin-success-soft: #dcfce7;
+  --admin-warning: #92400e;
+  --admin-warning-soft: #fef3c7;
+  --admin-focus: #2563eb;
+  --admin-overlay: rgba(20, 33, 61, 0.36);
+  --admin-shadow: 0 1px 2px rgba(20, 33, 61, 0.06), 0 10px 24px -12px rgba(20, 33, 61, 0.12);
   --admin-radius-sm: 8px;
-  --admin-radius-md: 12px;
-  --admin-radius-lg: 16px;
+  --admin-radius-md: 10px;
+  --admin-radius-lg: 12px;
 
   --ops-bg: var(--admin-bg);
   --ops-surface: var(--admin-surface);
@@ -56,30 +56,30 @@ html[data-admin-appearance="true"] {
 }
 
 html[data-admin-theme="dark"] {
-  --admin-bg: #111111;
-  --admin-surface: #1d1d1f;
-  --admin-surface-subtle: #252528;
-  --admin-surface-hover: #303034;
-  --admin-border: #353538;
-  --admin-border-strong: #4b4b50;
-  --admin-text: #f5f5f7;
-  --admin-text-muted: #c5c5ca;
-  --admin-text-dim: #a3a3aa;
-  --admin-primary: #75b7ff;
-  --admin-primary-solid: #0969da;
-  --admin-primary-hover: #0b78f0;
-  --admin-primary-soft: #162e4d;
-  --admin-danger: #ff6961;
-  --admin-danger-solid: #b42318;
-  --admin-danger-soft: #3b2020;
-  --admin-success: #4bd176;
-  --admin-success-solid: #18733b;
-  --admin-success-soft: #173624;
-  --admin-warning: #ffc15c;
-  --admin-warning-soft: #3d3018;
-  --admin-focus: #75b7ff;
-  --admin-overlay: #0b0b0c;
-  --admin-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --admin-bg: #202124;
+  --admin-surface: #292b2f;
+  --admin-surface-subtle: #33363c;
+  --admin-surface-hover: #3c4047;
+  --admin-border: #373a41;
+  --admin-border-strong: #494d56;
+  --admin-text: #f1f3f5;
+  --admin-text-muted: #a6abb5;
+  --admin-text-dim: #7f8591;
+  --admin-primary: #9db9fb;
+  --admin-primary-solid: #4c7cf0;
+  --admin-primary-hover: #3b6be0;
+  --admin-primary-soft: #263147;
+  --admin-danger: #eea3ab;
+  --admin-danger-solid: #c93b47;
+  --admin-danger-soft: #3b2629;
+  --admin-success: #92cfa8;
+  --admin-success-solid: #2b8a57;
+  --admin-success-soft: #233229;
+  --admin-warning: #f0c980;
+  --admin-warning-soft: #3a3122;
+  --admin-focus: #4c7cf0;
+  --admin-overlay: rgba(16, 17, 20, 0.72);
+  --admin-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
 }
 
 html[data-admin-appearance="true"],
@@ -106,13 +106,13 @@ html[data-admin-appearance="true"] :focus-visible {
   z-index: 500;
   right: 18px;
   bottom: 18px;
-  display: flex;
+  display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--admin-border);
-  border-radius: 10px;
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow);
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 8px;
+  background: var(--admin-surface, var(--app-card));
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
 }
 
 .admin-theme-control.admin-theme-control--inline {
@@ -121,7 +121,7 @@ html[data-admin-appearance="true"] :focus-visible {
   right: auto;
   bottom: auto;
   box-shadow: none;
-  background: var(--admin-surface-subtle);
+  background: var(--admin-surface-subtle, var(--app-surface));
 }
 
 .admin-theme-option {
@@ -129,19 +129,26 @@ html[data-admin-appearance="true"] :focus-visible {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 7px 10px;
+  min-height: 32px;
+  padding: 5px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--admin-text-muted);
-  font-size: 13px;
-  font-weight: 650;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.admin-theme-option:hover { background: var(--admin-surface-hover); color: var(--admin-text); }
-.admin-theme-option.active { background: var(--admin-primary-soft); color: var(--admin-primary); }
+.admin-theme-option:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+  color: var(--admin-text, var(--app-ink));
+}
+.admin-theme-option.active {
+  background: var(--admin-primary-soft, var(--app-accent-soft));
+  color: var(--admin-primary, var(--app-accent-deep));
+}
 
 @media (max-width: 768px), (pointer: coarse) {
   .admin-theme-option {
@@ -228,6 +235,7 @@ html[data-admin-appearance="true"] :is(
   .question-card, .answer-card, .judge-card, .submission-card, .teams-panel) {
   background: var(--admin-surface) !important;
   border-color: var(--admin-border) !important;
+  border-radius: var(--admin-radius-md);
   color: var(--admin-text) !important;
   box-shadow: var(--admin-shadow) !important;
   backdrop-filter: none !important;

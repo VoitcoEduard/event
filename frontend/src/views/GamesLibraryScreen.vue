@@ -709,37 +709,39 @@ onMounted(() => {
   justify-content: center;
   gap: 7px;
   min-height: 38px;
-  padding: 7px 14px;
-  border-radius: 9px;
+  padding: 7px 16px;
+  border-radius: 999px;
   font: inherit;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s, border-color 0.15s, transform 0.12s;
+  transition: background-color 0.16s, border-color 0.16s, transform 0.14s, box-shadow 0.16s;
 }
 
 .portal-link,
 .secondary-action-btn {
-  background: var(--admin-surface, #ffffff);
-  color: var(--admin-text, #101828);
-  border: 1px solid var(--admin-border-strong, #c8ced8);
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
 }
 
 .portal-link:hover,
 .secondary-action-btn:hover {
-  background: var(--admin-surface-hover, #eef2f7);
+  background: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .primary-action-btn {
-  background: var(--admin-primary-solid, #0969da);
+  background: var(--admin-primary-solid, var(--app-accent));
   color: #ffffff;
-  border: 1px solid var(--admin-primary-solid, #0969da);
+  border: 1px solid var(--admin-primary-solid, var(--app-accent));
+  box-shadow: var(--app-shadow-btn);
 }
 
 .primary-action-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background: var(--admin-primary-hover, var(--app-accent-hover));
+  transform: translateY(-1px);
 }
 
 .primary-action-btn:disabled {
@@ -760,9 +762,9 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 12px 16px;
   padding: 12px 16px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--admin-success, #15803d) 10%, var(--admin-surface, #ffffff));
-  border: 1px solid color-mix(in srgb, var(--admin-success, #15803d) 36%, var(--admin-border, #dde1e7));
+  border-radius: 10px;
+  background: var(--app-live-bg);
+  border: 1px solid var(--app-live-border);
 }
 
 .active-game-info {
@@ -824,33 +826,34 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   border: 1px solid transparent;
 }
 
 .banner-btn--primary {
-  background: var(--admin-success, #15803d);
+  background: var(--admin-primary-solid, var(--app-accent));
   color: #ffffff;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .banner-btn--danger {
-  background: var(--admin-surface, #ffffff);
-  color: var(--admin-danger, #b42318);
-  border-color: color-mix(in srgb, var(--admin-danger, #b42318) 35%, var(--admin-border, #dde1e7));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-danger, var(--app-rose-ink));
+  border-color: var(--admin-border-strong, var(--app-border-strong));
 }
 
 .create-picker-card {
-  background: var(--admin-surface, #ffffff);
-  border: 1px solid var(--admin-border, #dde1e7);
-  border-radius: 16px;
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 10px;
   padding: 18px 20px;
-  box-shadow: var(--admin-shadow, 0 2px 8px rgba(16, 24, 40, 0.06));
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
 }
 
 .create-picker-head {
@@ -898,25 +901,25 @@ onMounted(() => {
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--admin-border, #dde1e7);
-  background: var(--admin-surface-subtle, #f8f9fb);
-  color: var(--admin-text, #101828);
+  border-radius: 10px;
+  border: 1px solid var(--admin-border, var(--app-border));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s, transform 0.12s;
 }
 
 .format-option:hover {
-  border-color: var(--admin-primary, #0969da);
-  background: var(--admin-primary-soft, #e8f2ff);
+  border-color: var(--admin-primary, var(--app-accent));
+  background: var(--admin-primary-soft, var(--app-accent-soft));
   transform: translateY(-1px);
 }
 
 .format-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -998,9 +1001,9 @@ onMounted(() => {
 .scope-segmented {
   display: inline-flex;
   padding: 4px;
-  border-radius: 12px;
-  background: var(--admin-surface, #ffffff);
-  border: 1px solid var(--admin-border, #dde1e7);
+  border-radius: 999px;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
   gap: 4px;
 }
 
@@ -1008,22 +1011,23 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
+  min-height: 36px;
   padding: 6px 14px;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--admin-text-muted, #475467);
+  color: var(--admin-text-muted, var(--app-muted));
   font: inherit;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 13.5px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .scope-tab.active {
-  background: var(--admin-primary-soft, #e8f2ff);
-  color: var(--admin-primary, #0969da);
+  background: var(--app-seg-active, var(--admin-surface));
+  color: var(--admin-text, var(--app-ink));
+  box-shadow: var(--app-seg-shadow);
 }
 
 .tab-count {
@@ -1108,21 +1112,21 @@ onMounted(() => {
 }
 
 .game-card {
-  background: var(--admin-surface, #ffffff);
-  border: 1px solid var(--admin-border, #dde1e7);
-  border-radius: 16px;
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 10px;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: var(--admin-shadow, 0 1px 3px rgba(16, 24, 40, 0.05));
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
   transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 
 .game-card:hover {
-  border-color: color-mix(in srgb, var(--admin-primary, #0969da) 45%, var(--admin-border, #dde1e7));
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.08);
+  border-color: var(--app-accent-border);
+  transform: translateY(-2px);
+  box-shadow: var(--app-shadow-lift);
 }
 
 .game-card-top {
@@ -1204,10 +1208,10 @@ onMounted(() => {
 .launch-btn {
   width: 100%;
   min-height: 42px;
-  padding: 9px 14px;
+  padding: 9px 16px;
   border: none;
-  border-radius: 10px;
-  background: var(--admin-primary-solid, #0969da);
+  border-radius: 999px;
+  background: var(--admin-primary-solid, var(--app-accent));
   color: #ffffff;
   font: inherit;
   font-size: 14px;
@@ -1217,11 +1221,13 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: filter 0.15s, transform 0.12s;
+  box-shadow: var(--app-shadow-btn);
+  transition: background-color 0.15s, transform 0.12s;
 }
 
 .launch-btn:hover:not(:disabled) {
-  filter: brightness(1.07);
+  background: var(--admin-primary-hover, var(--app-accent-hover));
+  transform: translateY(-1px);
 }
 
 .launch-btn:disabled {
@@ -1270,16 +1276,16 @@ onMounted(() => {
 }
 
 .state-box {
-  background: var(--admin-surface, #ffffff);
-  border: 1px solid var(--admin-border, #dde1e7);
-  border-radius: 16px;
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 10px;
   padding: 40px 24px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: var(--admin-text-muted, #475467);
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .empty-icon {
@@ -1324,11 +1330,11 @@ onMounted(() => {
   max-height: 82vh;
   display: flex;
   flex-direction: column;
-  background: var(--admin-surface, #ffffff);
-  color: var(--admin-text, #101828);
-  border: 1px solid var(--admin-border, #dde1e7);
-  border-radius: 16px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: 10px;
+  box-shadow: var(--app-shadow-lift);
   overflow: hidden;
 }
 
