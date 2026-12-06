@@ -724,12 +724,13 @@ onMounted(() => {
 .secondary-action-btn {
   background: var(--admin-surface, var(--app-card));
   color: var(--admin-text, var(--app-ink));
-  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border: 1.5px solid var(--admin-border-strong, var(--app-border-strong));
 }
 
 .portal-link:hover,
 .secondary-action-btn:hover {
   background: var(--admin-surface-hover, var(--app-surface-hover));
+  border-color: var(--admin-primary-border, var(--app-accent-border));
 }
 
 .primary-action-btn {
@@ -1062,20 +1063,25 @@ onMounted(() => {
 
 .filter-pill {
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  border: 1px solid var(--admin-border, #dde1e7);
+  border: 1.5px solid var(--admin-border-strong, #dde1e7);
   background: var(--admin-surface, #ffffff);
   color: var(--admin-text-muted, #475467);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
 
+.filter-pill:hover {
+  color: var(--admin-text, #101828);
+  border-color: var(--admin-primary-border, #93b4f8);
+}
+
 .filter-pill.active {
-  border-color: var(--admin-primary, #0969da);
+  border-color: var(--admin-primary-border, #0969da);
   background: var(--admin-primary-soft, #e8f2ff);
   color: var(--admin-primary, #0969da);
 }
@@ -1088,7 +1094,7 @@ onMounted(() => {
 
 .search-icon {
   position: absolute;
-  left: 11px;
+  left: 12px;
   color: var(--admin-text-dim, #667085);
   pointer-events: none;
 }
@@ -1096,13 +1102,21 @@ onMounted(() => {
 .search-input {
   min-height: 38px;
   width: 220px;
-  padding: 7px 12px 7px 34px;
-  border-radius: 10px;
-  border: 1px solid var(--admin-border-strong, #c8ced8);
-  background: var(--admin-surface, #ffffff);
+  padding: 7px 14px 7px 36px;
+  border-radius: 999px;
+  border: 1.5px solid var(--admin-border-strong, #c8ced8);
+  background: var(--admin-surface-subtle, #eef2f9);
   color: var(--admin-text, #101828);
   font: inherit;
   font-size: 13.5px;
+  font-weight: 600;
+}
+
+.search-input:focus {
+  outline: none;
+  background: var(--admin-input-focus, #ffffff);
+  border-color: var(--admin-primary-solid, #2563eb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary-solid, #2563eb) 16%, transparent);
 }
 
 .games-grid {
@@ -1248,20 +1262,22 @@ onMounted(() => {
   justify-content: center;
   gap: 5px;
   min-height: 34px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 8px;
-  border: 1px solid var(--admin-border, #dde1e7);
-  background: var(--admin-surface-subtle, #f8f9fb);
-  color: var(--admin-text-muted, #475467);
+  border: 1px solid var(--admin-border-strong, #c8ced8);
+  background: var(--admin-surface-subtle, #eef2f9);
+  color: var(--admin-text, #14213d);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   flex: 1 1 auto;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .card-util-btn:hover:not(:disabled) {
-  background: var(--admin-surface-hover, #eef2f7);
+  background: var(--admin-surface-hover, #e3eaf7);
+  border-color: var(--admin-primary-border, rgba(37, 99, 235, 0.36));
   color: var(--admin-text, #101828);
 }
 

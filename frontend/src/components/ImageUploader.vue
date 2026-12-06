@@ -435,10 +435,10 @@ defineExpose({
 
 .image-preview-container {
   position: relative;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
-  background-color: #1C1C1E;
-  border: 1px solid #3A3A3C;
+  background-color: var(--admin-surface-subtle, #1C1C1E);
+  border: 1px solid var(--admin-border-strong, #3A3A3C);
 }
 
 .image-preview {
@@ -478,22 +478,23 @@ defineExpose({
   align-items: center;
   justify-content: center;
   gap: 5px;
-  background: rgba(0, 0, 0, 0.72);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 4px;
-  padding: 6px 10px;
+  background: rgba(20, 24, 34, 0.84);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 6px 12px;
   cursor: pointer;
   font-size: 12px;
-  transition: background-color 0.2s;
+  font-weight: 700;
+  transition: background-color 0.16s, border-color 0.16s;
 }
 
 .paste-overlay-btn:hover:not(:disabled) {
-  background: rgba(10, 132, 255, 0.85);
+  background: rgba(37, 99, 235, 0.92);
 }
 
 .remove-btn:hover:not(:disabled) {
-  background: rgba(255, 59, 48, 0.8);
+  background: rgba(185, 28, 28, 0.92);
 }
 
 .paste-overlay-btn:disabled,
@@ -578,20 +579,22 @@ defineExpose({
 
 .alt-text-input label {
   display: block;
-  font-size: 12px;
-  color: #8E8E93;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--admin-text-muted, #8E8E93);
   margin-bottom: 6px;
 }
 
 .alt-input {
   width: 100%;
   min-inline-size: 0;
-  background-color: #1C1C1E;
-  border: 1px solid #3A3A3C;
+  background-color: var(--admin-surface-subtle, #1C1C1E);
+  border: 1.5px solid var(--admin-border-strong, #3A3A3C);
   border-radius: 8px;
-  padding: 10px;
-  color: white;
+  padding: 10px 12px;
+  color: var(--admin-text, white);
   font-size: 14px;
+  font-weight: 500;
   box-sizing: border-box;
 }
 

@@ -13,19 +13,22 @@
 html[data-admin-appearance="true"] {
   --target-size: 24px;
   scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
-  --admin-bg: #ffffff;
+  --admin-bg: #f3f6fb;
   --admin-surface: #ffffff;
-  --admin-surface-subtle: #f3f6fc;
-  --admin-surface-hover: #eaf0fb;
-  --admin-border: rgba(20, 33, 61, 0.11);
-  --admin-border-strong: rgba(20, 33, 61, 0.19);
+  --admin-surface-subtle: #eef2f9;
+  --admin-surface-hover: #e3eaf7;
+  --admin-input-focus: #ffffff;
+  --admin-border: rgba(20, 33, 61, 0.14);
+  --admin-border-strong: rgba(20, 33, 61, 0.24);
   --admin-text: #14213d;
-  --admin-text-muted: #4a5878;
-  --admin-text-dim: #667594;
+  --admin-text-muted: #465472;
+  --admin-text-dim: #60708f;
   --admin-primary: #2563eb;
   --admin-primary-solid: #2563eb;
   --admin-primary-hover: #1d4ed8;
   --admin-primary-soft: #e3ecff;
+  --admin-primary-border: rgba(37, 99, 235, 0.36);
+  --admin-option-correct-bg: #eaf1ff;
   --admin-danger: #b91c1c;
   --admin-danger-solid: #b91c1c;
   --admin-danger-soft: #fee2e2;
@@ -36,7 +39,8 @@ html[data-admin-appearance="true"] {
   --admin-warning-soft: #fef3c7;
   --admin-focus: #2563eb;
   --admin-overlay: rgba(20, 33, 61, 0.36);
-  --admin-shadow: 0 1px 2px rgba(20, 33, 61, 0.06), 0 10px 24px -12px rgba(20, 33, 61, 0.12);
+  --admin-shadow: 0 1px 2px rgba(20, 33, 61, 0.06), 0 8px 20px -12px rgba(20, 33, 61, 0.14);
+  --admin-btn-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.62);
   --admin-radius-sm: 8px;
   --admin-radius-md: 10px;
   --admin-radius-lg: 12px;
@@ -59,16 +63,19 @@ html[data-admin-theme="dark"] {
   --admin-bg: #202124;
   --admin-surface: #292b2f;
   --admin-surface-subtle: #33363c;
-  --admin-surface-hover: #3c4047;
-  --admin-border: #373a41;
-  --admin-border-strong: #494d56;
+  --admin-surface-hover: #3d4149;
+  --admin-input-focus: #232529;
+  --admin-border: #3d4149;
+  --admin-border-strong: #525763;
   --admin-text: #f1f3f5;
   --admin-text-muted: #a6abb5;
-  --admin-text-dim: #7f8591;
+  --admin-text-dim: #828894;
   --admin-primary: #9db9fb;
   --admin-primary-solid: #4c7cf0;
   --admin-primary-hover: #3b6be0;
-  --admin-primary-soft: #263147;
+  --admin-primary-soft: #26334c;
+  --admin-primary-border: #435c8d;
+  --admin-option-correct-bg: #253148;
   --admin-danger: #eea3ab;
   --admin-danger-solid: #c93b47;
   --admin-danger-soft: #3b2629;
@@ -79,7 +86,8 @@ html[data-admin-theme="dark"] {
   --admin-warning-soft: #3a3122;
   --admin-focus: #4c7cf0;
   --admin-overlay: rgba(16, 17, 20, 0.72);
-  --admin-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+  --admin-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --admin-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.34);
 }
 
 html[data-admin-appearance="true"],
@@ -219,7 +227,7 @@ html[data-admin-appearance="true"] :is(
   .admin-screen, .admin-details-screen, .access-page, .login-page,
   .library-screen, .data-page, .teams-admin-wrapper, .screen-manager,
   .judge-screen
-) :is(header, nav, .header, .top-bar, .toolbar, .sidebar, .tabs, .judge-header, .teams-admin-nav) {
+) :is(header:not(.template-editor-header), nav, .header, .top-bar, .toolbar, .sidebar, .tabs, .judge-header, .teams-admin-nav) {
   background: var(--admin-surface) !important;
   border-color: var(--admin-border) !important;
   box-shadow: none !important;
@@ -230,9 +238,9 @@ html[data-admin-appearance="true"] :is(
   .library-screen, .data-page, .teams-admin-wrapper, .screen-manager,
   .judge-screen
 ) :is(.card, .form-card, .event-card, .login-card, .user-row, .module-card, .module-item,
-  section, article, .panel, .props-panel, .slide-item, .template-card, .library-card,
+  section:not(.template-body-editor), article, .panel, .props-panel, .slide-item, .template-card, .library-card,
   .screensaver-card, .track-card,
-  .question-card, .answer-card, .judge-card, .submission-card, .teams-panel) {
+  .question-card, .judge-card, .submission-card, .teams-panel) {
   background: var(--admin-surface) !important;
   border-color: var(--admin-border) !important;
   border-radius: var(--admin-radius-md);
@@ -246,10 +254,20 @@ html[data-admin-appearance="true"] :is(
   .library-screen, .data-page, .teams-admin-wrapper, .screen-manager,
   .quiz-host-screen, .judge-screen
 ) :is(input, textarea, select) {
-  background: var(--admin-surface) !important;
+  background: var(--admin-surface-subtle) !important;
   border-color: var(--admin-border-strong) !important;
   color: var(--admin-text) !important;
   box-shadow: none !important;
+}
+
+html[data-admin-appearance="true"] :is(
+  .admin-screen, .admin-details-screen, .access-page, .login-page,
+  .library-screen, .data-page, .teams-admin-wrapper, .screen-manager,
+  .quiz-host-screen, .judge-screen
+) :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):focus {
+  background: var(--admin-input-focus) !important;
+  border-color: var(--admin-primary-solid) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary-solid) 16%, transparent) !important;
 }
 
 html[data-admin-appearance="true"] :is(input, textarea)::placeholder { color: var(--admin-text-dim) !important; opacity: 1; }
@@ -259,17 +277,26 @@ html[data-admin-appearance="true"] :is(
   .library-screen, .data-page, .teams-admin-wrapper, .screen-manager,
   .judge-screen
 ) button {
-  background: var(--admin-surface) !important;
+  background: var(--admin-surface-subtle) !important;
   border-color: var(--admin-border-strong) !important;
   color: var(--admin-text) !important;
   box-shadow: none !important;
+}
+
+html[data-admin-appearance="true"] :is(
+  .admin-screen, .admin-details-screen, .access-page, .login-page,
+  .library-screen, .data-page, .teams-admin-wrapper, .screen-manager,
+  .judge-screen
+) button:hover:not(:disabled) {
+  background: var(--admin-surface-hover) !important;
+  border-color: var(--admin-primary-border) !important;
 }
 
 html[data-admin-appearance="true"] :is(.submit-button, .create-btn, button.primary, .save-btn, .launch-btn, .btn-primary) {
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
   color: #fff !important;
-  box-shadow: none !important;
+  box-shadow: var(--admin-btn-shadow) !important;
 }
 
 html[data-admin-appearance="true"] .login-page .login-btn,
@@ -277,7 +304,7 @@ html[data-admin-appearance="true"] :is(.modal-container, .dialog, .library-modal
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
   color: #fff !important;
-  box-shadow: none !important;
+  box-shadow: var(--admin-btn-shadow) !important;
 }
 
 html[data-admin-appearance="true"] button:disabled {
@@ -620,9 +647,17 @@ html[data-admin-appearance="true"] .toast-close:hover {
 html[data-admin-appearance="true"] :is(
   .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) :is(input, textarea, select):not(.template-name-input):not(.template-desc-input) {
-  background: var(--admin-surface) !important;
+  background: var(--admin-surface-subtle) !important;
   border-color: var(--admin-border-strong) !important;
   color: var(--admin-text) !important;
+}
+
+html[data-admin-appearance="true"] :is(
+  .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) :is(input, textarea, select):not(.template-name-input):not(.template-desc-input):not([type="checkbox"]):not([type="radio"]):focus {
+  background: var(--admin-input-focus) !important;
+  border-color: var(--admin-primary-solid) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary-solid) 16%, transparent) !important;
 }
 
 html[data-admin-appearance="true"] :is(
@@ -875,20 +910,62 @@ html[data-admin-appearance="true"] :is(.modal-container, .dialog, .modal-content
 
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card {
+  background: var(--admin-surface-subtle) !important;
+  border: 1.5px solid var(--admin-border-strong) !important;
+  border-radius: var(--admin-radius-md) !important;
+  color: var(--admin-text) !important;
+  box-shadow: none !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card:hover {
+  border-color: var(--admin-primary-border) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card.is-correct {
+  background: var(--admin-option-correct-bg) !important;
+  border: 2px solid var(--admin-primary-solid) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--admin-primary-solid) 20%, transparent) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card .shape-badge {
+  background: var(--admin-surface) !important;
+  border: 1px solid var(--admin-border-strong) !important;
+  color: var(--admin-text-muted) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card.is-correct .shape-badge {
+  background: var(--admin-primary-solid) !important;
+  border-color: var(--admin-primary-solid) !important;
+  color: #ffffff !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card.is-correct .shape-badge .shape-icon {
+  color: #ffffff !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .answer-card .answer-input {
   background: transparent !important;
   border: none !important;
+  box-shadow: none !important;
   color: var(--admin-text) !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .answer-card .answer-input:focus {
-  background: color-mix(in srgb, var(--admin-text) 6%, transparent) !important;
+  background: color-mix(in srgb, var(--admin-primary-solid) 7%, transparent) !important;
+  box-shadow: none !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .step-card .answer-input {
-  background: var(--admin-surface) !important;
+  background: var(--admin-surface-subtle) !important;
   border-color: var(--admin-border-strong) !important;
   color: var(--admin-text) !important;
 }
@@ -909,15 +986,56 @@ html[data-admin-appearance="true"] :is(
 
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .correct-toggle {
+  background: var(--admin-surface) !important;
+  border: 1px solid var(--admin-border-strong) !important;
+  color: var(--admin-text-muted) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card.is-correct .correct-toggle {
+  background: var(--app-chip-inner, var(--admin-surface)) !important;
+  border-color: var(--admin-primary-border) !important;
+  color: var(--admin-primary) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .answer-card.is-correct .correct-label {
+  color: var(--admin-primary) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .checkmark {
-  background-color: var(--admin-surface) !important;
+  background-color: var(--admin-surface-subtle) !important;
   border-color: var(--admin-border-strong) !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .correct-toggle input:checked ~ .checkmark {
-  background-color: var(--admin-success-solid) !important;
-  border-color: var(--admin-success-solid) !important;
+  background-color: var(--admin-primary-solid) !important;
+  border-color: var(--admin-primary-solid) !important;
+}
+
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .image-actions :is(.paste-overlay-btn, .remove-btn) {
+  background: rgba(20, 24, 34, 0.84) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .image-actions .paste-overlay-btn:hover:not(:disabled) {
+  background: rgba(37, 99, 235, 0.92) !important;
+  border-color: rgba(147, 197, 253, 0.6) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .image-actions .remove-btn:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.92) !important;
+  border-color: rgba(252, 165, 165, 0.5) !important;
 }
 
 html[data-admin-appearance="true"] :is(
@@ -1009,13 +1127,16 @@ html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .question-type-tag {
   background: var(--admin-primary-soft) !important;
-  border: 1px solid color-mix(in srgb, var(--admin-primary) 30%, var(--admin-border)) !important;
+  border: 1.5px solid var(--admin-primary-border) !important;
   color: var(--admin-primary) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .question-type-tag:hover {
-  background: var(--admin-surface-hover) !important;
+  background: color-mix(in srgb, var(--admin-primary-soft) 80%, var(--admin-primary-solid) 20%) !important;
+  border-color: var(--admin-primary-solid) !important;
 }
 
 html[data-admin-appearance="true"] :is(

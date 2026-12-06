@@ -706,18 +706,20 @@ const saveTemplate = async () => {
   align-items: center;
   gap: 6px;
   min-height: 38px;
-  padding: 6px 14px;
+  padding: 6px 15px;
   border-radius: 999px;
-  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border: 1.5px solid var(--admin-border-strong, var(--app-border-strong));
   background: var(--admin-surface, var(--app-card));
   color: var(--admin-text, var(--app-ink));
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
 .cancel-link:hover {
   background: var(--admin-surface-hover, var(--app-surface-hover));
+  border-color: var(--admin-primary-border, var(--app-accent-border));
 }
 
 .save-and-host-btn {
@@ -728,12 +730,19 @@ const saveTemplate = async () => {
   min-height: 38px;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--admin-success-solid, #15803d);
-  background: var(--admin-success-solid, #15803d);
-  color: #ffffff;
+  border: 1.5px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.save-and-host-btn:hover:not(:disabled) {
+  background: var(--admin-primary-soft, var(--app-accent-soft));
+  border-color: var(--admin-primary-border, var(--app-accent-border));
+  color: var(--admin-primary, var(--app-accent-deep));
 }
 
 .save-and-host-btn:disabled {
@@ -746,7 +755,7 @@ const saveTemplate = async () => {
   align-items: center;
   justify-content: center;
   min-height: 38px;
-  padding: 8px 18px;
+  padding: 8px 20px;
   border-radius: 999px;
   border: 1px solid var(--admin-primary-solid, var(--app-accent));
   background: var(--admin-primary-solid, var(--app-accent));
@@ -754,7 +763,13 @@ const saveTemplate = async () => {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--app-shadow-btn);
+  box-shadow: var(--admin-btn-shadow, var(--app-shadow-btn));
+  transition: background-color 0.15s, transform 0.14s;
+}
+
+.save-btn:hover:not(:disabled) {
+  background: var(--admin-primary-hover, var(--app-accent-hover));
+  transform: translateY(-1px);
 }
 
 .save-btn:disabled {
@@ -860,21 +875,22 @@ const saveTemplate = async () => {
 }
 
 .field-label {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--admin-text-muted, #c5c5ca);
 }
 
 .field-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 10px 12px;
+  padding: 10px 13px;
   border-radius: 8px;
-  border: 1px solid var(--admin-border-strong, #4b4b50);
-  background: var(--admin-surface, #121212);
+  border: 1.5px solid var(--admin-border-strong, #4b4b50);
+  background: var(--admin-surface-subtle, #121212);
   color: var(--admin-text, #ffffff);
   font: inherit;
   font-size: 15px;
+  font-weight: 600;
   line-height: 1.4;
 }
 

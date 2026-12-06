@@ -1604,10 +1604,10 @@ onUnmounted(() => {
 .module-name-input {
   width: 100%;
   min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--admin-border-strong, #c8ced8);
+  padding: 8px 13px;
+  border: 1.5px solid var(--admin-border-strong, #c8ced8);
   border-radius: 8px;
-  background: var(--admin-surface, #ffffff);
+  background: var(--admin-surface-subtle, #eef2f9);
   color: var(--admin-text, #101828);
   font: inherit;
   font-size: 1rem;
@@ -1615,7 +1615,9 @@ onUnmounted(() => {
 }
 
 .module-name-input:focus {
-  border-color: var(--admin-primary, #0969da);
+  background: var(--admin-input-focus, #ffffff);
+  border-color: var(--admin-primary-solid, #2563eb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary-solid, #2563eb) 16%, transparent);
   outline: none;
 }
 
@@ -1668,14 +1670,15 @@ onUnmounted(() => {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border: 1.5px solid var(--admin-border-strong, var(--app-border-strong));
   background: var(--admin-surface, var(--app-card));
   color: var(--admin-text, var(--app-ink));
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.14s;
 }
 
 .editor-btn:hover:not(:disabled) {
   background: var(--admin-surface-hover, #eef2f7);
+  border-color: var(--admin-primary-border, rgba(37, 99, 235, 0.36));
 }
 
 .editor-btn:disabled {
@@ -1684,13 +1687,16 @@ onUnmounted(() => {
 }
 
 .editor-btn--primary {
-  background: var(--admin-primary-solid, #0969da);
-  border-color: var(--admin-primary-solid, #0969da);
+  background: var(--admin-primary-solid, #2563eb);
+  border-color: var(--admin-primary-solid, #2563eb);
   color: #ffffff;
+  box-shadow: var(--admin-btn-shadow, var(--app-shadow-btn));
 }
 
 .editor-btn--primary:hover:not(:disabled) {
-  background: var(--admin-primary-hover, #0758b8);
+  background: var(--admin-primary-hover, #1d4ed8);
+  border-color: var(--admin-primary-hover, #1d4ed8);
+  transform: translateY(-1px);
 }
 
 .editor-btn--host {

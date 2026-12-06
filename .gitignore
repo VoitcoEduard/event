@@ -24,6 +24,10 @@ frontend/.npm/
 .tmp/
 .npm-cache/
 
+# Local UI prototypes
+prototype-mobile.html
+prototype-opus-style.html
+
 # Offline Bible Content Forge (models, raw corpora, venv, sqlite)
 tools/bible-forge/data/
 tools/bible-forge/.venv/

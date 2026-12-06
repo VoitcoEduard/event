@@ -120,7 +120,9 @@
         v-show="isAnswerVisible(idx)"
       >
         <div class="answer-header">
-          <AppIcon class="shape-icon" :name="getShapeIcon(idx)" :size="20" aria-hidden="true" />
+          <span class="shape-badge" aria-hidden="true">
+            <AppIcon class="shape-icon" :name="getShapeIcon(idx)" :size="16" aria-hidden="true" />
+          </span>
           <label class="correct-toggle" :title="$t('quiz_config.question_editor.mark_correct')">
             <input 
               :type="localQuestion.type === 'multi_select' ? 'checkbox' : 'radio'"
@@ -711,7 +713,7 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .question-editor-inner {
-  padding: 16px;
+  padding: 20px;
 }
 
 .editor-header {
@@ -721,7 +723,7 @@ const isAnswerReadOnly = (idx) => {
   gap: 8px;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #3A3A3C;
+  border-bottom: 1px solid var(--admin-border, #3A3A3C);
 }
 
 .header-left {
@@ -736,23 +738,23 @@ const isAnswerReadOnly = (idx) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #3A3A3C;
-  border: 1px solid transparent;
-  color: #E5E5EA;
+  background-color: var(--admin-primary-soft, #3A3A3C);
+  border: 1.5px solid var(--admin-primary-border, transparent);
+  color: var(--admin-primary, #E5E5EA);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.16s, border-color 0.16s;
 }
 
 .question-type-tag:hover {
-  background-color: #48484A;
+  background-color: var(--admin-surface-hover, #48484A);
 }
 
 .question-type-tag.question-type-tag--locked {
@@ -760,13 +762,14 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .question-type-tag.question-type-tag--locked:hover {
-  background-color: #3A3A3C;
+  background-color: var(--admin-primary-soft, #3A3A3C);
 }
 
 .question-number {
-  font-weight: bold;
-  color: #8E8E93;
+  font-weight: 800;
+  color: var(--admin-text-muted, #8E8E93);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-size: 12px;
 }
 
@@ -775,14 +778,16 @@ const isAnswerReadOnly = (idx) => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 34px;
+  height: 34px;
   background: none;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 6px;
-  color: #8E8E93;
+  color: var(--admin-danger, #8E8E93);
   cursor: pointer;
   font-size: 16px;
-  opacity: 0.7;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
 .delete-btn:hover {
@@ -797,22 +802,31 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .input-group label {
-  font-size: 12px;
-  color: #8E8E93;
+  font-size: 12.5px;
+  color: var(--admin-text-muted, #8E8E93);
   margin-bottom: 6px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .main-input, .select-input, .config-input {
   width: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
-  background-color: #1C1C1E;
-  border: 1px solid #3A3A3C;
+  background-color: var(--admin-surface-subtle, #1C1C1E);
+  border: 1.5px solid var(--admin-border-strong, #3A3A3C);
   border-radius: 8px;
-  padding: 10px;
-  color: white;
-  font-size: 16px;
+  padding: 10px 12px;
+  color: var(--admin-text, white);
+  font-size: 14.5px;
+  font-weight: 600;
+  transition: border-color 0.16s, background-color 0.16s, box-shadow 0.16s;
+}
+
+.main-input {
+  padding: 13px 15px;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .editor-main-row {
@@ -875,43 +889,71 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .answer-card {
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: 10px;
+  padding: 12px 14px;
   position: relative;
   min-inline-size: 0;
+  background-color: var(--admin-surface-subtle, #33363c);
+  border: 1.5px solid var(--admin-border-strong, #494d56);
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.answer-card.answer-red { background-color: rgba(255, 59, 48, 0.15); border: 1px solid rgba(255, 59, 48, 0.3); }
-.answer-card.answer-blue { background-color: rgba(10, 132, 255, 0.15); border: 1px solid rgba(10, 132, 255, 0.3); }
-.answer-card.answer-yellow { background-color: rgba(255, 214, 10, 0.15); border: 1px solid rgba(255, 214, 10, 0.3); }
-.answer-card.answer-green { background-color: rgba(50, 215, 75, 0.15); border: 1px solid rgba(50, 215, 75, 0.3); }
+.answer-card.is-correct {
+  background-color: var(--admin-option-correct-bg, #253148);
+  border: 2px solid var(--admin-primary-solid, #4c7cf0);
+}
 
 .answer-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.shape-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--admin-surface, #292b2f);
+  border: 1px solid var(--admin-border-strong, #494d56);
+  color: var(--admin-text-muted, #a6abb5);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.answer-card.is-correct .shape-badge {
+  background: var(--admin-primary-solid, #4c7cf0);
+  border-color: var(--admin-primary-solid, #4c7cf0);
+  color: #ffffff;
 }
 
 .shape-icon {
   font-size: 14px;
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .answer-input {
   width: 100%;
   background: transparent;
   border: none;
-  color: white;
-  font-size: 14px;
-  resize: vertical; 
+  color: var(--admin-text, white);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 4px 6px;
+  border-radius: 6px;
+  resize: vertical;
   min-height: 40px;
 }
 
 .answer-input:focus {
   outline: none;
-  background-color: rgba(0,0,0,0.1);
-  border-radius: 4px;
+  background-color: rgba(37, 99, 235, 0.08);
+  border-radius: 6px;
 }
 
 .correct-toggle {
@@ -919,22 +961,28 @@ const isAnswerReadOnly = (idx) => {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
+  gap: 7px;
   min-width: 24px;
-  min-height: 24px;
+  min-height: 28px;
+  padding: 3px 10px 3px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border-strong, #494d56);
+  background: var(--admin-surface, #292b2f);
   cursor: pointer;
   flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .correct-label {
   font-size: 12px;
-  font-weight: 600;
-  color: #E5E5EA;
+  font-weight: 700;
+  color: var(--admin-text-muted, #E5E5EA);
   user-select: none;
 }
 
 .answer-card.is-correct .correct-label {
-  color: #32D74B;
+  color: var(--admin-primary, #4c7cf0);
+  font-weight: 800;
 }
 
 .field-error {
@@ -974,8 +1022,8 @@ const isAnswerReadOnly = (idx) => {
 }
 
 :global(html[data-admin-appearance="true"] .question-editor.is-active) {
-  border-color: var(--admin-primary) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-primary) 24%, transparent) !important;
+  border-color: var(--admin-primary-border) !important;
+  box-shadow: var(--admin-shadow) !important;
 }
 
 :global(html[data-admin-appearance="true"] .question-editor.has-errors) {
@@ -988,11 +1036,11 @@ const isAnswerReadOnly = (idx) => {
 }
 
 :global(html[data-admin-appearance="true"] .question-editor .correct-label) {
-  color: var(--admin-text);
+  color: var(--admin-text-muted);
 }
 
 :global(html[data-admin-appearance="true"] .question-editor .answer-card.is-correct .correct-label) {
-  color: var(--admin-success);
+  color: var(--admin-primary);
 }
 
 :global(html[data-admin-appearance="true"] .question-editor .question-type-tag--locked:hover) {
@@ -1012,12 +1060,13 @@ const isAnswerReadOnly = (idx) => {
 .checkmark {
   position: relative;
   display: block;
-  height: 24px;
-  width: 24px;
-  background-color: rgba(255,255,255,0.1);
-  border: 2px solid rgba(255,255,255,0.3);
-  border-radius: 50%;
+  height: 18px;
+  width: 18px;
+  background-color: var(--admin-surface-subtle, rgba(255,255,255,0.1));
+  border: 1.5px solid var(--admin-border-strong, rgba(255,255,255,0.3));
+  border-radius: 5px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .correct-toggle input:focus-visible ~ .checkmark {
@@ -1026,8 +1075,8 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .correct-toggle input:checked ~ .checkmark {
-  background-color: #32D74B; 
-  border-color: #32D74B;
+  background-color: var(--admin-primary-solid, #2563eb);
+  border-color: var(--admin-primary-solid, #2563eb);
 }
 
 .checkmark:after {
@@ -1041,10 +1090,10 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .correct-toggle .checkmark:after {
-  left: 7px;
-  top: 3px;
-  width: 5px;
-  height: 10px;
+  left: 5px;
+  top: 2px;
+  width: 4px;
+  height: 8px;
   border: solid white;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);

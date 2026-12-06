@@ -414,15 +414,15 @@ async function handleSignOut() {
 }
 
 .admin-lang-select {
-  min-height: 38px;
-  padding: 6px 10px;
-  border: 1px solid var(--admin-border-strong, #c8ced8);
-  border-radius: 8px;
-  background: var(--admin-surface, #ffffff);
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--admin-border-strong, #c8ced8);
+  border-radius: 999px;
+  background: var(--admin-surface-subtle, #eef2f9);
   color: var(--admin-text, #101828);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -431,22 +431,23 @@ async function handleSignOut() {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 6px 12px;
-  border: 1px solid var(--admin-border-strong, #c8ced8);
-  border-radius: 8px;
-  background: var(--admin-surface, #ffffff);
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--admin-border-strong, #c8ced8);
+  border-radius: 999px;
+  background: var(--admin-surface-subtle, #eef2f9);
   color: var(--admin-text, #101828);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
 .admin-signout-btn:hover:not(:disabled) {
   background: var(--admin-surface-hover, #eef2f7);
+  border-color: var(--admin-primary-border, rgba(37, 99, 235, 0.36));
 }
 
 .admin-signout-btn:disabled {

@@ -15,7 +15,7 @@
           :key="question.id || index"
           class="outline-item"
           :class="{
-            'is-active': activeIndex === index,
+            'is-active': highlightedIndex === index,
             'has-error': hasQuestionErrors(index)
           }"
           role="listitem"
@@ -23,7 +23,7 @@
           <button
             type="button"
             class="outline-select-btn"
-            :aria-current="activeIndex === index ? 'true' : undefined"
+            :aria-current="highlightedIndex === index ? 'true' : undefined"
             @click="selectAndScrollToQuestion(index)"
           >
             <span class="outline-num">{{ $t('quiz_editor.question_short', { number: index + 1 }) }}</span>
@@ -60,6 +60,13 @@
           </div>
         </div>
       </div>
+      <button
+        type="button"
+        class="outline-add-btn"
+        @click="lockedType ? handleAddLocked() : handleAddClassic()"
+      >
+        {{ lockedType ? $t('quiz_editor.add_question') : $t('quiz_editor.add_classic') }}
+      </button>
     </aside>
 
     <div class="scroll-content">
@@ -223,6 +230,12 @@ const effectiveActiveIndex = computed(() => {
   return props.questions.length === 1 ? 0 : -1
 })
 
+const highlightedIndex = computed(() => (
+  effectiveActiveIndex.value >= 0
+    ? effectiveActiveIndex.value
+    : (props.questions.length > 0 ? 0 : -1)
+))
+
 const handleWindowPaste = (event) => {
   if (event?.defaultPrevented || showTypeSelector.value) return
   const targetIndex = effectiveActiveIndex.value
@@ -367,15 +380,16 @@ defineExpose({
 }
 
 .quiz-outline-sidebar {
-  width: 260px;
+  width: 264px;
   max-width: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
   flex-shrink: 0;
-  background-color: var(--app-sidebar, var(--admin-surface));
+  background-color: var(--admin-surface, var(--app-card));
   border: 1px solid var(--admin-border, var(--app-border));
   border-radius: 10px;
-  padding: 12px;
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -390,30 +404,31 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 4px;
+  padding: 2px 6px;
 }
 
 .outline-title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--admin-text-muted, #8E8E93);
 }
 
 .outline-count {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 800;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--admin-surface-subtle, #2C2C2E);
+  border: 1px solid var(--admin-border, transparent);
   color: var(--admin-text-muted, #E5E5EA);
 }
 
 .outline-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-inline-size: 0;
   max-width: 100%;
 }
@@ -423,16 +438,20 @@ defineExpose({
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
-  border: 1px solid var(--admin-border, var(--app-border));
+  border: 1px solid transparent;
   border-left: 3px solid transparent;
   border-radius: 8px;
-  background: var(--admin-surface, var(--app-card));
-  padding: 4px;
+  background: transparent;
+  padding: 4px 5px;
   transition: border-color 0.15s, background-color 0.15s;
 }
 
+.outline-item:hover {
+  background: var(--admin-surface-subtle, var(--app-surface));
+}
+
 .outline-item.is-active {
-  border-color: var(--admin-primary, var(--app-accent));
+  border-color: var(--admin-primary-border, var(--app-accent-border));
   border-left-color: var(--admin-primary-solid, var(--app-accent));
   background: var(--admin-primary-soft, var(--app-accent-soft));
 }
@@ -446,10 +465,10 @@ defineExpose({
   min-inline-size: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   background: transparent;
   border: none;
-  padding: 6px;
+  padding: 6px 4px;
   color: var(--admin-text, #FFFFFF);
   font: inherit;
   font-size: 13px;
@@ -458,19 +477,28 @@ defineExpose({
 }
 
 .outline-num {
-  font-weight: 700;
-  font-size: 12px;
-  color: var(--admin-text-muted, #8E8E93);
+  font-weight: 800;
+  font-size: 11px;
+  color: var(--admin-primary, var(--app-accent-deep));
+  background: var(--app-chip-inner, var(--admin-surface));
+  border: 1px solid var(--admin-border-strong, var(--app-border));
+  padding: 2px 6px;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 
 .outline-item.is-active .outline-num {
-  color: var(--admin-primary, #0A84FF);
+  border-color: var(--admin-primary-border, var(--app-accent-border));
+  color: var(--admin-primary, var(--app-accent-deep));
 }
 
 .outline-type-icon {
   color: var(--admin-text-muted, #8E8E93);
   flex-shrink: 0;
+}
+
+.outline-item.is-active .outline-type-icon {
+  color: var(--admin-primary, var(--app-accent-deep));
 }
 
 .outline-text {
@@ -479,7 +507,33 @@ defineExpose({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.outline-item.is-active .outline-text {
+  font-weight: 700;
+  color: var(--admin-primary, var(--app-accent-deep));
+}
+
+.outline-add-btn {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1.5px dashed var(--admin-primary-border, var(--app-accent-border));
+  background: var(--admin-primary-soft, var(--app-accent-soft));
+  color: var(--admin-primary, var(--app-accent-deep));
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.outline-add-btn:hover {
+  border-color: var(--admin-primary-solid, var(--app-accent));
+  background: color-mix(in srgb, var(--admin-primary-soft, var(--app-accent-soft)) 78%, var(--admin-primary-solid, var(--app-accent)) 22%);
 }
 
 .outline-error-dot {
@@ -630,6 +684,7 @@ defineExpose({
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
   color: #fff !important;
+  box-shadow: var(--admin-btn-shadow) !important;
 }
 
 :global(html[data-admin-appearance="true"] .quiz-editor .add-classic-btn:hover) {
@@ -638,18 +693,35 @@ defineExpose({
 
 :global(html[data-admin-appearance="true"] .quiz-editor .add-other-btn) {
   background: var(--admin-surface) !important;
-  border: 1px solid var(--admin-border-strong) !important;
+  border: 1.5px solid var(--admin-border-strong) !important;
   color: var(--admin-text) !important;
 }
 
 :global(html[data-admin-appearance="true"] .quiz-editor .add-other-btn:hover) {
   background: var(--admin-surface-hover) !important;
+  border-color: var(--admin-primary-border) !important;
 }
 
-:global(html[data-admin-appearance="true"] .quiz-editor .outline-select-btn) {
+:global(html[data-admin-appearance="true"] .quiz-editor .outline-select-btn),
+:global(html[data-admin-appearance="true"] .quiz-editor .outline-select-btn:hover) {
   background: transparent !important;
   border: none !important;
   color: var(--admin-text) !important;
+}
+
+:global(html[data-admin-appearance="true"] .quiz-editor .outline-item.is-active .outline-select-btn) {
+  color: var(--admin-primary) !important;
+}
+
+:global(html[data-admin-appearance="true"] .quiz-editor .outline-add-btn) {
+  background: var(--admin-primary-soft) !important;
+  border: 1.5px dashed var(--admin-primary-border) !important;
+  color: var(--admin-primary) !important;
+}
+
+:global(html[data-admin-appearance="true"] .quiz-editor .outline-add-btn:hover) {
+  border-color: var(--admin-primary-solid) !important;
+  background: color-mix(in srgb, var(--admin-primary-soft) 78%, var(--admin-primary-solid) 22%) !important;
 }
 
 .quiz-editor::-webkit-scrollbar {
