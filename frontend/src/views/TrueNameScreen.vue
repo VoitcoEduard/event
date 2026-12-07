@@ -41,7 +41,7 @@
                 <AppIcon :name="topic.icon" :size="16" aria-hidden="true" />
                 <span>{{ $t(topic.titleKey) }}</span>
               </span>
-              <span class="sg-mode-card__count">{{ topicCount(topic.id) }}</span>
+              <span class="sg-mode-card__count">{{ metaLoading ? '—' : topicCount(topic.id) }}</span>
             </div>
             <span class="sg-mode-card__desc">{{ $t(topic.descKey) }}</span>
           </button>
@@ -57,12 +57,13 @@
             type="button"
             class="sg-mode-card"
             :class="{ 'is-active': selectedMode === mode.id }"
+            :aria-pressed="selectedMode === mode.id ? 'true' : 'false'"
             :data-testid="`true-name-mode-${mode.id}`"
             @click="selectedMode = mode.id"
           >
             <div class="sg-mode-card__top">
               <span>{{ $t(mode.titleKey) }}</span>
-              <span class="sg-mode-card__count">{{ modeCount(mode.id) }}</span>
+              <span class="sg-mode-card__count">{{ metaLoading ? '—' : modeCount(mode.id) }}</span>
             </div>
             <span class="sg-mode-card__desc">{{ $t(mode.descKey) }}</span>
           </button>
@@ -496,40 +497,42 @@ onBeforeUnmount(() => {
   min-height: 76px;
   padding: 16px;
   border-radius: 16px;
-  border: 1px solid #d9c7b0;
+  border: 1px solid var(--solo-border-strong);
   background: var(--solo-surface);
   color: var(--solo-ink-body);
-  box-shadow: 0 3px 10px rgba(92, 62, 34, 0.05);
+  box-shadow: var(--app-shadow-soft);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   font-weight: 700;
   font-size: 1.02rem;
   cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
 .tn-decision-card.is-real:hover:not(:disabled) {
-  border-color: #9fc5a5;
-  background: #eaf3eb;
+  border-color: color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
+  background: var(--app-mint-bg);
 }
 
 .tn-decision-card.is-fake:hover:not(:disabled) {
-  border-color: #e8b8b2;
-  background: #fbeceb;
+  border-color: color-mix(in srgb, var(--app-rose-ink) 45%, transparent);
+  background: var(--app-rose-bg);
 }
 
 .tn-decision-card.is-correct,
 .tn-decision-card.is-reveal {
-  color: #265332;
-  background: #eaf3eb;
-  border-color: #9fc5a5;
+  color: var(--app-mint-ink);
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
 }
 
 .tn-decision-card.is-wrong {
-  color: #89302b;
-  background: #fbeceb;
-  border-color: #e8b8b2;
+  color: var(--app-rose-ink);
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 45%, transparent);
 }
 
 .tn-decision-card__check {
@@ -543,11 +546,11 @@ onBeforeUnmount(() => {
 }
 
 .tn-decision-card.is-real .tn-decision-card__check {
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .tn-decision-card.is-fake .tn-decision-card__check {
-  color: #89302b;
+  color: var(--app-rose-ink);
 }
 
 .tn-kbd {
@@ -569,7 +572,7 @@ onBeforeUnmount(() => {
 
 .tn-points-chip {
   font-weight: 800;
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .tn-feedback__summary {
@@ -600,6 +603,16 @@ onBeforeUnmount(() => {
 @media (max-width: 520px) {
   .tn-decision-grid {
     grid-template-columns: 1fr;
+  }
+
+  .tn-kbd {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .tn-kbd {
+    display: none;
   }
 }
 </style>

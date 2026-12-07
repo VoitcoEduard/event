@@ -450,7 +450,7 @@ describe('MainScreen & locale copy', () => {
     })
     await flushPromises()
 
-    expect(wrapper.find('.subtitle').text()).toBe(en.main.subtitle)
+    expect(wrapper.find('h1.title').text()).toBe(en.main.subtitle)
     await wrapper.find('.admin-link').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('admin-events')

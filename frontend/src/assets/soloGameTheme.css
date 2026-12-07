@@ -196,10 +196,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--app-radius-sm);
-  background: var(--solo-surface-muted);
-  border: 1px solid var(--solo-border);
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--solo-border);
   color: var(--solo-ink);
   font-size: 0.88rem;
 }
@@ -876,6 +874,8 @@
   }
 
   .sg-card > .sg-primary-btn,
+  .sg-setup-actions,
+  .sg-setup-actions > .sg-primary-btn,
   .solo-play-screen.solo-play-screen .solo-btn--lg {
     width: 100%;
   }

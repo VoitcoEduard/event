@@ -2,7 +2,7 @@
   <div class="quiz-host-screen">
     <div class="bg-layer"></div>
 
-    <div class="host-topbar">
+    <header class="host-topbar">
       <div class="host-topbar-left">
         <a :href="backUrl" class="host-back-link" @click="goBack">
           <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
@@ -11,14 +11,14 @@
         <span v-if="hostContextLabel" class="host-topbar-context">{{ hostContextLabel }}</span>
       </div>
       <AdminThemeToggle variant="inline" />
-    </div>
+    </header>
     
-    <div v-if="gameState === 'lobby'" class="state-container lobby-container">
+    <main v-if="gameState === 'lobby'" class="state-container lobby-container">
       <div class="lobby-header">
         <h1 class="game-title">{{ $t('quiz.host.join_title') }}</h1>
         <div class="pin-display">
           <span class="pin-label">{{ $t('quiz.host.game_pin') }}</span>
-          <span class="pin-code">{{ pinCode }}</span>
+          <span class="pin-code">{{ pinCode || '—' }}</span>
         </div>
         <div class="qr-container">
           <QRCodeVue
@@ -27,21 +27,23 @@
             level="H"
             render-as="svg"
             role="img"
-            :aria-label="$t('host.qr_alt', { pin: pinCode })"
+            :aria-label="$t('host.qr_alt', { pin: pinCode || eventId })"
           />
         </div>
         <div class="lobby-actions">
             <button type="button" class="copy-link-btn" @click="copyProjectorLink">
-                {{ $t('quiz.host.copy_link') }}
+                <AppIcon name="link" :size="16" aria-hidden="true" />
+                <span>{{ $t('quiz.host.copy_link') }}</span>
             </button>
             <button type="button" class="copy-link-btn copy-join-link-btn" @click="copyJoinLink">
-                {{ $t('games_hub.copy_join_link') }}
+                <AppIcon name="link" :size="16" aria-hidden="true" />
+                <span>{{ $t('games_hub.copy_join_link') }}</span>
             </button>
         </div>
       </div>
       
       <div class="players-area">
-        <div class="players-count">
+        <div class="players-count" aria-live="polite">
           <span><AppIcon name="teams" :size="18" aria-hidden="true" /> {{ players.length }}</span> {{ $t('quiz.host.players', players.length) }}
         </div>
         <div class="players-grid">
@@ -59,7 +61,7 @@
           {{ $t('host.waiting_for_players') }}
         </p>
       </div>
-    </div>
+    </main>
 
     <div v-else-if="gameState === 'get-ready'" class="state-container get-ready-container">
       <div class="loading-content">
@@ -468,6 +470,7 @@ import { endQuickGame } from '../services/quickGames'
 const props = defineProps({
   eventName: { type: String, default: '' },
   moduleName: { type: String, default: '' },
+  pin: { type: String, default: '' },
   isQuickGame: { type: Boolean, default: false }
 })
 
@@ -490,10 +493,10 @@ const goBack = (event) => {
 }
 
 const gameState = ref('lobby') 
-const pinCode = ref(eventId)
+const pinCode = ref(props.pin || '')
 const qrCodeUrl = computed(() => {
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    return `${origin}/?pin=${pinCode.value}`
+    return `${origin}/?pin=${pinCode.value || eventId}`
 })
 const players = ref([])
 const questions = ref([])
@@ -924,11 +927,11 @@ watch(gameState, () => {
 let stopped = false
 onMounted(async () => {
     try {
-        const res = await fetch(`${API_BASE_URL}/events/${eventId}`)
-        if (stopped) return
+        const res = await fetch(`${API_BASE_URL}/events/${eventId}`, { credentials: 'include' })
+        if (stopped || !res.ok) return
         const data = await res.json()
         if (stopped) return
-        pinCode.value = data.pin || eventId
+        pinCode.value = data.pin || props.pin || ''
         if (data.kind === 'quick_game') {
             detectedQuickGame.value = true
         }

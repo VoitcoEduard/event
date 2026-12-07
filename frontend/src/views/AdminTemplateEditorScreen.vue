@@ -2,10 +2,14 @@
   <AdminLayout :breadcrumbs="breadcrumbs">
     <template #actions>
       <div class="editor-topbar-actions">
-        <span v-if="isDirty" class="unsaved-pill">{{ $t('template_editor.unsaved_badge') }}</span>
-        <RouterLink :to="libraryTabLocation" class="cancel-link">
+        <span v-if="isDirty" class="unsaved-pill" role="status" aria-live="polite">{{ $t('template_editor.unsaved_badge') }}</span>
+        <RouterLink
+          :to="libraryTabLocation"
+          class="cancel-link"
+          :aria-label="isGamesContext ? $t('games_hub.back_to_games') : $t('template_editor.back_to_library')"
+        >
           <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
-          <span>{{ isGamesContext ? $t('games_hub.back_to_games') : $t('template_editor.back_to_library') }}</span>
+          <span class="cancel-link-text">{{ isGamesContext ? $t('games_hub.back_to_games') : $t('template_editor.back_to_library') }}</span>
         </RouterLink>
         <button
           v-if="!unsupportedTab && !loadError && isPlayableGameType"
@@ -22,7 +26,7 @@
           type="button"
           class="save-btn"
           :disabled="saving || loading"
-          @click="saveTemplate"
+          @click="saveTemplate()"
         >
           {{ saving ? $t('library.actions.saving_btn') : $t('library.actions.save_btn') }}
         </button>
@@ -30,7 +34,7 @@
     </template>
 
     <div class="library-screen template-editor-screen">
-      <main class="template-editor-main">
+      <div class="template-editor-main">
         <div v-if="unsupportedTab" class="state-card">
           <p class="state-message">{{ $t('template_editor.unsupported_type') }}</p>
           <RouterLink :to="libraryTabLocation" class="state-action-link">
@@ -60,9 +64,12 @@
             <h1 class="editor-title">{{ pageTitle }}</h1>
           </header>
 
-          <section class="template-meta-card">
+          <section
+            class="template-meta-card template-meta-grid"
+            :class="{ 'template-meta-grid--single': !isAdmin }"
+          >
             <div class="field-group">
-              <label for="template-name-input" class="field-label">
+              <label for="template-name-input" class="field-label field-label--required">
                 {{ $t('template_editor.name_label') }}
               </label>
               <input
@@ -70,6 +77,8 @@
                 ref="nameInputRef"
                 v-model="form.name"
                 type="text"
+                required
+                aria-required="true"
                 class="field-input"
                 :class="{ 'has-field-error': Boolean(nameError) }"
                 :aria-invalid="nameError ? 'true' : undefined"
@@ -82,18 +91,6 @@
               </p>
             </div>
 
-            <div class="field-group">
-              <label for="template-description-input" class="field-label">
-                {{ $t('template_editor.description_label') }}
-              </label>
-              <textarea
-                id="template-description-input"
-                v-model="form.description"
-                rows="2"
-                class="field-input field-textarea"
-                :placeholder="$t('template_editor.description_placeholder')"
-              ></textarea>
-            </div>
             <div v-if="isAdmin" class="field-group">
               <label for="template-visibility-select" class="field-label">
                 {{ $t('games_hub.visibility_label') }}
@@ -106,6 +103,19 @@
                 <option value="public">{{ $t('games_hub.visibility_public') }}</option>
                 <option value="private">{{ $t('games_hub.visibility_private') }}</option>
               </select>
+            </div>
+
+            <div class="field-group field-group--full">
+              <label for="template-description-input" class="field-label">
+                {{ $t('template_editor.description_label') }}
+              </label>
+              <textarea
+                id="template-description-input"
+                v-model="form.description"
+                rows="2"
+                class="field-input field-textarea"
+                :placeholder="$t('template_editor.description_placeholder')"
+              ></textarea>
             </div>
           </section>
 
@@ -205,7 +215,7 @@
             />
           </section>
         </template>
-      </main>
+      </div>
     </div>
   </AdminLayout>
 </template>
@@ -417,7 +427,9 @@ const loadTemplate = async () => {
   activeIndex.value = -1
 
   try {
-    const response = await fetch(`${API_BASE_URL}/templates`)
+    const response = await fetch(`${API_BASE_URL}/templates`, {
+      headers: getAuthHeaders()
+    })
     if (!response.ok) {
       loadError.value = t('template_editor.load_failed')
       return
@@ -539,16 +551,9 @@ const handleUpdateTimeline = (newTimeline) => {
   form.timeline = Array.isArray(newTimeline) ? newTimeline : []
 }
 
-let launchAfterNextSave = false
+const saveAndHostTemplate = () => saveTemplate({ launchAfterSave: true })
 
-const saveAndHostTemplate = () => {
-  launchAfterNextSave = true
-  return saveTemplate()
-}
-
-const saveTemplate = async () => {
-  const launchAfterSave = launchAfterNextSave
-  launchAfterNextSave = false
+const saveTemplate = async ({ launchAfterSave = false } = {}) => {
   const trimmedName = form.name.trim()
   if (!trimmedName) {
     nameError.value = t('template_editor.errors.name_required')
@@ -559,6 +564,16 @@ const saveTemplate = async () => {
 
   const type = effectiveModuleType.value
   const isQuizOrWrongPictures = type === 'quiz' || type === 'wrong_pictures'
+
+  if (isQuizOrWrongPictures && form.soloConfig.enabled && form.questions.length === 0) {
+    error(t('template_editor.solo_requires_questions', 'Add at least one question before publishing as a solo game.'))
+    return
+  }
+
+  if (launchAfterSave && isQuizOrWrongPictures && form.questions.length === 0) {
+    error(t('template_editor.host_requires_questions', 'Add at least one question before hosting.'))
+    return
+  }
 
   if (isQuizOrWrongPictures && form.questions.length === 0) {
     const confirmed = await confirmDialog({
@@ -590,10 +605,6 @@ const saveTemplate = async () => {
   }
 
   if (isQuizOrWrongPictures && form.soloConfig.enabled) {
-    if (form.questions.length === 0) {
-      error(t('template_editor.solo_requires_questions', 'Add at least one question before publishing as a solo game.'))
-      return
-    }
     const supportedSoloTypes = new Set([
       '',
       'classic',
@@ -780,10 +791,10 @@ const saveTemplate = async () => {
 .template-editor-main {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px clamp(16px, 3vw, 32px) 96px;
+  padding: 18px clamp(16px, 3vw, 32px) 64px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   box-sizing: border-box;
 }
 
@@ -813,10 +824,22 @@ const saveTemplate = async () => {
   background: var(--admin-surface, var(--app-card));
   border: 1px solid var(--admin-border, var(--app-border));
   border-radius: 10px;
-  padding: 20px;
+  padding: 16px 20px;
   display: grid;
-  gap: 16px;
+  gap: 12px 16px;
   box-shadow: var(--admin-shadow, var(--app-shadow-soft));
+}
+
+.template-meta-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 390px);
+}
+
+.template-meta-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.field-group--full {
+  grid-column: 1 / -1;
 }
 
 .solo-mode-header {
@@ -875,9 +898,17 @@ const saveTemplate = async () => {
 }
 
 .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12.5px;
   font-weight: 700;
   color: var(--admin-text-muted, #c5c5ca);
+}
+
+.field-label--required::after {
+  content: '*';
+  color: var(--admin-danger, #ff453a);
 }
 
 .field-input {
@@ -894,7 +925,17 @@ const saveTemplate = async () => {
   line-height: 1.4;
 }
 
-.field-input:focus {
+.field-input::placeholder {
+  font-weight: 400;
+  color: var(--admin-text-muted, #9ca3af);
+}
+
+.field-input:focus,
+.cancel-link:focus-visible,
+.save-and-host-btn:focus-visible,
+.save-btn:focus-visible,
+.retry-btn:focus-visible,
+.state-action-link:focus-visible {
   outline: 2px solid var(--admin-focus, #0a84ff);
   outline-offset: 1px;
 }
@@ -983,15 +1024,47 @@ const saveTemplate = async () => {
     padding: 16px max(14px, env(safe-area-inset-right, 0px)) 96px max(14px, env(safe-area-inset-left, 0px));
   }
 
+  .template-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .editor-topbar-actions {
     width: 100%;
     justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .unsaved-pill {
+    order: -1;
+    margin-right: auto;
+  }
+
+  .cancel-link {
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .cancel-link-text {
+    display: none;
+  }
+
+  .save-and-host-btn {
+    padding: 0 12px;
+  }
+
+  .save-btn {
+    margin-left: auto;
   }
 
   .cancel-link,
+  .save-and-host-btn,
   .save-btn,
   .retry-btn,
-  .state-action-link {
+  .state-action-link,
+  .solo-toggle-label,
+  .solo-option-item {
     min-height: 44px;
   }
 
@@ -1006,9 +1079,12 @@ const saveTemplate = async () => {
 
 @media (pointer: coarse) {
   .cancel-link,
+  .save-and-host-btn,
   .save-btn,
   .retry-btn,
   .state-action-link,
+  .solo-toggle-label,
+  .solo-option-item,
   .field-input:not(.field-textarea) {
     min-block-size: 44px;
   }

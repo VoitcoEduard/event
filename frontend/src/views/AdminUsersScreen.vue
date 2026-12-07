@@ -4,64 +4,69 @@
       <main class="users-content">
         <h1 class="users-title">{{ $t('auth.manageUsers') }}</h1>
 
-        <p v-if="error" class="error-msg" role="alert">{{ error }}</p>
+        <div v-if="error" class="error-msg" role="alert">
+          <span>{{ error }}</span>
+          <button type="button" class="retry-btn" :disabled="loading" @click="load(page)">
+            {{ $t('auth.retry') }}
+          </button>
+        </div>
 
         <div v-if="loading && !users.length" class="state-card loading-state" aria-live="polite">
           <p>{{ $t('common.loading') }}</p>
         </div>
 
         <div v-else-if="!users.length && !error" class="state-card empty-state">
-          <p>{{ $t('auth.noUsers') }}</p>
+          <p class="empty-title">{{ $t('auth.noUsers') }}</p>
+          <p class="empty-hint">{{ $t('auth.noUsersHint') }}</p>
         </div>
 
-        <div v-else-if="users.length" class="users-list">
-          <div v-for="user in users" :key="user.id" class="user-row">
+        <ul v-else-if="users.length" class="users-list" :aria-busy="isSavingAny ? 'true' : 'false'">
+          <li v-for="user in users" :key="user.id" class="user-row">
             <div class="user-info">
               <strong class="user-name">{{ user.name || user.email }}</strong>
-              <span class="user-email">{{ user.email }}</span>
+              <span v-if="user.name && user.email !== user.name" class="user-email">{{ user.email }}</span>
               <span class="user-meta">
-                <span class="status-pill" :class="`status-${user.status}`">{{ user.status }}</span>
-                <span class="role-label">{{ roleLabel(user.role) }}</span>
+                <span class="status-pill" :class="`status-${user.status}`">{{ statusLabel(user.status) }}</span>
+                <span v-if="user.role === 'owner'" class="role-label">{{ roleLabel(user.role) }}</span>
               </span>
+              <p v-if="pendingRoleChoices[user.id]" class="pending-role-hint">
+                {{ $t('auth.pendingRoleHint') }}
+              </p>
             </div>
-            <div class="user-actions">
-              <label
-                v-if="user.role !== 'owner'"
-                class="role-select-label"
-                :for="`role-select-${user.id}`"
-              >{{ $t('auth.role_label') }}</label>
+            <div v-if="user.role !== 'owner'" class="user-actions">
               <select
-                v-if="user.role !== 'owner'"
                 :id="`role-select-${user.id}`"
                 class="role-select"
                 :value="selectedRole(user)"
                 :aria-label="$t('auth.role_selector_aria', { name: user.name || user.email })"
-                :disabled="busy"
+                :disabled="Boolean(savingIds[user.id])"
                 @change="changeRole(user, $event)"
               >
                 <option value="host">{{ $t('auth.roles.host') }}</option>
                 <option value="admin">{{ $t('auth.roles.admin') }}</option>
               </select>
               <button
-                v-if="user.role !== 'owner' && user.status !== 'active'"
+                v-if="user.status !== 'active'"
                 type="button"
                 class="primary approve-btn"
-                :disabled="busy"
+                :aria-label="$t('auth.approveAria', { name: user.name || user.email })"
+                :disabled="Boolean(savingIds[user.id])"
                 @click="changeStatus(user, 'active')"
               >{{ $t('auth.approve') }}</button>
               <button
-                v-if="user.role !== 'owner' && user.status === 'active'"
+                v-if="user.status === 'active'"
                 type="button"
                 class="danger disable-btn"
-                :disabled="busy"
+                :aria-label="$t('auth.disableAria', { name: user.name || user.email })"
+                :disabled="Boolean(savingIds[user.id])"
                 @click="changeStatus(user, 'disabled')"
               >{{ $t('auth.disable') }}</button>
             </div>
-          </div>
-        </div>
+          </li>
+        </ul>
 
         <div v-if="hasMore" class="load-more-wrap">
-          <button type="button" class="load-more-btn" :disabled="loading || busy" @click="nextPage">
+          <button type="button" class="load-more-btn" :disabled="loading || isSavingAny" @click="nextPage">
             {{ loading ? $t('common.loading') : $t('auth.loadMore') }}
           </button>
         </div>
@@ -71,20 +76,26 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listAdminUsers, updateAdminUser } from '../session'
+import { useDialog } from '../composables/useDialog'
+import { useToast } from '../composables/useToast'
 import AdminLayout from '../components/AdminLayout.vue'
 
 const { t } = useI18n()
+const { confirm: confirmDialog } = useDialog()
+const { success } = useToast()
 const users = ref([])
 const page = ref(0)
 const hasMore = ref(false)
 const error = ref('')
-const busy = ref(false)
+const savingIds = reactive({})
 const loading = ref(true)
 // Pending users keep their chosen role locally until they are approved.
 const pendingRoleChoices = ref({})
+
+const isSavingAny = computed(() => Object.values(savingIds).some(Boolean))
 
 const breadcrumbs = computed(() => [
   { label: t('admin_shell.users') }
@@ -97,6 +108,13 @@ const roleLabel = (role) => {
   return translated === key ? role : translated
 }
 
+const statusLabel = (status) => {
+  if (!status) return ''
+  const key = `auth.statuses.${status}`
+  const translated = t(key)
+  return translated === key ? status : translated
+}
+
 const selectedRole = (user) => pendingRoleChoices.value[user.id] || user.role || 'host'
 
 async function load(targetPage = page.value) {
@@ -105,7 +123,12 @@ async function load(targetPage = page.value) {
   try {
     const result = await listAdminUsers(targetPage)
     const list = Array.isArray(result?.users) ? result.users : []
-    users.value = targetPage === 0 ? list : [...users.value, ...list]
+    if (targetPage === 0) {
+      users.value = list
+    } else {
+      const seen = new Set(users.value.map(u => u.id))
+      users.value = [...users.value, ...list.filter(u => !seen.has(u.id))]
+    }
     hasMore.value = Boolean(result?.hasMore)
     page.value = targetPage
   } catch {
@@ -140,23 +163,35 @@ function changeRole(user, event) {
 }
 
 async function applyRole(user, role, event) {
-  busy.value = true
+  savingIds[user.id] = true
   error.value = ''
   try {
     await updateAdminUser(user.id, { role })
     user.role = role
+    success(t('auth.updatedToast'))
   } catch {
     error.value = t('auth.unavailable')
     // user.role did not change, so the select binding never re-renders;
     // restore the DOM value to the user's actual role.
     if (event?.target) event.target.value = user.role
   } finally {
-    busy.value = false
+    savingIds[user.id] = false
   }
 }
 
 async function changeStatus(user, status) {
-  busy.value = true
+  if (status === 'disabled') {
+    const confirmed = await confirmDialog({
+      title: t('auth.disableConfirmTitle'),
+      message: t('auth.disableConfirmMessage', { name: user.name || user.email }),
+      confirmLabel: t('auth.disable'),
+      cancelLabel: t('common.cancel'),
+      destructive: true
+    })
+    if (!confirmed) return
+  }
+
+  savingIds[user.id] = true
   error.value = ''
   try {
     const payload = { status }
@@ -168,10 +203,11 @@ async function changeStatus(user, status) {
     user.status = status
     if (payload.role) user.role = payload.role
     delete pendingRoleChoices.value[user.id]
+    success(t('auth.updatedToast'))
   } catch {
     error.value = t('auth.unavailable')
   } finally {
-    busy.value = false
+    savingIds[user.id] = false
   }
 }
 
@@ -195,7 +231,7 @@ onMounted(load)
 
 .users-content {
   width: 100%;
-  max-width: 820px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
@@ -208,7 +244,12 @@ onMounted(load)
 }
 
 .error-msg,
-:global(html[data-admin-appearance="true"] .access-page p.error-msg) {
+:global(html[data-admin-appearance="true"] .access-page div.error-msg) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   margin: 0 0 16px;
   padding: 12px 16px;
   border-radius: 10px;
@@ -217,6 +258,11 @@ onMounted(load)
   background: var(--admin-danger-soft, rgba(248, 113, 113, 0.14));
   border: 1px solid color-mix(in srgb, var(--admin-danger, #f87171) 35%, var(--admin-border, #333));
   color: var(--admin-danger, #f87171);
+}
+
+.retry-btn {
+  min-block-size: 36px;
+  padding: 6px 12px;
 }
 
 .state-card {
@@ -234,7 +280,28 @@ onMounted(load)
   text-wrap: pretty;
 }
 
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.state-card .empty-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--admin-text, #f5f5f7);
+}
+
+.state-card .empty-hint {
+  max-width: 460px;
+  font-size: 0.9rem;
+}
+
 .users-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -244,6 +311,7 @@ onMounted(load)
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   padding: 16px;
   border: 1px solid var(--admin-border, #333);
@@ -313,23 +381,18 @@ onMounted(load)
   text-transform: capitalize;
 }
 
+.pending-role-hint {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--admin-warning, #ffc15c);
+}
+
 .user-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.role-select-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 .role-select {
@@ -342,6 +405,16 @@ onMounted(load)
   border: 1px solid var(--admin-border-strong, #4b4b50);
   background: var(--admin-surface, #252528);
   color: var(--admin-text, #f5f5f7);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.role-select:hover:not(:disabled) {
+  background: var(--admin-surface-hover, #31353d);
+}
+
+.role-select:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .role-select:disabled {
@@ -359,7 +432,16 @@ button {
   border: 1px solid var(--admin-border-strong, #4b4b50);
   background: var(--admin-surface, #252528);
   color: var(--admin-text, #f5f5f7);
-  transition: background-color 0.2s, opacity 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+button:hover:not(:disabled) {
+  background: var(--admin-surface-hover, #31353d);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 button.primary {
@@ -368,11 +450,22 @@ button.primary {
   color: #ffffff;
 }
 
+button.primary:hover:not(:disabled) {
+  background: var(--admin-primary-hover, #1d4ed8);
+  border-color: var(--admin-primary-hover, #1d4ed8);
+}
+
 button.danger,
 :global(html[data-admin-appearance="true"] .access-page button.danger) {
   background: var(--admin-danger-soft, rgba(248, 113, 113, 0.14)) !important;
   border-color: color-mix(in srgb, var(--admin-danger, #f87171) 35%, var(--admin-border, #333)) !important;
   color: var(--admin-danger, #f87171) !important;
+}
+
+button.danger:hover:not(:disabled),
+:global(html[data-admin-appearance="true"] .access-page button.danger:hover:not(:disabled)) {
+  border-color: var(--admin-danger, #f87171) !important;
+  background: color-mix(in srgb, var(--admin-danger-soft, rgba(248, 113, 113, 0.14)) 80%, var(--admin-danger, #f87171) 12%) !important;
 }
 
 button:disabled {
@@ -394,6 +487,8 @@ button:disabled {
   }
 
   .user-actions {
+    flex-direction: column;
+    align-items: stretch;
     width: 100%;
   }
 
@@ -408,6 +503,7 @@ button:disabled {
 
 @media (pointer: coarse) {
   .user-actions button,
+  .user-actions .role-select,
   .load-more-btn {
     min-block-size: 44px;
     min-inline-size: 44px;

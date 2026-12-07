@@ -1,12 +1,9 @@
 <template>
   <div class="solo-hub-screen">
-    <div class="bg-glow bg-glow--warm" aria-hidden="true"></div>
-    <div class="bg-glow bg-glow--peach" aria-hidden="true"></div>
-
     <header class="hub-header">
       <div class="hub-header-inner">
         <RouterLink to="/" class="hub-home-link">
-          <AppIcon name="arrowLeft" :size="18" aria-hidden="true" />
+          <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
           <span>{{ $t('solo.hub.home_link') }}</span>
         </RouterLink>
 
@@ -15,24 +12,29 @@
             type="button"
             class="nickname-pill"
             data-testid="solo-nickname-pill"
+            :aria-label="player ? player.displayName : $t('solo.hub.set_nickname')"
             @click="nicknameModalOpen = true"
           >
-            <AppIcon name="crown" :size="16" aria-hidden="true" />
-            <span>{{ player ? player.displayName : $t('solo.hub.set_nickname') }}</span>
+            <AppIcon name="user" :size="15" aria-hidden="true" />
+            <span class="nickname-label-full">{{ player ? player.displayName : $t('solo.hub.set_nickname') }}</span>
+            <span class="nickname-label-short" aria-hidden="true">{{ player ? player.displayName : 'Nickname' }}</span>
           </button>
 
           <AdminThemeToggle variant="inline" />
 
-          <select
-            v-model="$i18n.locale"
-            class="hub-lang-select"
-            :aria-label="$t('library.language_label')"
-            @change="changeLanguage"
-          >
-            <option value="en">English</option>
-            <option value="ru">Русский</option>
-            <option value="ro">Română</option>
-          </select>
+          <div class="hub-lang-wrap">
+            <select
+              v-model="$i18n.locale"
+              class="hub-lang-select"
+              :aria-label="$t('library.language_label')"
+              @change="changeLanguage"
+            >
+              <option value="en">English</option>
+              <option value="ru">Русский</option>
+              <option value="ro">Română</option>
+            </select>
+            <AppIcon name="chevronDown" :size="14" class="hub-lang-chevron" aria-hidden="true" />
+          </div>
         </div>
       </div>
     </header>
@@ -95,23 +97,27 @@
                   v-if="card.leaderboardEnabled !== false"
                   type="button"
                   class="leaderboard-btn"
+                  :aria-label="$t('solo.hub.leaderboard_btn')"
                   :data-testid="`builtin-${card.slug}-leaderboard`"
                   @click.stop="openLeaderboard(card)"
                 >
                   <AppIcon name="trophy" :size="14" aria-hidden="true" />
-                  <span>{{ $t('solo.hub.leaderboard_btn') }}</span>
+                  <span class="leaderboard-btn-label">{{ $t('solo.hub.leaderboard_btn') }}</span>
                 </button>
               </div>
 
-              <h3 class="game-title">
-                <RouterLink
-                  :to="card.route"
-                  class="game-card-link"
-                  :data-testid="card.playTestId"
-                >
-                  {{ card.displayTitle }}
-                </RouterLink>
-              </h3>
+              <div class="game-title-row">
+                <h3 class="game-title">
+                  <RouterLink
+                    :to="card.route"
+                    class="game-card-link"
+                    :data-testid="card.playTestId"
+                  >
+                    {{ card.displayTitle }}
+                  </RouterLink>
+                </h3>
+                <AppIcon name="arrowRight" :size="15" class="game-card-arrow" aria-hidden="true" />
+              </div>
               <p class="game-desc">{{ card.displayDesc }}</p>
             </div>
           </article>
@@ -543,10 +549,6 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-.bg-glow {
-  display: none;
-}
-
 .hub-header {
   position: sticky;
   top: 0;
@@ -564,22 +566,22 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
 .hub-home-link {
-  min-height: 38px;
-  padding: 6px 14px;
-  border-radius: 999px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--app-border-strong);
   background: var(--app-card);
   color: var(--app-ink);
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
   transition: border-color 0.16s, background-color 0.16s;
 }
 
@@ -592,13 +594,27 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+}
+
+.hub-controls :deep(.admin-theme-control) {
+  height: 36px;
+  padding: 3px;
+  border-radius: 10px;
+  border-color: var(--app-border-strong);
+}
+
+.hub-controls :deep(.admin-theme-option) {
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
 }
 
 .nickname-pill {
-  min-height: 38px;
-  padding: 6px 14px;
-  border-radius: 999px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--app-accent-border);
   background: var(--app-accent-soft);
   color: var(--app-accent-deep);
@@ -606,25 +622,45 @@ onBeforeUnmount(() => {
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.16s, border-color 0.16s;
+}
+
+.nickname-label-short {
+  display: none;
 }
 
 .nickname-pill:hover {
   border-color: var(--app-accent);
 }
 
+.hub-lang-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .hub-lang-select {
-  min-height: 38px;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
   background-color: var(--app-card);
   color: var(--app-ink);
   border: 1px solid var(--app-border-strong);
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 0 28px 0 12px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.hub-lang-chevron {
+  position: absolute;
+  right: 9px;
+  color: var(--app-muted);
+  pointer-events: none;
 }
 
 .hub-main {
@@ -693,6 +729,11 @@ onBeforeUnmount(() => {
   height: 100px;
   flex-shrink: 0;
   opacity: 0.85;
+}
+
+:global(html[data-app-theme="dark"]) .hub-hero-decor {
+  opacity: 1;
+  filter: brightness(1.18);
 }
 
 .builtin-section {
@@ -827,7 +868,7 @@ onBeforeUnmount(() => {
   padding: 8px 20px;
   border-radius: 999px;
   border: none;
-  background: var(--app-accent);
+  background: #2563eb;
   color: #ffffff;
   font-weight: 700;
   cursor: pointer;
@@ -938,6 +979,27 @@ onBeforeUnmount(() => {
   font-size: 11.5px;
   font-weight: 700;
   color: var(--app-muted);
+  white-space: nowrap;
+}
+
+.game-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-card-arrow {
+  color: var(--app-dim);
+  flex-shrink: 0;
+  margin-top: 3px;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.builtin-game-card:hover .game-card-arrow,
+.game-card:hover .game-card-arrow {
+  transform: translateX(2px);
+  color: var(--app-accent);
 }
 
 .game-title {
@@ -1076,17 +1138,60 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
+  .hub-header {
+    position: static;
+  }
+
   .hub-header-inner {
     padding: 10px 14px;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
   }
 
   .hub-home-link,
-  .nickname-pill,
-  .hub-lang-select {
-    min-height: 36px;
-    padding: 5px 10px;
+  .nickname-pill {
+    padding: 0 10px;
     font-size: 12.5px;
+  }
+
+  .nickname-label-full {
+    display: none;
+  }
+
+  .nickname-label-short {
+    display: inline;
+    max-width: 82px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hub-controls {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .hub-controls :deep(.admin-theme-option) {
+    min-height: 0;
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .hub-controls :deep(.admin-theme-option span) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .hub-lang-select {
+    padding: 0 24px 0 10px;
+    font-size: 12.5px;
+  }
+
+  .hub-lang-chevron {
+    right: 8px;
   }
 
   .hub-main {
@@ -1096,6 +1201,7 @@ onBeforeUnmount(() => {
   .hub-hero {
     padding: 16px;
     margin-bottom: 18px;
+    gap: 12px;
   }
 
   .hub-title {
@@ -1107,7 +1213,9 @@ onBeforeUnmount(() => {
   }
 
   .hub-hero-decor {
-    display: none;
+    width: 84px;
+    height: 56px;
+    opacity: 0.9;
   }
 
   .builtin-section {
@@ -1117,6 +1225,10 @@ onBeforeUnmount(() => {
   .builtin-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .builtin-game-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .games-grid {
@@ -1138,6 +1250,7 @@ onBeforeUnmount(() => {
   }
 
   .game-desc {
+    flex: 0 0 auto;
     font-size: 12px;
     line-height: 1.38;
     display: -webkit-box;
@@ -1147,8 +1260,19 @@ onBeforeUnmount(() => {
   }
 
   .leaderboard-btn {
-    padding: 3px 8px;
-    font-size: 11px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  .leaderboard-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .hub-toolbar {

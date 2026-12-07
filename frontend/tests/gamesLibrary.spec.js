@@ -229,7 +229,7 @@ describe('GamesLibraryScreen', () => {
     const myTitles = wrapper.findAll('.game-card-title').map(el => el.text())
     expect(myTitles).toContain('Paul Journeys (Copy)')
     expect(myTitles).toContain('Friday Youth Quiz')
-    expect(wrapper.findAll('.card-util-btn--danger').length).toBe(2)
+    expect(wrapper.findAll('.card-overflow-btn').length).toBe(2)
   })
 })
 

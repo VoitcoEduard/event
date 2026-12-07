@@ -30,7 +30,12 @@
       </div>
 
       <div v-else class="admin-solo-grid">
-        <article v-for="game in games" :key="game.id" class="admin-solo-card">
+        <article
+          v-for="game in games"
+          :key="game.id"
+          class="admin-solo-card"
+          :class="{ 'is-inspected': inspectedGame?.id === game.id }"
+        >
           <div class="admin-solo-card-head">
             <div class="admin-solo-badges">
               <span class="admin-solo-badge" :class="{ 'is-builtin': game.kind === 'builtin' }">
@@ -59,7 +64,7 @@
                 class="admin-solo-checkbox"
                 :checked="Boolean(game.isPublished)"
                 :disabled="Boolean(savingIds[game.id])"
-                @change="togglePublished(game)"
+                @change="togglePublished(game, $event)"
               />
               <span>{{ $t('admin_solo.publish_toggle') }}</span>
             </label>
@@ -70,7 +75,7 @@
                 class="admin-solo-checkbox"
                 :checked="Boolean(game.leaderboardEnabled)"
                 :disabled="Boolean(savingIds[game.id])"
-                @change="toggleLeaderboard(game)"
+                @change="toggleLeaderboard(game, $event)"
               />
               <span>{{ $t('admin_solo.leaderboard_toggle') }}</span>
             </label>
@@ -80,6 +85,7 @@
             <button
               type="button"
               class="admin-solo-btn admin-solo-btn-primary"
+              :aria-pressed="inspectedGame?.id === game.id ? 'true' : 'false'"
               @click="openInspector(game)"
             >
               <AppIcon name="trophy" :size="15" aria-hidden="true" />
@@ -100,8 +106,10 @@
 
       <section
         v-if="inspectedGame"
+        ref="inspectorRef"
         class="admin-solo-inspector"
         data-testid="admin-solo-inspector"
+        tabindex="-1"
       >
         <div class="admin-solo-inspector-head">
           <div>
@@ -126,6 +134,7 @@
               @click="closeInspector"
             >
               <AppIcon name="close" :size="15" aria-hidden="true" />
+              <span>{{ $t('common.close') }}</span>
             </button>
           </div>
         </div>
@@ -194,7 +203,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -218,6 +227,7 @@ const loadError = ref('')
 const savingIds = reactive({})
 
 const inspectedGame = ref(null)
+const inspectorRef = ref(null)
 const activeBoard = ref('standard')
 const inspectedBoardsOverride = ref([])
 const lbEntries = ref([])
@@ -269,7 +279,7 @@ async function loadGames() {
 }
 
 async function updateGameFlags(game, patch) {
-  if (savingIds[game.id]) return
+  if (savingIds[game.id]) return false
   savingIds[game.id] = true
   try {
     const updated = await adminUpdateSoloGame(game.id, patch)
@@ -278,19 +288,27 @@ async function updateGameFlags(game, patch) {
       inspectedGame.value = { ...inspectedGame.value, ...updated }
     }
     success(t('admin_solo.updated_toast'))
+    return true
   } catch (err) {
     error(err?.message || t('admin_solo.update_failed'))
+    return false
   } finally {
     savingIds[game.id] = false
   }
 }
 
-function togglePublished(game) {
-  updateGameFlags(game, { isPublished: !game.isPublished })
+async function togglePublished(game, event) {
+  const ok = await updateGameFlags(game, { isPublished: !game.isPublished })
+  if (!ok && event?.target) {
+    event.target.checked = Boolean(game.isPublished)
+  }
 }
 
-function toggleLeaderboard(game) {
-  updateGameFlags(game, { leaderboardEnabled: !game.leaderboardEnabled })
+async function toggleLeaderboard(game, event) {
+  const ok = await updateGameFlags(game, { leaderboardEnabled: !game.leaderboardEnabled })
+  if (!ok && event?.target) {
+    event.target.checked = Boolean(game.leaderboardEnabled)
+  }
 }
 
 async function openInspector(game) {
@@ -298,6 +316,9 @@ async function openInspector(game) {
   inspectedBoardsOverride.value = []
   const boards = resolveBoardsForGame(game)
   activeBoard.value = boards[0]
+  nextTick(() => {
+    inspectorRef.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  })
   await fetchInspectorLeaderboard()
 }
 
@@ -354,7 +375,9 @@ async function handleDeleteEntry(entry) {
   lbBusy.value = true
   try {
     await adminDeleteSoloLeaderboardEntry(inspectedGame.value.id, entry.playerId, activeBoard.value)
-    lbEntries.value = lbEntries.value.filter(item => item.playerId !== entry.playerId)
+    lbEntries.value = lbEntries.value
+      .filter(item => item.playerId !== entry.playerId)
+      .map((item, idx) => ({ ...item, rank: idx + 1 }))
     success(t('admin_solo.entry_deleted_toast'))
   } catch (err) {
     error(err?.message || t('admin_solo.delete_failed'))
@@ -445,6 +468,16 @@ onMounted(() => {
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-solo-hub-link:hover {
+  background: var(--admin-surface-hover, #e3eaf7);
+}
+
+.admin-solo-hub-link:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .admin-solo-state {
@@ -479,6 +512,12 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-solo-card.is-inspected {
+  border-color: var(--admin-primary-border, rgba(37, 99, 235, 0.36));
+  box-shadow: 0 0 0 2px var(--admin-primary-soft, #eef4ff);
 }
 
 .admin-solo-card-head {
@@ -509,13 +548,13 @@ onMounted(() => {
 }
 
 .admin-solo-status {
-  background: var(--admin-surface-muted, #f2f4f7);
-  color: var(--admin-text-muted, #475467);
+  background: var(--admin-surface-subtle, #eef2f9);
+  color: var(--admin-text-muted, #465472);
 }
 
 .admin-solo-status.is-published {
-  background: rgba(16, 185, 129, 0.14);
-  color: #059669;
+  background: var(--admin-success-soft, #dcfce7);
+  color: var(--admin-success, #15803d);
 }
 
 .admin-solo-count {
@@ -571,6 +610,11 @@ onMounted(() => {
   cursor: pointer;
 }
 
+.admin-solo-checkbox:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
+}
+
 .admin-solo-actions {
   display: flex;
   align-items: center;
@@ -583,7 +627,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 40px;
   padding: 7px 12px;
   border-radius: 9px;
   border: 1px solid var(--admin-border-strong, #d0d5dd);
@@ -593,6 +637,16 @@ onMounted(() => {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-solo-btn:hover:not(:disabled) {
+  background: var(--admin-surface-hover, #e3eaf7);
+}
+
+.admin-solo-btn:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .admin-solo-btn:disabled {
@@ -606,9 +660,20 @@ onMounted(() => {
   color: #ffffff;
 }
 
+.admin-solo-btn-primary:hover:not(:disabled) {
+  border-color: var(--admin-primary-hover, #1d4ed8);
+  background: var(--admin-primary-hover, #1d4ed8);
+}
+
 .admin-solo-btn-danger {
-  border-color: rgba(217, 45, 32, 0.35);
-  color: #d92d20;
+  background: var(--admin-danger-soft, #fee2e2);
+  border-color: color-mix(in srgb, var(--admin-danger, #b91c1c) 35%, transparent);
+  color: var(--admin-danger, #b91c1c);
+}
+
+.admin-solo-btn-danger:hover:not(:disabled) {
+  border-color: var(--admin-danger, #b91c1c);
+  background: color-mix(in srgb, var(--admin-danger-soft, #fee2e2) 80%, var(--admin-danger, #b91c1c) 12%);
 }
 
 .admin-solo-btn-sm {
@@ -673,9 +738,9 @@ onMounted(() => {
 }
 
 .admin-solo-badge.is-builtin {
-  background: #ede9fe;
-  color: #5b21b6;
-  border-color: #ddd6fe;
+  background: var(--app-violet-bg, rgba(99, 102, 241, 0.14));
+  color: var(--app-violet-ink, #5b21b6);
+  border: 1px solid color-mix(in srgb, var(--app-violet-ink, #5b21b6) 24%, transparent);
 }
 
 .admin-solo-board-tabs {
@@ -686,6 +751,7 @@ onMounted(() => {
 }
 
 .admin-solo-board-tab {
+  min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--admin-border, #dde1e7);
@@ -694,11 +760,27 @@ onMounted(() => {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-solo-board-tab:hover {
+  background: var(--admin-surface-hover, #e3eaf7);
+}
+
+.admin-solo-board-tab:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .admin-solo-board-tab.is-active {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #3730a3;
+  background: var(--admin-primary-soft, #eef4ff);
+  border-color: var(--admin-primary-border, rgba(37, 99, 235, 0.36));
+  color: var(--admin-primary, #2563eb);
+}
+
+@media (max-width: 640px) {
+  .admin-solo-toggle {
+    min-height: 40px;
+  }
 }
 </style>

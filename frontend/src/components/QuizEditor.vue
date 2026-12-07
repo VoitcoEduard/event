@@ -23,6 +23,7 @@
           <button
             type="button"
             class="outline-select-btn"
+            :title="getOutlineTitle(question)"
             :aria-current="highlightedIndex === index ? 'true' : undefined"
             @click="selectAndScrollToQuestion(index)"
           >
@@ -394,10 +395,10 @@ defineExpose({
   flex-direction: column;
   gap: 10px;
   align-self: flex-start;
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - var(--module-editor-sticky-top, 107px) - 96px);
   overflow-y: auto;
   position: sticky;
-  top: 76px;
+  top: calc(var(--module-editor-sticky-top, 107px) + 74px);
 }
 
 .outline-header {
@@ -604,7 +605,11 @@ defineExpose({
   display: flex;
   gap: 12px;
   margin-bottom: 24px;
-  scroll-margin-top: 84px;
+  scroll-margin-top: calc(var(--module-editor-sticky-top, 107px) + 84px);
+}
+
+.quiz-editor--with-outline .question-sort-controls {
+  display: none;
 }
 
 .question-sort-controls {
@@ -749,18 +754,28 @@ defineExpose({
   .outline-list {
     flex-direction: row;
     overflow-x: auto;
+    scroll-snap-type: x proximity;
     max-width: 100%;
     min-inline-size: 0;
     padding-bottom: 4px;
+    padding-right: 18px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
   }
 
   .outline-item {
     flex: 0 0 auto;
-    max-width: min(210px, 100%);
+    scroll-snap-align: start;
+    max-width: min(220px, 100%);
   }
 
   .outline-reorder {
     flex-direction: row;
+  }
+
+  .outline-move-btn {
+    min-block-size: 36px;
+    min-inline-size: 36px;
   }
 }
 
@@ -813,8 +828,8 @@ defineExpose({
   }
 
   .outline-move-btn {
-    min-block-size: 32px;
-    min-inline-size: 32px;
+    min-block-size: 44px;
+    min-inline-size: 44px;
   }
 }
 </style>

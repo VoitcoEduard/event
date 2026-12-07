@@ -11,9 +11,13 @@
         <button
           v-else
           type="button"
-          class="question-type-tag"
+          class="question-type-tag question-type-tag--interactive"
+          :title="$t('quiz_config.question_editor.change_type')"
           @click="$emit('change-type')"
-        >{{ $t('quiz_config.question_editor.types.' + localQuestion.type) }}</button>
+        >
+          <span>{{ $t('quiz_config.question_editor.types.' + localQuestion.type) }}</span>
+          <AppIcon name="chevronDown" :size="12" aria-hidden="true" />
+        </button>
       </div>
       <button type="button" class="delete-btn" @click="$emit('delete')" :title="$t('form_editor.delete_question')" :aria-label="$t('form_editor.delete_question')">
         <AppIcon name="trash" :size="16" aria-hidden="true" />
@@ -39,21 +43,21 @@
 
       <div class="settings-stack">
         <div class="input-group">
-          <label>
+          <label :for="`q-${index}-time-limit`">
             {{ $t('quiz_config.question_editor.time_limit') }}
             <span v-if="localQuestion.timeLimit === 20" class="default-hint">({{ $t('quiz_config.question_editor.default_hint') }})</span>
           </label>
-          <select v-model.number="localQuestion.timeLimit" class="select-input" @change="emitUpdate">
+          <select :id="`q-${index}-time-limit`" v-model.number="localQuestion.timeLimit" class="select-input" @change="emitUpdate">
             <option v-if="localQuestion.type === 'simple_text' || localQuestion.timeLimit === 0" :value="0">{{ $t('quiz_config.question_editor.no_limit') }}</option>
             <option v-for="sec in timeLimitOptions" :key="sec" :value="sec">{{ sec }}s</option>
           </select>
         </div>
         <div v-if="localQuestion.type !== 'simple_text'" class="input-group">
-          <label>
+          <label :for="`q-${index}-explain-time`">
             {{ $t('quiz_config.question_editor.explain_time') }}
             <span v-if="localQuestion.explainTime === 5" class="default-hint">({{ $t('quiz_config.question_editor.default_hint') }})</span>
           </label>
-          <select v-model.number="localQuestion.explainTime" class="select-input" @change="emitUpdate">
+          <select :id="`q-${index}-explain-time`" v-model.number="localQuestion.explainTime" class="select-input" @change="emitUpdate">
             <option :value="0">0s</option>
             <option :value="5">5s</option>
             <option :value="10">10s</option>
@@ -64,12 +68,13 @@
           </select>
         </div>
         <div class="input-group">
-          <label>
+          <label :for="`q-${index}-points`">
             {{ $t('quiz_config.question_editor.points') }}
             <span v-if="localMaxPoints === 100 && localQuestion.type === 'range'" class="default-hint">({{ $t('quiz_config.question_editor.default_hint') }})</span>
             <span v-if="localMaxPoints === 50 && localQuestion.type !== 'range'" class="default-hint">({{ $t('quiz_config.question_editor.default_hint') }})</span>
           </label>
           <input
+            :id="`q-${index}-points`"
             type="number"
             min="1"
             v-model.number="localMaxPoints"
@@ -84,8 +89,9 @@
     </div>
     
     <div class="input-group text-group">
-      <label>{{ $t('quiz_config.question_editor.text_label') }}</label>
+      <label :for="`q-${index}-text`">{{ $t('quiz_config.question_editor.text_label') }}</label>
       <input 
+        :id="`q-${index}-text`"
         type="text" 
         v-model="localQuestion.text" 
         class="main-input"
@@ -863,18 +869,23 @@ const isAnswerReadOnly = (idx) => {
   margin-bottom: 0;
 }
 
+.question-type-tag--interactive {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .text-group {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #3A3A3C;
+  border-top: 1px solid var(--admin-border, #3A3A3C);
 }
 
 .default-hint {
-  color: #8E8E93;
-  font-weight: normal;
-  font-style: italic;
-  font-size: 10px;
-  opacity: 0.7;
+  color: var(--admin-text-muted, #8E8E93);
+  font-weight: 500;
+  font-style: normal;
+  font-size: 11px;
   margin-left: 4px;
 }
 
@@ -1206,7 +1217,7 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .coordinate-picker-wrapper {
-  border-top: 1px solid #3A3A3C;
+  border-top: 1px solid var(--admin-border, #3A3A3C);
   padding-top: 16px;
 }
 

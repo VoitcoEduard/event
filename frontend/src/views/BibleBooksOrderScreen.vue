@@ -136,15 +136,19 @@
         >
           <span class="bible-neighbors-box__label">{{ $t('solo.bible_order.neighbors_label') }}</span>
           <div class="bible-neighbors-box__chain">
-            <span v-if="canonicalNeighbors.prev" class="bible-neighbor-chip">
-              {{ getBookName(canonicalNeighbors.prev, roundLocale) }}
+            <span v-if="canonicalNeighbors.prev" class="bible-neighbor-step">
+              <span class="bible-neighbor-chip">
+                {{ getBookName(canonicalNeighbors.prev, roundLocale) }}
+              </span>
+              <span aria-hidden="true">→</span>
             </span>
-            <span v-if="canonicalNeighbors.prev" aria-hidden="true">→</span>
-            <span class="bible-neighbor-chip is-target">
-              {{ getBookName(currentBook, roundLocale) }}
-              ({{ $t('solo.bible_order.canonical_position', { num: currentBook.canonicalNumber }) }})
+            <span class="bible-neighbor-step">
+              <span class="bible-neighbor-chip is-target">
+                {{ getBookName(currentBook, roundLocale) }}
+                ({{ $t('solo.bible_order.canonical_position', { num: currentBook.canonicalNumber }) }})
+              </span>
+              <span v-if="canonicalNeighbors.next" aria-hidden="true">→</span>
             </span>
-            <span v-if="canonicalNeighbors.next" aria-hidden="true">→</span>
             <span v-if="canonicalNeighbors.next" class="bible-neighbor-chip">
               {{ getBookName(canonicalNeighbors.next, roundLocale) }}
             </span>
@@ -389,7 +393,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: var(--solo-surface-muted);
   border: 1px solid var(--solo-border);
-  color: #4d3c2e;
+  color: var(--solo-ink-muted);
   font-size: 0.86rem;
 }
 
@@ -448,9 +452,9 @@ onBeforeUnmount(() => {
 }
 
 .bible-result-card.is-won .bible-result-card__icon {
-  color: #265332;
-  background: #eaf3eb;
-  border-color: #b8d0b9;
+  color: var(--app-mint-ink);
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 35%, transparent);
 }
 
 .bible-result-badge {
@@ -487,6 +491,12 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+}
+
+.bible-neighbor-step {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
 }
 

@@ -1,6 +1,6 @@
 <template>
   <SoloBibleGameShell
-    v-bind="shellBindings"
+    v-bind="{ ...shellBindings, onQuit: handleQuit }"
     accent="plum"
     root-class="ss-screen"
     test-id-prefix="ss"
@@ -16,9 +16,7 @@
     :finished-title="finishedTitle"
     :finished-subtitle="finishedSubtitle"
     :session-expired="sessionExpired"
-    @change-lang="handleChangeLang"
     @start="handleStart"
-    @quit="handleQuit"
     @play-again="handleStart"
   >
     <template #icon>
@@ -35,6 +33,7 @@
             type="button"
             class="sg-mode-card"
             :class="{ 'is-active': selectedMode === m.id }"
+            :aria-pressed="selectedMode === m.id ? 'true' : 'false'"
             :data-testid="`ss-mode-${m.id}`"
             @click="selectedMode = m.id"
           >
@@ -56,6 +55,7 @@
             type="button"
             class="sg-pill-btn"
             :class="{ 'is-active': selectedDifficulty === diff }"
+            :aria-pressed="selectedDifficulty === diff ? 'true' : 'false'"
             :data-testid="`ss-diff-${diff}`"
             @click="selectedDifficulty = diff"
           >
@@ -144,6 +144,7 @@
           v-if="roundFeedback"
           class="sg-feedback"
           :class="feedbackClass"
+          aria-live="polite"
           data-testid="ss-feedback"
         >
           <div class="ss-feedback__top">
@@ -256,13 +257,11 @@ const tappedIndex = ref(null)
 
 const {
   phase,
-  activeTranslation,
   meta,
   metaLoading,
   submitting,
   sessionExpired,
   shellBindings,
-  changeLanguage,
   loadMeta,
   startSession,
   submitAnswer,
@@ -332,10 +331,6 @@ const finishedSubtitle = computed(() => {
     total: roundsPlayed.value
   })
 })
-
-function handleChangeLang(lang) {
-  changeLanguage(lang)
-}
 
 async function handleStart() {
   const res = await startSession({
@@ -511,23 +506,36 @@ onMounted(() => {
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
-.ss-word-token:hover:not(:disabled) {
-  background: var(--solo-accent-soft);
-  border-color: var(--solo-accent-line);
+.ss-word-token:focus-visible {
+  outline: 2px solid var(--solo-accent);
+  outline-offset: 2px;
 }
 
-.ss-word-token.is-correct,
+@media (hover: hover) {
+  .ss-word-token:hover:not(:disabled) {
+    background: var(--solo-accent-soft);
+    border-color: var(--solo-accent-line);
+  }
+}
+
+.ss-word-token.is-correct {
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
+  color: var(--app-mint-ink);
+  font-weight: 700;
+}
+
 .ss-word-token.is-reveal {
-  background: #eaf3eb;
-  border-color: #9fc5a5;
-  color: #265332;
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 45%, transparent);
+  color: var(--app-amber-ink);
   font-weight: 700;
 }
 
 .ss-word-token.is-wrong {
-  background: #fbeceb;
-  border-color: #e8b8b2;
-  color: #89302b;
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 45%, transparent);
+  color: var(--app-rose-ink);
   text-decoration: line-through;
 }
 
@@ -550,7 +558,7 @@ onMounted(() => {
 
 .ss-feedback__pts {
   font-weight: 800;
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .ss-diff-row {
@@ -567,15 +575,15 @@ onMounted(() => {
 }
 
 .ss-diff-chip.is-flaw {
-  background: #fbeceb;
-  color: #89302b;
-  border: 1px solid #e8b8b2;
+  background: var(--app-rose-bg);
+  color: var(--app-rose-ink);
+  border: 1px solid color-mix(in srgb, var(--app-rose-ink) 45%, transparent);
 }
 
 .ss-diff-chip.is-orig {
-  background: #eaf3eb;
-  color: #265332;
-  border: 1px solid #9fc5a5;
+  background: var(--app-mint-bg);
+  color: var(--app-mint-ink);
+  border: 1px solid color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
 }
 
 .ss-feedback__original {
@@ -593,13 +601,17 @@ onMounted(() => {
     line-height: 1.85;
   }
 
+  .ss-word-token {
+    padding: 4px 6px;
+  }
+
   .ss-actions-row {
     flex-direction: column;
     gap: 10px;
   }
 
   .ss-actions-row > *,
-  .ss-feedback .sg-primary-btn {
+  .sg-feedback .sg-primary-btn {
     width: 100%;
   }
 }

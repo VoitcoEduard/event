@@ -8,7 +8,8 @@
           :class="{ 'close-btn': isProjectorOpen }"
           @click="isProjectorOpen ? closeProjector() : openProjector()"
         >
-          {{ isProjectorOpen ? $t('admin.details.close_projector') : $t('screen_manager.open_projector') }}
+          <AppIcon name="external" :size="16" aria-hidden="true" />
+          <span>{{ isProjectorOpen ? $t('admin.details.close_projector') : $t('screen_manager.open_projector') }}</span>
         </button>
         <button type="button" class="push-btn" @click="pushToScreen" :disabled="!activeSlide">
           {{ $t('screen_manager.editor.push_current') }}
@@ -111,7 +112,6 @@
           {{ $t('screen_manager.editor.mobile_slides') }}
         </button>
         <button
-          v-if="canManageContent"
           id="tab-properties"
           ref="propertiesTabRef"
           type="button"
@@ -925,8 +925,10 @@ const onPointerMove = (e) => {
     dragItem.value.x = clamp(round1(dragStart.value.startX + dxPct), 0, maxX)
     dragItem.value.y = clamp(round1(dragStart.value.startY + dyPct), 0, maxY)
   } else if (isResizing.value) {
-    dragItem.value.width = clamp(round1(dragStart.value.startW + dxPct), 5, 100)
-    dragItem.value.height = clamp(round1(dragStart.value.startH + dyPct), 5, 100)
+    const maxW = Math.max(5, 100 - dragItem.value.x)
+    const maxH = Math.max(5, 100 - dragItem.value.y)
+    dragItem.value.width = clamp(round1(dragStart.value.startW + dxPct), 5, maxW)
+    dragItem.value.height = clamp(round1(dragStart.value.startH + dyPct), 5, maxH)
   }
 }
 
@@ -1169,64 +1171,38 @@ const closeProjector = () => {
 .mb-2 { margin-bottom: 8px; }
 .mb-3 { margin-bottom: 12px; }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 15px 30px;
-  background-color: #1a1a1d;
-  border-bottom: 1px solid #333;
-}
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
-}
-.header-left h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 500;
-  text-wrap: balance;
-}
-.back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: 1px solid #444;
-  color: #fff;
-  padding: 6px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.header-right {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
 .launch-btn, .push-btn, .save-btn, .action-btn, .danger-btn, .add-slide-btn {
   padding: 8px 16px;
-  border: none;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   cursor: pointer;
-  font-weight: 500;
-  transition: opacity 0.2s;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.2s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   text-align: center;
 }
-.launch-btn { background: #3b82f6; color: white; }
-.launch-btn.close-btn { background: #ef4444; }
-.push-btn { background: #10b981; color: white; }
+.launch-btn {
+  background: var(--admin-surface, #1e1e1e);
+  border-color: var(--admin-border-strong, #444);
+  color: var(--admin-text, #fff);
+}
+.launch-btn:hover {
+  background: var(--admin-surface-hover, #2b2f36);
+}
+.launch-btn.close-btn { background: var(--admin-danger-solid, #ef4444); border-color: transparent; color: #fff; }
+.push-btn { background: var(--admin-success-solid, #10b981); color: white; }
 .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.save-btn { background: var(--ops-blue); color: white; }
+.save-btn { background: var(--admin-primary-solid, var(--ops-blue)); color: white; }
 .action-btn { background: #4b5563; color: white; }
-.danger-btn { background: #ef4444; color: white; }
+.danger-btn { background: var(--admin-danger-solid, #ef4444); color: white; }
 .add-slide-btn { background: #374151; color: white; width: 100%; margin-top: 10px; }
+:is(.launch-btn, .push-btn, .save-btn, .action-btn, .danger-btn, .add-slide-btn, .slide-select-btn, .icon-btn, .mobile-tab-btn):focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
+}
 .icon-btn {
   background: transparent;
   color: #9ca3af;
@@ -1278,10 +1254,11 @@ const closeProjector = () => {
   display: none;
 }
 .sidebar h3 {
-  margin-top: 0;
-  font-weight: 500;
-  color: #9ca3af;
-  font-size: 0.9rem;
+  margin: 0 0 12px;
+  font-weight: 600;
+  color: var(--admin-text-muted, #9ca3af);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -1413,13 +1390,18 @@ const closeProjector = () => {
   inset: -14px;
 }
 
+.props-panel hr {
+  border: none;
+  border-top: 1px solid var(--admin-border, #333);
+  margin: 16px 0;
+}
 .props-panel h4 {
   margin: 0 0 8px;
 }
 .props-panel label {
   display: block;
   font-size: 0.8rem;
-  color: #9ca3af;
+  color: var(--admin-text-muted, #9ca3af);
   margin-bottom: 4px;
   margin-top: 10px;
 }
@@ -1428,11 +1410,16 @@ const closeProjector = () => {
 .props-panel textarea {
   width: 100%;
   min-inline-size: 0;
-  background: #222;
-  border: 1px solid #444;
-  color: white;
+  background: var(--admin-surface-subtle, #222);
+  border: 1px solid var(--admin-border-strong, #444);
+  color: var(--admin-text, white);
   padding: 8px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+.props-panel input:disabled,
+.props-panel textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .props-panel input[type="range"] {
   width: 100%;
@@ -1552,37 +1539,6 @@ const closeProjector = () => {
 }
 
 @container screen-manager (inline-size <= 900px) {
-  .header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    padding: max(12px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 12px max(14px, env(safe-area-inset-left, 0px));
-  }
-  .header-left {
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .header-left h1 {
-    font-size: clamp(1.1rem, 4vw, 1.45rem);
-    text-wrap: balance;
-  }
-  .back-btn {
-    min-block-size: 44px;
-  }
-  .header-right {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 100%;
-  }
-  .header-right button {
-    flex: 1 1 120px;
-    min-block-size: 44px;
-    justify-content: center;
-    text-wrap: balance;
-    line-height: 1.2;
-  }
-
   .editor-layout {
     flex-direction: column;
     overflow: visible;
@@ -1674,8 +1630,9 @@ const closeProjector = () => {
     width: 100%;
   }
 
-  .sm-header-actions button {
+  .sm-header-actions :is(button, .launch-btn, .push-btn, .save-btn) {
     flex: 1 1 120px;
+    min-height: 44px;
     min-block-size: 44px;
     min-inline-size: 44px;
   }
@@ -1683,9 +1640,12 @@ const closeProjector = () => {
   .screen-manager button,
   .screen-manager input,
   .screen-manager textarea,
-  .screen-manager .slide-item,
   .screen-manager .slide-select-btn {
     min-block-size: 44px;
+  }
+
+  .screen-manager .slide-item {
+    padding: 2px 8px;
   }
 
   .screen-manager .delete-slide,
@@ -1698,13 +1658,17 @@ const closeProjector = () => {
 }
 
 @media (pointer: coarse) {
-  .sm-header-actions button,
+  .sm-header-actions :is(button, .launch-btn, .push-btn, .save-btn),
   .screen-manager button,
   .screen-manager input,
   .screen-manager textarea,
-  .screen-manager .slide-item,
   .screen-manager .slide-select-btn {
+    min-height: 44px;
     min-block-size: 44px;
+  }
+
+  .screen-manager .slide-item {
+    padding: 2px 8px;
   }
   .screen-manager .delete-slide,
   .screen-manager .icon-btn,

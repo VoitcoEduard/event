@@ -22,11 +22,11 @@ html[data-admin-appearance="true"] {
   --admin-border-strong: rgba(20, 33, 61, 0.24);
   --admin-text: #14213d;
   --admin-text-muted: #465472;
-  --admin-text-dim: #60708f;
+  --admin-text-dim: #586887;
   --admin-primary: #2563eb;
   --admin-primary-solid: #2563eb;
   --admin-primary-hover: #1d4ed8;
-  --admin-primary-soft: #e3ecff;
+  --admin-primary-soft: #eef4ff;
   --admin-primary-border: rgba(37, 99, 235, 0.36);
   --admin-option-correct-bg: #eaf1ff;
   --admin-danger: #b91c1c;
@@ -61,18 +61,18 @@ html[data-admin-appearance="true"] {
 
 html[data-admin-theme="dark"] {
   --admin-bg: #202124;
-  --admin-surface: #292b2f;
+  --admin-surface: #2b2e34;
   --admin-surface-subtle: #33363c;
   --admin-surface-hover: #3d4149;
   --admin-input-focus: #232529;
-  --admin-border: #3d4149;
-  --admin-border-strong: #525763;
+  --admin-border: #454b57;
+  --admin-border-strong: #5f6673;
   --admin-text: #f1f3f5;
-  --admin-text-muted: #a6abb5;
-  --admin-text-dim: #828894;
+  --admin-text-muted: #b9bec7;
+  --admin-text-dim: #9aa0ab;
   --admin-primary: #9db9fb;
-  --admin-primary-solid: #4c7cf0;
-  --admin-primary-hover: #3b6be0;
+  --admin-primary-solid: #3b6be0;
+  --admin-primary-hover: #2f5cd1;
   --admin-primary-soft: #26334c;
   --admin-primary-border: #435c8d;
   --admin-option-correct-bg: #253148;
@@ -292,7 +292,7 @@ html[data-admin-appearance="true"] :is(
   border-color: var(--admin-primary-border) !important;
 }
 
-html[data-admin-appearance="true"] :is(.submit-button, .create-btn, button.primary, .save-btn, .launch-btn, .btn-primary) {
+html[data-admin-appearance="true"] :is(.submit-button, .create-btn, button.primary, .save-btn, .btn-primary) {
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
   color: #fff !important;
@@ -312,7 +312,7 @@ html[data-admin-appearance="true"] button:disabled {
   cursor: not-allowed !important;
 }
 
-html[data-admin-appearance="true"] :is(.submit-button, .create-btn, button.primary, .save-btn, .launch-btn, .btn-primary):hover:not(:disabled) {
+html[data-admin-appearance="true"] :is(.submit-button, .create-btn, button.primary, .save-btn, .btn-primary):hover:not(:disabled) {
   background: var(--admin-primary-hover) !important;
 }
 
@@ -1202,7 +1202,7 @@ html[data-admin-appearance="true"] .data-page :is(.table-wrap, .toolbar, .sheet-
   border-color: var(--admin-border) !important;
   color: var(--admin-text) !important;
 }
-html[data-admin-appearance="true"] .data-page :is(td, .row-number, .name-cell, .total-cell) {
+html[data-admin-appearance="true"] .data-page tbody :is(td, th.name-cell) {
   background: var(--admin-surface) !important;
   color: var(--admin-text) !important;
 }
@@ -1243,14 +1243,14 @@ html[data-admin-appearance="true"] .screen-manager :is(.sidebar, .props-panel, .
   color: var(--admin-text) !important;
 }
 html[data-admin-appearance="true"] .screen-manager .slide-list li.active .slide-item {
-  background: var(--admin-primary) !important;
+  background: var(--admin-primary-solid) !important;
   color: #fff !important;
 }
 html[data-admin-appearance="true"] .screen-manager .push-btn {
   background: var(--admin-success-solid) !important;
   color: #fff !important;
 }
-html[data-admin-appearance="true"] .screen-manager :is(.danger-btn, .delete-slide) {
+html[data-admin-appearance="true"] .screen-manager .danger-btn {
   background: var(--admin-danger-solid) !important;
   border-color: var(--admin-danger-solid) !important;
   color: #fff !important;
@@ -1435,6 +1435,13 @@ html[data-admin-appearance="true"] .quiz-host-screen :is(.start-btn, .control-bt
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
   color: #fff !important;
+}
+
+html[data-admin-appearance="true"] .quiz-host-screen :is(.start-btn, .control-btn.primary):disabled {
+  background: var(--admin-surface-subtle) !important;
+  border: 1px solid var(--admin-border-strong) !important;
+  color: var(--admin-text-muted) !important;
+  opacity: 1 !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen .control-btn:not(.primary) {
   background: var(--admin-surface) !important;

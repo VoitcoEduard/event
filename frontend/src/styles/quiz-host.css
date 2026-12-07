@@ -10,24 +10,6 @@
     font-family: 'Inter', sans-serif;
 }
 
-.language-switcher-container {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 100;
-}
-
-.lang-select {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 12px;
-    cursor: pointer;
-    outline: none;
-}
-
 .unmute-overlay {
     position: fixed;
     bottom: 20px;
@@ -56,24 +38,6 @@
     top: 0; left: 0; right: 0; bottom: 0;
     background: radial-gradient(circle at center, #2c2c2e 0%, #000 100%);
     z-index: 0;
-}
-
-.language-switcher-container {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 100;
-}
-
-.lang-select {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 12px;
-    cursor: pointer;
-    outline: none;
 }
 
 .state-container {
@@ -159,6 +123,10 @@
     align-items: center;
 }
 
+.pin-code {
+    user-select: all;
+}
+
 .qr-container {
     margin-top: 20px;
     padding: 10px;
@@ -176,6 +144,7 @@
     margin-top: 20px;
     display: flex;
     justify-content: center;
+    gap: 12px;
 }
 
 .copy-link-btn {
@@ -2058,13 +2027,13 @@
   .results-container-new,
   .leaderboard-container,
   .final-container {
-    min-height: 100vh;
-    min-height: 100dvh;
+    flex: 1;
+    min-height: 0;
     height: auto;
     overflow-y: auto;
     overflow-x: clip;
     padding: 16px;
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box;
   }
 
@@ -2087,9 +2056,16 @@
   }
 
   .lobby-actions {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: center;
     gap: 10px;
     width: 100%;
+  }
+
+  .lobby-actions .copy-link-btn {
+    width: 100%;
+    max-width: 280px;
+    justify-content: center;
   }
 
   .players-area {
@@ -2394,5 +2370,23 @@
   .unmute-btn {
     min-block-size: 44px;
     min-inline-size: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .host-topbar {
+    flex-wrap: wrap;
+    padding: 10px 14px 4px;
+    gap: 8px 12px;
+  }
+
+  .host-topbar-left {
+    display: contents;
+  }
+
+  .host-topbar-context {
+    order: 3;
+    flex: 1 0 100%;
+    padding-top: 2px;
   }
 }

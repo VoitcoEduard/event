@@ -105,10 +105,10 @@
           <p v-if="isLoading" class="empty-text">{{ $t('admin.loading_events') }}</p>
           <template v-else>
             <div v-for="event in events" :key="event.id" class="event-card">
-              <div class="card-header" @click="viewDetails(event)">
+              <div class="card-header">
                 <div class="card-title-group">
                   <p class="event-name">{{ event.name }}</p>
-                  <p class="event-id">ID: {{ event.id }}</p>
+                  <p class="event-id" :title="event.id">ID: {{ event.id }}</p>
                 </div>
                 <span
                   class="status-badge"
@@ -545,7 +545,8 @@ const viewDetails = (event) => {
 }
 
 .event-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  border-color: var(--admin-border-strong);
+  box-shadow: var(--admin-shadow);
 }
 
 .card-header {
@@ -554,7 +555,6 @@ const viewDetails = (event) => {
   align-items: flex-start;
   gap: 10px;
   margin-bottom: 8px;
-  cursor: pointer;
 }
 
 .card-title-group {
@@ -565,7 +565,7 @@ const viewDetails = (event) => {
 .event-name {
   font-size: 18px;
   font-weight: 700;
-  color: var(--admin-text, #FFFFFF);
+  color: var(--admin-text);
   margin: 0 0 4px;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -573,10 +573,12 @@ const viewDetails = (event) => {
 
 .event-id {
   font-size: 12px;
-  color: var(--admin-text-dim, #666);
+  color: var(--admin-text-dim);
   font-family: monospace;
   margin: 0;
-  overflow-wrap: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-badge {
@@ -589,13 +591,13 @@ const viewDetails = (event) => {
 }
 
 .status-active {
-  background-color: rgba(48, 209, 88, 0.2);
-  color: #30D158;
+  background-color: var(--admin-success-soft);
+  color: var(--admin-success);
 }
 
 .status-inactive {
-  background-color: rgba(255, 69, 58, 0.2);
-  color: #FF453A;
+  background-color: var(--admin-danger-soft);
+  color: var(--admin-danger);
 }
 
 .event-description {
@@ -634,21 +636,21 @@ const viewDetails = (event) => {
 }
 
 .view-action {
-  background-color: #2A2A2A;
-  border: 1px solid #333;
-  color: #FFF;
+  background-color: var(--admin-primary-soft);
+  border: 1px solid var(--admin-primary-border);
+  color: var(--admin-primary);
 }
 
 .edit-action {
-  background-color: #2A2A2A;
-  border: 1px solid #333;
-  color: #FFF;
+  background-color: var(--admin-surface-subtle);
+  border: 1px solid var(--admin-border-strong);
+  color: var(--admin-text);
 }
 
 .delete-action {
-  background-color: rgba(255, 59, 48, 0.1);
-  border: 1px solid rgba(255, 59, 48, 0.3);
-  color: #FF453A;
+  background-color: var(--admin-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--admin-danger) 32%, transparent);
+  color: var(--admin-danger);
 }
 
 .empty-state-box {
@@ -720,6 +722,12 @@ const viewDetails = (event) => {
     width: 100%;
     justify-content: center;
   }
+
+  .portal-link {
+    border: 1px solid var(--admin-border-strong);
+    border-radius: 10px;
+    background: var(--admin-surface);
+  }
 }
 
 .pro-events-note {
@@ -727,12 +735,15 @@ const viewDetails = (event) => {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 12px 16px;
+  gap: 8px 14px;
+  width: 100%;
+  max-width: 1200px;
+  box-sizing: border-box;
+  padding: 11px 16px;
   margin-bottom: 18px;
   border-radius: 12px;
   background: var(--admin-surface, #ffffff);
-  border: 1px dashed var(--admin-border-strong, #c8ced8);
+  border: 1px solid var(--admin-border, #dde1e7);
   font-size: 13.5px;
   color: var(--admin-text-muted, #475467);
 }
@@ -740,7 +751,7 @@ const viewDetails = (event) => {
 .pro-events-note-text {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 

@@ -79,21 +79,23 @@
           <aside class="card event-sidebar">
             <div class="card-header overview-desktop-header">
               <div class="card-header-text">
-                <p class="card-title">{{ $t('admin.details.overview') }}</p>
+                <h2 class="card-title">{{ $t('admin.details.overview') }}</h2>
                 <p class="card-description">{{ $t('admin.details.overview_desc') }}</p>
               </div>
-              <span class="status-badge" :class="currentEvent?.isActive ? 'active' : 'inactive'">
-                {{ currentEvent?.isActive ? $t('admin.status_active') : $t('admin.status_inactive') }}
-              </span>
             </div>
 
             <div class="sidebar-content">
               <div class="overview-primary-strip">
                 <div class="info-group pin-group">
                   <p class="label">{{ $t('admin.details.pin_code') }}</p>
-                  <div class="pin-display">
+                  <button
+                    type="button"
+                    class="pin-display"
+                    :disabled="!currentEvent"
+                    @click="copyPin"
+                  >
                     <span class="pin-text">{{ currentEvent?.pin || currentEvent?.id }}</span>
-                  </div>
+                  </button>
                 </div>
 
                 <div class="control-group">
@@ -117,6 +119,7 @@
                 <button
                   type="button"
                   class="share-drawer-toggle"
+                  aria-controls="overview-collapsible"
                   :aria-expanded="shareDrawerOpen ? 'true' : 'false'"
                   @click="shareDrawerOpen = !shareDrawerOpen"
                 >
@@ -125,7 +128,11 @@
                 </button>
               </div>
 
-              <div class="overview-collapsible" :class="{ 'is-open': shareDrawerOpen }">
+              <div
+                id="overview-collapsible"
+                class="overview-collapsible"
+                :class="{ 'is-open': shareDrawerOpen }"
+              >
                 <div v-if="currentEvent?.description" class="info-group">
                   <p class="label">{{ $t('admin.details.description') }}</p>
                   <p class="value">{{ currentEvent.description }}</p>
@@ -134,7 +141,7 @@
                 <div class="info-group">
                   <p class="label">{{ $t('admin.details.share_access') }}</p>
                   <div class="qr-wrapper">
-                    <QRCodeVue :value="qrCodeValue" :size="120" level="H" />
+                    <QRCodeVue :value="qrCodeValue" :size="104" level="H" />
                   </div>
                   <button type="button" class="copy-btn" @click="copyLink">
                     {{ $t('admin.details.copy_link') }}
@@ -147,7 +154,7 @@
           <section class="card modules-card">
             <div class="card-header">
               <div>
-                <p class="card-title">{{ $t('admin.details.modules') }}</p>
+                <h2 class="card-title">{{ $t('admin.details.modules') }}</h2>
                 <p class="card-description">{{ $t('admin.details.modules_desc') }}</p>
               </div>
               <button v-if="canManageContent" type="button" class="add-button" @click="openModuleModal">
@@ -158,7 +165,7 @@
             <div v-if="currentEvent?.modules && currentEvent.modules.length > 0" class="modules-list">
               <div v-for="(module, index) in currentEvent.modules" :key="module.id ?? index" class="module-item">
                 <div class="module-info">
-                  <p class="module-name">{{ module.name }}</p>
+                  <h3 class="module-name">{{ module.name }}</h3>
                   <div class="module-badges">
                     <span class="module-type-badge">
                       <AppIcon :name="moduleTypeIcon(module.type)" :size="14" aria-hidden="true" />
@@ -197,6 +204,7 @@
                     type="button"
                     class="module-btn"
                     :class="module.isActive ? 'stop-button' : 'start-button'"
+                    :disabled="Boolean(togglingModuleIds[module.id] || deletingModuleIds[module.id])"
                     @click="toggleModuleStatus(module)"
                   >
                     {{ module.isActive ? $t('admin.details.stop') : $t('admin.details.start') }}
@@ -205,6 +213,7 @@
                     v-if="canManageContent"
                     type="button"
                     class="module-btn delete-btn"
+                    :disabled="Boolean(togglingModuleIds[module.id] || deletingModuleIds[module.id])"
                     @click="deleteModule(module)"
                   >
                     {{ $t('admin.details.delete') }}
@@ -232,7 +241,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import QRCodeVue from 'qrcode.vue'
@@ -264,6 +273,8 @@ const isLoadingEvent = ref(false)
 const eventLoadError = ref('')
 const showModuleModal = ref(false)
 const shareDrawerOpen = ref(false)
+const togglingModuleIds = reactive({})
+const deletingModuleIds = reactive({})
 
 // Hosts toggle module active state without the admin-only destructive quiz
 // resets; module configuration stays with admins and owners.
@@ -425,11 +436,29 @@ const toggleStatus = async () => {
   }
 }
 
+const copyText = async (text, successMsg) => {
+  if (!text) return
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error('Clipboard unavailable')
+    }
+    await navigator.clipboard.writeText(text)
+    success(successMsg)
+  } catch {
+    error(t('event_details.toast_copy_failed'))
+  }
+}
+
+const copyPin = () => {
+  if (!currentEvent.value) return
+  const pin = String(currentEvent.value.pin || currentEvent.value.id || '')
+  void copyText(pin, t('admin.details.toast.event_link_copied'))
+}
+
 const copyLink = () => {
   if (!currentEvent.value) return
   const link = `${window.location.origin}/?pin=${currentEvent.value.pin || currentEvent.value.id}`
-  navigator.clipboard?.writeText(link)
-  success(t('admin.details.toast.event_link_copied'))
+  void copyText(link, t('admin.details.toast.event_link_copied'))
 }
 
 const editModule = (module) => {
@@ -449,59 +478,66 @@ const hostModule = (module) => {
 }
 
 const toggleModuleStatus = async (module) => {
-  if (!currentEvent.value?.id) return
+  if (!currentEvent.value?.id || !module?.id) return
+  if (togglingModuleIds[module.id] || deletingModuleIds[module.id]) return
+  togglingModuleIds[module.id] = true
   const targetEventId = String(currentEvent.value.id)
   const seq = eventFetchSeq
   const eId = encodeURIComponent(targetEventId)
   const mId = encodeURIComponent(module.id)
 
-  // Deactivating a live quiz module normally resets its results first. That
-  // reset is admin-only, so hosts just flip the active flag.
-  if (canManageContent.value && module.isActive && (module.type === 'quiz' || module.type === 'wrong_pictures' || module.type === 'simple_quiz')) {
-    try {
-      const resetPath = module.type === 'simple_quiz'
-        ? `${API_BASE_URL}/events/${eId}/modules/${mId}/simple-quiz/reset`
-        : `${API_BASE_URL}/events/${eId}/modules/${mId}/quiz/reset`
-      const resetRes = await fetch(resetPath, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }
-      })
-      if (!resetRes.ok) {
-        const msg = (await resetRes.text().catch(() => '')).trim()
-        error(msg || t('event_details.toast_module_status_failed'))
+  try {
+    // Deactivating a live quiz module normally resets its results first. That
+    // reset is admin-only, so hosts just flip the active flag.
+    if (canManageContent.value && module.isActive && (module.type === 'quiz' || module.type === 'wrong_pictures' || module.type === 'simple_quiz')) {
+      try {
+        const resetPath = module.type === 'simple_quiz'
+          ? `${API_BASE_URL}/events/${eId}/modules/${mId}/simple-quiz/reset`
+          : `${API_BASE_URL}/events/${eId}/modules/${mId}/quiz/reset`
+        const resetRes = await fetch(resetPath, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }
+        })
+        if (!resetRes.ok) {
+          const msg = (await resetRes.text().catch(() => '')).trim()
+          error(msg || t('event_details.toast_module_status_failed'))
+          return
+        }
+      } catch (err) {
+        console.error('Error resetting quiz session:', err)
+        error(t('event_details.toast_module_status_failed'))
         return
       }
-    } catch (err) {
-      console.error('Error resetting quiz session:', err)
-      error(t('event_details.toast_module_status_failed'))
-      return
     }
-  }
 
-  try {
-    const nextActive = !module.isActive
-    const response = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}/status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ isActive: nextActive })
-    })
+    try {
+      const nextActive = !module.isActive
+      const response = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ isActive: nextActive })
+      })
 
-    if (response.ok) {
-      if (seq === eventFetchSeq && String(currentEvent.value?.id || '') === targetEventId) {
-        await fetchEventDetails()
+      if (response.ok) {
+        if (seq === eventFetchSeq && String(currentEvent.value?.id || '') === targetEventId) {
+          await fetchEventDetails()
+        }
+        success(t(nextActive ? 'event_details.toast_module_started' : 'event_details.toast_module_stopped'))
+      } else {
+        error(t('event_details.toast_module_status_failed'))
       }
-      success(t(nextActive ? 'event_details.toast_module_started' : 'event_details.toast_module_stopped'))
-    } else {
+    } catch (err) {
+      console.error('Error updating module status:', err)
       error(t('event_details.toast_module_status_failed'))
     }
-  } catch (err) {
-    console.error('Error updating module status:', err)
-    error(t('event_details.toast_module_status_failed'))
+  } finally {
+    togglingModuleIds[module.id] = false
   }
 }
 
 const deleteModule = async (module) => {
-  if (!currentEvent.value?.id) return
+  if (!currentEvent.value?.id || !module?.id) return
+  if (deletingModuleIds[module.id] || togglingModuleIds[module.id]) return
   const confirmed = await confirm({
     title: t('event_details.delete_module_title'),
     message: t('event_details.delete_module_confirm', { name: module.name }),
@@ -511,6 +547,7 @@ const deleteModule = async (module) => {
   })
   if (!confirmed) return
 
+  deletingModuleIds[module.id] = true
   try {
     const response = await fetch(`${API_BASE_URL}/events/${encodeURIComponent(currentEvent.value.id)}/modules/${encodeURIComponent(module.id)}`, {
       method: 'DELETE',
@@ -526,6 +563,8 @@ const deleteModule = async (module) => {
   } catch (err) {
     console.error('Error deleting module:', err)
     error(t('event_details.toast_module_delete_failed'))
+  } finally {
+    deletingModuleIds[module.id] = false
   }
 }
 
@@ -555,14 +594,12 @@ const goToScreenManager = () => {
 const copyProjectorLink = () => {
   if (!currentEvent.value?.id) return
   const fullUrl = `${window.location.origin}/projector/${currentEvent.value.id}`
-  navigator.clipboard?.writeText(fullUrl)
-  success(t('quiz.host.toast.link_copied'))
+  void copyText(fullUrl, t('quiz.host.toast.link_copied'))
 }
 </script>
 
 <style scoped>
 .admin-details-screen {
-  container: event-details / inline-size;
   min-height: 100%;
   background-color: var(--admin-bg, #121212);
   scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
@@ -645,17 +682,28 @@ const copyProjectorLink = () => {
   padding: 8px 14px;
   min-block-size: 40px;
   border: 1px solid var(--admin-border-strong, #444);
+  background: var(--admin-surface, #1E1E1E);
+  color: var(--admin-text, #ffffff);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.nav-button:hover:not(:disabled):not(.is-current) {
+  background: var(--admin-surface-hover, #2b2f36);
+}
+
+.nav-button:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .subnav-tab.is-current {
@@ -667,31 +715,6 @@ const copyProjectorLink = () => {
 
 .copy-link-label {
   display: inline;
-}
-
-.screen-manager-btn {
-  background-color: #FF9500;
-  color: white;
-}
-
-.copy-link-btn {
-  background-color: #2196F3;
-  color: white;
-}
-
-.data-btn {
-  background-color: #9C27B0;
-  color: white;
-}
-
-.library-btn {
-  background-color: #4CAF50;
-  color: white;
-}
-
-.back-btn {
-  background-color: #607D8B;
-  color: white;
 }
 
 .scroll-content {
@@ -787,20 +810,20 @@ const copyProjectorLink = () => {
 .sidebar-content {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   min-inline-size: 0;
 }
 
 .overview-primary-strip {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .overview-collapsible {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
 }
 
 .share-drawer-toggle {
@@ -832,11 +855,24 @@ const copyProjectorLink = () => {
 }
 
 .pin-display {
+  width: 100%;
   background-color: var(--admin-surface-subtle, #000);
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: 8px;
   text-align: center;
   border: 1px solid var(--admin-border, #333);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pin-display:hover:not(:disabled) {
+  background-color: var(--admin-surface-hover, #2b2f36);
+  border-color: var(--admin-border-strong, #555);
+}
+
+.pin-display:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .pin-text {
@@ -850,7 +886,8 @@ const copyProjectorLink = () => {
 
 .qr-wrapper {
   background: white;
-  padding: 12px;
+  padding: 10px;
+  border: 1px solid var(--admin-border, #dde1e7);
   border-radius: 12px;
   align-self: center;
   max-width: 100%;
@@ -859,24 +896,34 @@ const copyProjectorLink = () => {
 }
 
 .copy-btn {
-  margin-top: 6px;
-  background-color: #333;
+  margin-top: 4px;
+  background-color: var(--admin-surface-subtle, #333);
   padding: 10px 16px;
   border-radius: 8px;
   width: 100%;
-  min-block-size: 44px;
-  color: #FFF;
+  min-block-size: 42px;
+  color: var(--admin-text, #FFF);
   font-weight: 600;
   font-size: 13px;
-  border: 1px solid #444;
+  border: 1px solid var(--admin-border-strong, #444);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.copy-btn:hover {
+  background-color: var(--admin-surface-hover, #3d424b);
+}
+
+.copy-btn:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .control-group {
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--admin-border, #2C2C2C);
 }
 
@@ -884,16 +931,16 @@ const copyProjectorLink = () => {
   font-size: 12px;
   font-weight: 600;
   color: var(--admin-text-muted, #888);
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
 
 .action-button {
-  padding: 12px 16px;
+  padding: 10px 16px;
   border-radius: 8px;
   width: 100%;
-  min-block-size: 44px;
+  min-block-size: 42px;
   font-weight: 700;
   font-size: 14px;
   color: #FFF;
@@ -902,14 +949,24 @@ const copyProjectorLink = () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.action-button:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.action-button:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .start-button {
-  background-color: #28cd41;
+  background-color: var(--admin-success-solid, #15803d);
 }
 
 .stop-button {
-  background-color: #ff3b30;
+  background-color: var(--admin-danger-solid, #b91c1c);
 }
 
 .control-hint {
@@ -929,9 +986,9 @@ const copyProjectorLink = () => {
 }
 
 .add-button {
-  background-color: #007AFF;
+  background-color: var(--admin-primary-solid, #2563eb);
   padding: 9px 16px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: none;
   color: #FFF;
   font-size: 13px;
@@ -943,6 +1000,16 @@ const copyProjectorLink = () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.add-button:hover {
+  background-color: var(--admin-primary-hover, #1d4ed8);
+}
+
+.add-button:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
 }
 
 .modules-list {
@@ -955,7 +1022,8 @@ const copyProjectorLink = () => {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background-color: #2C2C2E;
+  background-color: var(--admin-surface-subtle, #2C2C2E);
+  border: 1px solid var(--admin-border, #3c3c40);
   border-radius: 12px;
   margin-bottom: 12px;
   min-inline-size: 0;
@@ -972,7 +1040,7 @@ const copyProjectorLink = () => {
 .module-name {
   font-size: 16px;
   font-weight: 600;
-  color: #FFF;
+  color: var(--admin-text, #FFF);
   margin: 0;
   overflow-wrap: break-word;
   min-inline-size: 0;
@@ -1007,13 +1075,14 @@ const copyProjectorLink = () => {
 }
 
 .module-status-badge.status-active {
-  background-color: rgba(48, 209, 88, 0.2);
-  color: #30D158;
+  background-color: var(--admin-success-soft, #dcfce7);
+  color: var(--admin-success, #15803d);
 }
 
 .module-status-badge.status-inactive {
-  background-color: rgba(136, 136, 136, 0.2);
-  color: #888;
+  background-color: var(--admin-surface, #ffffff);
+  border: 1px solid var(--admin-border, #dde1e7);
+  color: var(--admin-text-muted, #465472);
 }
 
 .module-actions {
@@ -1026,7 +1095,7 @@ const copyProjectorLink = () => {
 .module-btn {
   padding: 8px 13px;
   border-radius: 8px;
-  border: none;
+  border: 1px solid transparent;
   font-size: 13px;
   font-weight: 600;
   min-block-size: 38px;
@@ -1034,32 +1103,65 @@ const copyProjectorLink = () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.module-btn:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
+}
+
+.module-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .module-btn.config-btn {
-  background-color: #333;
-  color: #FFF;
+  background-color: var(--admin-surface, #333);
+  border-color: var(--admin-border-strong, #444);
+  color: var(--admin-text, #FFF);
+}
+
+.module-btn.config-btn:hover:not(:disabled) {
+  background-color: var(--admin-surface-hover, #3d424b);
 }
 
 .module-btn.host-btn {
-  background-color: #5E5CE6;
-  color: #FFF;
+  background-color: var(--admin-primary-soft, #eef4ff);
+  border-color: var(--admin-primary-border, rgba(37, 99, 235, 0.36));
+  color: var(--admin-primary, #2563eb);
+}
+
+.module-btn.host-btn:hover:not(:disabled) {
+  filter: brightness(0.96);
 }
 
 .module-btn.start-button {
-  background-color: #28cd41;
+  background-color: var(--admin-success-solid, #15803d);
   color: #FFF;
+}
+
+.module-btn.start-button:hover:not(:disabled) {
+  filter: brightness(0.94);
 }
 
 .module-btn.stop-button {
-  background-color: #ff3b30;
+  background-color: var(--admin-danger-solid, #b91c1c);
   color: #FFF;
 }
 
+.module-btn.stop-button:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
 .module-btn.delete-btn {
-  background-color: #1c1c1e;
-  color: #ff453a;
-  border: 1px solid #ff453a;
+  background-color: var(--admin-danger-soft, #fee2e2);
+  color: var(--admin-danger, #b91c1c);
+  border: 1px solid color-mix(in srgb, var(--admin-danger, #b91c1c) 35%, transparent);
+}
+
+.module-btn.delete-btn:hover:not(:disabled) {
+  border-color: var(--admin-danger, #b91c1c);
 }
 
 .empty-modules {
@@ -1212,6 +1314,14 @@ const copyProjectorLink = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .pin-display {
+    width: auto;
+  }
+
+  .module-btn {
+    flex: 1 1 calc(50% - 4px);
   }
 }
 

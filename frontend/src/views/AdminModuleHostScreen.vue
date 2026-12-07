@@ -4,6 +4,7 @@
     :key="`quiz-host-${eventId}-${moduleId}`"
     :event-name="eventName"
     :module-name="moduleName"
+    :pin="eventPin"
     :is-quick-game="isQuickGame"
   />
   <SimpleQuizHostScreen
@@ -72,6 +73,7 @@ const moduleId = computed(() => String(route.params.moduleId || ''))
 const loading = ref(true)
 const errorMessage = ref('')
 const eventName = ref('')
+const eventPin = ref('')
 const moduleName = ref('')
 const moduleType = ref('')
 const eventKind = ref('')
@@ -103,6 +105,8 @@ async function loadHostContext() {
   moduleType.value = ''
   moduleName.value = ''
   eventName.value = ''
+  eventPin.value = ''
+  eventKind.value = ''
 
   if (!currentEventId || !currentModuleId) {
     loading.value = false
@@ -126,6 +130,7 @@ async function loadHostContext() {
       const eventData = await eventRes.value.json()
       if (seq !== loadSeq) return
       eventName.value = eventData?.name || ''
+      eventPin.value = eventData?.pin || ''
       eventKind.value = eventData?.kind || ''
     }
 

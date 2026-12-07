@@ -10,8 +10,10 @@
         </div>
 
         <div class="topbar-actions">
-          <button class="admin-link" type="button" @click="goToAdmin">
-            {{ $t('main.admin_link') }}
+          <button class="admin-link" type="button" @click="goToAdmin" :aria-label="$t('main.admin_link')">
+            <AppIcon name="settings" :size="15" class="admin-link-icon" aria-hidden="true" />
+            <span class="admin-link-full">{{ $t('main.admin_link') }}</span>
+            <span class="admin-link-short" aria-hidden="true">Admin</span>
           </button>
 
           <AdminThemeToggle variant="inline" />
@@ -22,6 +24,7 @@
               <option value="ru">Русский</option>
               <option value="ro">Română</option>
             </select>
+            <AppIcon name="chevronDown" :size="14" class="language-chevron" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -29,14 +32,13 @@
 
     <main class="content">
       <div class="brand">
-        <h1 class="title">{{ $t('main.title') }}</h1>
-        <p class="subtitle">{{ $t('main.subtitle') }}</p>
+        <h1 class="title">{{ $t('main.subtitle') }}</h1>
       </div>
 
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">{{ $t('main.connect_title') }}</h2>
-          <div class="input-hint">{{ pin.length }}/6</div>
+          <div v-if="pin.length > 0" class="input-hint" :class="{ 'input-hint--ready': pin.length === 6 }">{{ pin.length }}/6</div>
         </div>
         <p class="card-text">{{ $t('main.connect_desc') }}</p>
 
@@ -60,7 +62,7 @@
             type="button"
             @click="handleConnect"
             :disabled="loading"
-            :class="{ 'is-loading': loading }"
+            :class="{ 'is-loading': loading, 'is-ready': pin.length === 6 }"
           >
             <span v-if="loading" class="loading-spinner"></span>
             <span v-else class="btn-label">{{ $t('main.connect_btn') }} <AppIcon name="arrowRight" :size="17" /></span>
@@ -277,29 +279,34 @@ const goToAdmin = () => {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .admin-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 6px 12px;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  color: var(--app-muted);
-  font-size: 13.5px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border-strong);
+  border-radius: 10px;
+  color: var(--app-ink);
+  font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.16s var(--app-ease), color 0.16s var(--app-ease);
+  transition: background-color 0.16s var(--app-ease), border-color 0.16s var(--app-ease);
+}
+
+.admin-link-short {
+  display: none;
 }
 
 .admin-link:hover {
   background: var(--app-surface);
-  color: var(--app-ink);
+  border-color: var(--app-accent-border);
 }
 
 .admin-link:focus-visible {
@@ -307,10 +314,33 @@ const goToAdmin = () => {
   outline-offset: 2px;
 }
 
+.topbar-actions :deep(.admin-theme-control) {
+  height: 36px;
+  padding: 3px;
+  border-radius: 10px;
+  border-color: var(--app-border-strong);
+}
+
+.topbar-actions :deep(.admin-theme-option) {
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.language-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .language-switcher select {
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  padding: 0 30px 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--app-border-strong);
   background: var(--app-card);
   color: var(--app-ink);
@@ -318,7 +348,14 @@ const goToAdmin = () => {
   font-weight: 600;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.16s var(--app-ease);
+  transition: border-color 0.16s var(--app-ease), background-color 0.16s var(--app-ease);
+}
+
+.language-chevron {
+  position: absolute;
+  right: 10px;
+  color: var(--app-muted);
+  pointer-events: none;
 }
 
 .language-switcher select:hover,
@@ -329,9 +366,9 @@ const goToAdmin = () => {
 .content {
   position: relative;
   z-index: 1;
-  width: min(640px, 100%);
-  margin: auto;
-  padding: clamp(24px, 5vh, 52px) clamp(16px, 4vw, 28px) clamp(40px, 8vh, 72px);
+  width: min(636px, 100%);
+  margin: clamp(20px, 6vh, 64px) auto auto;
+  padding: clamp(16px, 3vh, 32px) clamp(16px, 4vw, 24px) clamp(32px, 6vh, 56px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -342,37 +379,28 @@ const goToAdmin = () => {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .title {
-  font-size: clamp(28px, 5.2vw, 46px);
+  font-size: clamp(26px, 4.4vw, 40px);
   font-weight: 800;
   color: var(--app-ink);
-  line-height: 1.06;
-  letter-spacing: -0.04em;
-  margin-bottom: 10px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
   text-wrap: balance;
-}
-
-.subtitle {
-  font-size: clamp(14px, 2vw, 16px);
-  color: var(--app-muted);
-  font-weight: 500;
-  line-height: 1.55;
-  max-width: 46ch;
 }
 
 .card {
   background: var(--app-card);
   padding: 24px 24px 22px;
   border-radius: var(--app-radius-md);
-  width: min(100%, 490px);
+  width: 100%;
   border: 1px solid var(--app-border-strong);
   box-shadow: var(--app-shadow-lift);
   display: flex;
   flex-direction: column;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .card-head {
@@ -400,6 +428,12 @@ const goToAdmin = () => {
   border-radius: 999px;
 }
 
+.input-hint--ready {
+  color: var(--app-mint-ink);
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 35%, transparent);
+}
+
 .card-text {
   font-size: 13.5px;
   color: var(--app-muted);
@@ -424,12 +458,13 @@ const goToAdmin = () => {
   width: 100%;
   height: 52px;
   background: var(--app-surface);
-  border-radius: var(--app-radius-sm);
+  border-radius: 10px;
   padding: 0 16px;
   font-size: 24px;
   font-weight: 800;
   text-align: center;
   letter-spacing: 0.28em;
+  text-indent: 0.28em;
   color: var(--app-ink);
   border: 1.5px solid var(--app-border-strong);
   outline: none;
@@ -445,14 +480,14 @@ const goToAdmin = () => {
 
 .input::placeholder {
   color: var(--app-placeholder);
-  letter-spacing: 0.22em;
+  letter-spacing: 0.28em;
 }
 
 .connect-button {
   background: var(--app-accent);
   height: 52px;
   padding: 0 26px;
-  border-radius: 999px;
+  border-radius: 10px;
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
@@ -463,7 +498,11 @@ const goToAdmin = () => {
   white-space: nowrap;
   border: none;
   cursor: pointer;
-  transition: background-color 0.16s var(--app-ease), transform 0.16s var(--app-ease), opacity 0.16s;
+  transition: background-color 0.16s var(--app-ease), transform 0.16s var(--app-ease), opacity 0.16s, box-shadow 0.16s var(--app-ease);
+  box-shadow: var(--app-shadow-soft);
+}
+
+.connect-button.is-ready {
   box-shadow: var(--app-shadow-btn);
 }
 
@@ -573,7 +612,7 @@ const goToAdmin = () => {
 }
 
 .solo-cta-desc {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--app-muted);
   line-height: 1.4;
   margin-top: 2px;
@@ -601,15 +640,58 @@ const goToAdmin = () => {
 @media (max-width: 640px) {
   .main-topbar-inner {
     padding: 12px 16px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .topbar-brand-name {
+    font-size: 17px;
   }
 
   .topbar-actions {
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .admin-link {
-    padding: 6px 8px;
+    padding: 0 10px;
     font-size: 12.5px;
+  }
+
+  .admin-link-full {
+    display: none;
+  }
+
+  .admin-link-short {
+    display: inline;
+  }
+
+  .topbar-actions :deep(.admin-theme-option) {
+    min-height: 0;
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .topbar-actions :deep(.admin-theme-option span) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .language-switcher select {
+    padding: 0 24px 0 10px;
+    font-size: 12.5px;
+  }
+
+  .language-chevron {
+    right: 8px;
+  }
+
+  .content {
+    margin-top: 12px;
   }
 
   .card {
@@ -623,7 +705,7 @@ const goToAdmin = () => {
 
   .connect-button {
     width: 100%;
-    height: 48px;
+    height: 52px;
   }
 
   .portal-cta-grid {

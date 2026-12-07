@@ -96,7 +96,7 @@
 
 html[data-app-theme="dark"] {
   --app-bg: #202124;
-  --app-card: #292b2f;
+  --app-card: #2b2e34;
   --app-surface: #33363c;
   --app-surface-hover: #3c4047;
   --app-sidebar: #24262a;
@@ -107,12 +107,12 @@ html[data-app-theme="dark"] {
   --app-seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 
   --app-ink: #f1f3f5;
-  --app-muted: #a6abb5;
-  --app-dim: #7f8591;
-  --app-placeholder: #767b85;
+  --app-muted: #c4c9d4;
+  --app-dim: #9aa0ab;
+  --app-placeholder: #9aa0ab;
 
-  --app-border: #3d4149;
-  --app-border-strong: #525763;
+  --app-border: #454b57;
+  --app-border-strong: #5f6673;
 
   --app-accent: #4c7cf0;
   --app-accent-hover: #3b6be0;
@@ -132,8 +132,13 @@ html[data-app-theme="dark"] {
   --app-rose-bg: #3b2629;
   --app-rose-ink: #eea3ab;
 
-  --app-hero-bg: linear-gradient(180deg, #27292e 0%, #232428 55%, #202124 100%);
-  --app-solo-hero-bg: linear-gradient(180deg, #27292e 0%, #202124 100%);
+  --app-hero-bg:
+    radial-gradient(60% 55% at 14% 0%, rgba(76, 124, 240, 0.16) 0%, rgba(76, 124, 240, 0) 70%),
+    radial-gradient(55% 60% at 86% 6%, rgba(139, 92, 246, 0.13) 0%, rgba(139, 92, 246, 0) 72%),
+    linear-gradient(180deg, #252830 0%, #22242a 55%, #202124 100%);
+  --app-solo-hero-bg:
+    radial-gradient(50% 80% at 15% 10%, rgba(76, 124, 240, 0.14) 0%, rgba(76, 124, 240, 0) 70%),
+    linear-gradient(180deg, #252830 0%, #202124 100%);
   --app-live-bg: #2b2d32;
   --app-live-border: #454952;
 

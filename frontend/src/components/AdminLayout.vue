@@ -4,7 +4,7 @@
       <div class="admin-topbar-inner">
         <div class="admin-topbar-start">
           <RouterLink to="/games" class="admin-brand" @click="mobileMenuOpen = false">
-            <AppIcon name="sliders" :size="18" aria-hidden="true" />
+            <AppIcon name="quiz" :size="18" aria-hidden="true" />
             <span class="admin-brand-text">{{ $t('admin_shell.brand') }}</span>
           </RouterLink>
           <button
@@ -103,7 +103,7 @@
         </div>
       </div>
 
-      <div v-if="hasSecondaryBar" class="admin-subbar">
+      <div v-if="hasSecondaryBar" class="admin-subbar" :class="{ 'is-hidden-mobile': mobileMenuOpen }">
         <div class="admin-subbar-inner">
           <nav
             v-if="breadcrumbs.length"
@@ -263,10 +263,13 @@ async function handleSignOut() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   min-height: 60px;
   padding: 8px clamp(16px, 3vw, 32px);
   box-sizing: border-box;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .admin-topbar-start {
@@ -313,7 +316,7 @@ async function handleSignOut() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex: 1;
   min-width: 0;
 }
@@ -321,6 +324,7 @@ async function handleSignOut() {
 .admin-primary-nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
 }
@@ -329,7 +333,7 @@ async function handleSignOut() {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 8px;
   color: var(--admin-text-muted, var(--app-muted));
   font-size: 13.5px;
@@ -375,7 +379,7 @@ async function handleSignOut() {
 .admin-utility-cluster {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -384,6 +388,7 @@ async function handleSignOut() {
   align-items: center;
   min-height: 24px;
   padding: 3px 10px;
+  cursor: default;
   border-radius: 999px;
   border: 1px solid var(--admin-border, #dde1e7);
   background: var(--admin-surface-subtle, #f8f9fb);
@@ -415,10 +420,14 @@ async function handleSignOut() {
 
 .admin-lang-select {
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 6px 32px 6px 12px;
   border: 1.5px solid var(--admin-border-strong, #c8ced8);
   border-radius: 999px;
-  background: var(--admin-surface-subtle, #eef2f9);
+  background-color: var(--admin-surface-subtle, #eef2f9);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2360708f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  appearance: none;
   color: var(--admin-text, #101828);
   font: inherit;
   font-size: 13px;
@@ -469,6 +478,9 @@ async function handleSignOut() {
   min-height: 46px;
   padding: 8px clamp(16px, 3vw, 32px);
   box-sizing: border-box;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .admin-breadcrumbs {
@@ -561,6 +573,20 @@ async function handleSignOut() {
 
   .admin-topbar-collapse.is-open {
     display: flex;
+    position: fixed;
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    left: 0;
+    right: 0;
+    z-index: 410;
+    max-height: calc(100dvh - 60px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    padding: 10px max(12px, env(safe-area-inset-right, 0px)) 14px max(12px, env(safe-area-inset-left, 0px));
+    background: var(--admin-surface, #ffffff);
+    box-shadow: 0 16px 32px -16px rgba(20, 33, 61, 0.28);
+  }
+
+  .admin-subbar.is-hidden-mobile {
+    display: none;
   }
 
   .admin-primary-nav {
@@ -590,6 +616,8 @@ async function handleSignOut() {
 
   .admin-role-badge {
     justify-content: center;
+    align-self: flex-start;
+    width: auto;
   }
 
   .admin-utility-cluster :deep(.admin-theme-control) {

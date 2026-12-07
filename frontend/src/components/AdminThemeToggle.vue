@@ -12,6 +12,7 @@
       class="admin-theme-option"
       :class="{ active: theme === option.value }"
       :aria-pressed="theme === option.value"
+      :aria-label="$t(option.label)"
       @click="setTheme(option.value)"
     >
       <AppIcon :name="option.icon" :size="15" />

@@ -20,14 +20,30 @@
       <p v-if="notice" role="status" class="notice">{{ notice }}</p>
       <p v-if="loading">{{ t('data_library.loading') }}</p>
       <template v-else-if="event">
-        <nav class="data-tabs" :aria-label="t('data_library.modules')">
-          <button type="button" :class="{ active: activeTab === 'unified' }" :disabled="busy" @click="selectTab('unified')">{{ t('data_library.all_points') }}</button>
-          <button v-for="module in event.modules || []" :key="module.id" type="button" :disabled="busy" :class="{ active: activeTab === module.id }" @click="selectTab(module.id)">{{ module.name }}</button>
+        <nav class="data-tabs" role="tablist" :aria-label="t('data_library.modules')">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'unified' ? 'true' : 'false'"
+            :class="{ active: activeTab === 'unified' }"
+            :disabled="busy"
+            @click="selectTab('unified')"
+          >{{ t('data_library.all_points') }}</button>
+          <button
+            v-for="module in event.modules || []"
+            :key="module.id"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === module.id ? 'true' : 'false'"
+            :disabled="busy"
+            :class="{ active: activeTab === module.id }"
+            @click="selectTab(module.id)"
+          >{{ module.name }}</button>
         </nav>
         <section class="toolbar">
           <label>{{ t('data_library.show') }} <select v-model="target" :disabled="busy || dirty"><option value="players">{{ t('data_library.players') }}</option><option value="teams">{{ t('data_library.teams') }}</option></select></label>
           <label v-if="selectedModule && canEditScores">{{ t('data_library.manual_points_for') }}
-            <select :value="manualTarget(selectedModule)" :disabled="busy || dirty" @change="saveTarget($event.target.value)">
+            <select :value="manualTarget(selectedModule)" :disabled="busy || dirty" @change="saveTarget($event.target.value, $event)">
               <option value="players">{{ t('data_library.players') }}</option><option value="teams">{{ t('data_library.teams') }}</option><option value="both">{{ t('data_library.players_and_teams') }}</option>
             </select>
           </label>
@@ -49,17 +65,23 @@
                 </tr></thead>
                 <tbody><tr v-for="(row, index) in rows" :key="row.id" :class="{ edited: hasDraft(row) }">
                   <td class="row-number" data-label="#">{{ index + 1 }}</td>
-                  <th scope="row" class="name-cell" :title="row.id"><input v-if="canEditScores && target === 'players' && row.registered" :aria-label="t('data_library.aria.player_name', { name: row.name })" :disabled="busy" :value="drafts[row.id]?.name ?? row.name" @input="setDraft(row, 'name', $event.target.value)" /><span v-else>{{ row.name }}</span><small>{{ row.id }}</small></th>
+                  <th scope="row" class="name-cell" :title="row.id"><input v-if="canEditScores && target === 'players' && row.registered" maxlength="120" :aria-label="t('data_library.aria.player_name', { name: row.name })" :disabled="busy" :value="drafts[row.id]?.name ?? row.name" @input="setDraft(row, 'name', $event.target.value)" @keydown.enter.prevent="hasDraft(row) && saveRow(row)" @keydown.escape.prevent="cancelDraft(row)" /><span v-else>{{ row.name }}</span><small>{{ row.id }}</small></th>
                   <template v-for="module in visibleModules" :key="module.id">
                     <td v-if="target === 'players' && isGame(module)" :data-label="`${module.name} · ${t('data_library.latest_game')}`">
-                      <input v-if="canEditScores && selectedModule && isEditableGameScore(module) && row.game[module.id] !== undefined" :aria-label="t('data_library.aria.game_points', { name: row.name })" type="number" step="1" :disabled="busy" :value="draft(row, 'game')" @input="setDraft(row, 'game', $event.target.value)" />
+                      <input v-if="canEditScores && selectedModule && isEditableGameScore(module) && row.game[module.id] !== undefined" :aria-label="t('data_library.aria.game_points', { name: row.name })" type="number" step="1" :disabled="busy" :value="draft(row, 'game')" @input="setDraft(row, 'game', $event.target.value)" @keydown.enter.prevent="hasDraft(row) && saveRow(row)" @keydown.escape.prevent="cancelDraft(row)" />
                       <span v-else>{{ row.game[module.id] ?? '—' }}</span>
                     </td>
                     <td v-if="module.type === 'teams'" :data-label="`${module.name} · ${t(target === 'players' ? 'teams_module.earned' : 'teams_module.team_score')}`">{{ row.awards[module.id] ?? 0 }}</td>
-                    <td :data-label="`${module.name} · ${t('data_library.manual_adjustments')}`"><input v-if="canEditScores && selectedModule && row.registered && allowsManual(module, target)" :aria-label="t('data_library.aria.manual_points', { name: row.name })" type="number" step="any" :disabled="busy" :value="draft(row, 'manual')" @input="setDraft(row, 'manual', $event.target.value)" /><span v-else>{{ row.manual[module.id] ?? 0 }}</span></td>
+                    <td :data-label="`${module.name} · ${t('data_library.manual_adjustments')}`"><input v-if="canEditScores && selectedModule && row.registered && allowsManual(module, target)" :aria-label="t('data_library.aria.manual_points', { name: row.name })" type="number" step="any" :disabled="busy" :value="draft(row, 'manual')" @input="setDraft(row, 'manual', $event.target.value)" @keydown.enter.prevent="hasDraft(row) && saveRow(row)" @keydown.escape.prevent="cancelDraft(row)" /><span v-else>{{ row.manual[module.id] ?? 0 }}</span></td>
                   </template>
                   <td class="total-cell" :data-label="t('data_library.total_points')"><strong>{{ row.total }}</strong></td>
-                  <td v-if="canEditScores" class="actions-cell" :data-label="t('data_library.actions')"><button type="button" :disabled="busy || !hasDraft(row)" @click="saveRow(row)">{{ t('data_library.save') }}</button><button v-if="hasDraft(row)" type="button" :disabled="busy" @click="delete drafts[row.id]">{{ t('common.cancel') }}</button></td>
+                  <td v-if="canEditScores" class="actions-cell" :data-label="t('data_library.actions')">
+                    <template v-if="hasDraft(row)">
+                      <button type="button" :disabled="busy" @click="saveRow(row)">{{ t('data_library.save') }}</button>
+                      <button type="button" :disabled="busy" @click="cancelDraft(row)">{{ t('common.cancel') }}</button>
+                    </template>
+                    <span v-else class="actions-idle">—</span>
+                  </td>
                 </tr></tbody>
               </table>
             </div>
@@ -165,10 +187,37 @@ async function loadResponses() {
 async function selectTab(id) {
   if (Object.keys(drafts.value).length) { error.value = t('data_library.errors.save_or_cancel_tab'); return }
   activeTab.value = id; error.value = ''; notice.value = ''
-  try { await loadResponses() } catch (err) { error.value = err.message }
+  try { await loadResponses() } catch (err) { if (activeTab.value === id) error.value = err.message }
 }
-function draft(row, kind) { return drafts.value[row.id]?.[kind] ?? row[kind][activeTab.value] ?? 0 }
-function setDraft(row, kind, value) { drafts.value[row.id] = { ...drafts.value[row.id], [kind]: value } }
+function draft(row, kind) {
+  if (drafts.value[row.id]?.[kind] !== undefined) return drafts.value[row.id][kind]
+  const raw = row[kind]?.[activeTab.value]
+  return raw !== undefined ? raw : (kind === 'game' ? '' : 0)
+}
+function setDraft(row, kind, value) {
+  const baseline = kind === 'name'
+    ? String(row.name ?? '')
+    : String(row[kind]?.[activeTab.value] ?? (kind === 'game' ? '' : 0))
+  const nextRow = { ...drafts.value[row.id] }
+  if (String(value) === baseline) {
+    delete nextRow[kind]
+  } else {
+    nextRow[kind] = value
+  }
+  if (Object.keys(nextRow).length === 0) {
+    const next = { ...drafts.value }
+    delete next[row.id]
+    drafts.value = next
+  } else {
+    drafts.value[row.id] = nextRow
+  }
+}
+function cancelDraft(row) {
+  if (!drafts.value[row.id]) return
+  const next = { ...drafts.value }
+  delete next[row.id]
+  drafts.value = next
+}
 function hasDraft(row) { return !!drafts.value[row.id] }
 async function refreshScores() {
   const [updatedScores, updatedParticipants] = await Promise.all([request(path('/scores')), request(path('/participants'))])
@@ -208,13 +257,18 @@ async function saveRow(row) {
     try { await refreshScores() } catch {  }
   } finally { busy.value = false }
 }
-async function saveTarget(value) {
+async function saveTarget(value, event) {
   busy.value = true; error.value = ''
   try {
     await request(modulePath() + '/manual-score-target', 'PUT', { target: value })
     selectedModule.value.data = { ...selectedModule.value.data, manualScoreTarget: value }; drafts.value = {}
     notice.value = t('data_library.notices.manual_target_saved')
-  } catch (err) { error.value = err.message } finally { busy.value = false }
+  } catch (err) {
+    error.value = err.message
+    if (event?.target && selectedModule.value) {
+      event.target.value = manualTarget(selectedModule.value)
+    }
+  } finally { busy.value = false }
 }
 function fieldLabel(key) {
   const field = selectedModule.value?.data?.timeline?.find(step => step.id === key)
@@ -324,7 +378,7 @@ p { color: var(--muted); margin: 12px 0; text-wrap: pretty; overflow-wrap: break
 }
 .data-page button { cursor: pointer; white-space: nowrap; }
 .data-page button:hover:not(:disabled) { background: #444b52; border-color: #68737d; }
-.data-page button:disabled { color: #8e979f; background: transparent; border-color: #454a50; cursor: default; }
+.data-page button:disabled { color: var(--admin-text-muted, #8e979f); background: transparent; border-color: var(--admin-border, #454a50); opacity: 0.55; cursor: default; }
 .data-page :is(button, select, input, .table-wrap):focus-visible { outline: 2px solid #91acbf; outline-offset: 2px; }
 .data-tabs {
   display: flex;
@@ -401,7 +455,7 @@ label { display: inline-flex; align-items: center; gap: 9px; color: var(--muted,
   border: 1px solid #50575e;
   scrollbar-color: #626c75 #30353a;
 }
-table { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: max-content; table-layout: fixed; font-variant-numeric: tabular-nums; }
 th, td { height: 42px; padding: 5px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: right; background: var(--sheet); vertical-align: middle; }
 th:last-child, td:last-child { border-right: 0; }
 thead th { position: sticky; top: 0; z-index: 3; height: 52px; background: #3c4248; color: #d1d8de; font-size: 12px; font-weight: 600; border-bottom-color: #59626b; }
@@ -414,7 +468,8 @@ thead th { position: sticky; top: 0; z-index: 3; height: 52px; background: #3c42
 thead .row-number, thead .name-cell { z-index: 4; background: #3b4249; }
 .total-cell { width: 130px; background: #3a4249; }
 .actions-cell { width: 152px; text-align: left; white-space: nowrap; }
-.data-page .actions-cell button { min-height: 25px; font-size: 11px; padding: 3px 8px; margin-right: 5px; }
+.actions-idle { color: var(--admin-text-dim, #667085); font-size: 13px; }
+.data-page .actions-cell button { min-height: 28px; font-size: 12px; padding: 4px 10px; margin-right: 5px; }
 tbody tr:nth-child(even) > td:not(.row-number):not(.total-cell), tbody tr:nth-child(even) > .name-cell { background: #363a3f; }
 tbody tr:hover > td:not(.row-number), tbody tr:hover > .name-cell { background: #404951; }
 tbody tr.edited > td:not(.row-number), tbody tr.edited > .name-cell { background: #414a40; }
@@ -426,7 +481,26 @@ tbody tr.edited > td:not(.row-number), tbody tr.edited > .name-cell { background
 .data-page td input:hover:not(:disabled) { border-color: #71818e; background: #3f474e; }
 .data-page td input:focus { border-color: #92b0c5; outline: 1px solid #92b0c5; outline-offset: 0; background: #29343e; }
 .data-page td input:disabled { color: var(--muted); }
-.data-page .name-cell input { width: 100%; min-width: 0; background: transparent; font-weight: 500; }
+.data-page .name-cell input {
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.data-page .name-cell input:hover:not(:disabled) {
+  border-color: var(--admin-border-strong, #71818e);
+  background: var(--admin-surface-hover, #3f474e);
+}
+.data-page .name-cell input:focus {
+  border-color: var(--admin-primary, #92b0c5);
+  background: var(--admin-input-focus, var(--admin-surface));
+  outline: 1px solid var(--admin-primary, #92b0c5);
+  outline-offset: 0;
+}
 .sheet-status { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; font-size: 11px; color: var(--muted); background: #363c42; border: 1px solid #50575e; border-top: 0; }
 .error, .notice { padding: 9px 12px; border: 1px solid; border-radius: 4px; font-size: 12px; overflow-wrap: break-word; }
 .error { color: #edc0b9; background: #493b3b; border-color: #755751; }
@@ -463,11 +537,32 @@ article label { margin: 4px 16px 4px 0; }
     padding: 8px;
     gap: 6px;
     background-image: none;
+    border-radius: 8px;
+    border: 1px solid var(--admin-border, #50575f);
   }
 
   .data-page .data-tabs button {
     border-radius: 8px;
     border: 1px solid var(--admin-border, #50575f);
+  }
+
+  :global(html[data-admin-appearance="true"] main.data-page nav button) {
+    border-color: var(--admin-border) !important;
+  }
+
+  :global(html[data-admin-appearance="true"] main.data-page nav button.active) {
+    box-shadow: none !important;
+  }
+
+  .toolbar {
+    margin-top: 8px;
+    border-top: 1px solid var(--admin-border, #4b525a) !important;
+    border-radius: 8px !important;
+  }
+
+  .data-page .name-cell input {
+    border-color: var(--admin-border, #50575f);
+    background: var(--admin-surface, #292c30);
   }
 
   .data-page button,

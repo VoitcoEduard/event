@@ -93,6 +93,17 @@
                   role="menu"
                 >
                   <button
+                    v-if="supportsTemplates"
+                    type="button"
+                    role="menuitem"
+                    class="editor-btn editor-btn--secondary secondary-action-btn mobile-only-library-btn"
+                    @click="overflowOpen = false; openLibraryModal()"
+                  >
+                    <AppIcon name="book" :size="15" aria-hidden="true" />
+                    <span>{{ $t('quiz_config.load_library') }}</span>
+                  </button>
+
+                  <button
                     v-if="supportsJson"
                     type="button"
                     role="menuitem"
@@ -157,6 +168,7 @@
                 <span
                   v-if="isDirty"
                   class="dirty-dot"
+                  role="status"
                   :title="$t('module_editor.unsaved_indicator')"
                   :aria-label="$t('module_editor.unsaved_indicator')"
                 ></span>
@@ -1734,6 +1746,10 @@ onUnmounted(() => {
   gap: 8px;
 }
 
+.mobile-only-library-btn {
+  display: none;
+}
+
 .editor-body {
   max-width: 1440px;
   margin: 0 auto;
@@ -2220,6 +2236,16 @@ onUnmounted(() => {
   .editor-actions {
     width: 100%;
     justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .load-library-btn {
+    display: none;
+  }
+
+  .mobile-only-library-btn {
+    display: inline-flex;
   }
 
   .overflow-menu-toggle {

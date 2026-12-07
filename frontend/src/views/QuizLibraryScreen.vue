@@ -172,6 +172,9 @@
                   <h2 class="track-name">{{ track.name }}</h2>
                   <p class="track-date">{{ $t('library.meta.added') }}: {{ formatDate(track.createdAt) }}</p>
                 </div>
+                <div class="track-preview">
+                  <audio controls :src="`${API_BASE_URL}${track.url}`" class="audio-player"></audio>
+                </div>
                 <div class="track-actions">
                   <button
                     type="button"
@@ -181,9 +184,6 @@
                   >
                     <AppIcon name="trash" :size="17" aria-hidden="true" />
                   </button>
-                </div>
-                <div class="track-preview">
-                  <audio controls :src="`${API_BASE_URL}${track.url}`" class="audio-player"></audio>
                 </div>
               </div>
             </div>
@@ -206,7 +206,9 @@
                   {{ $t('library.solo_badge') }}
                 </span>
               </div>
-              <p class="template-desc">{{ template.description || $t('library.meta.no_desc') }}</p>
+              <p class="template-desc" :class="{ 'is-empty': !template.description }">
+                {{ template.description || $t('library.meta.no_desc') }}
+              </p>
               <div class="template-meta">
                 <span class="question-count">{{ formatTemplateItemCount(template) }}</span>
                 <span class="created-at">{{ formatDate(template.createdAt) }}</span>
@@ -966,19 +968,24 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  background: rgba(99, 102, 241, 0.14);
-  color: #4338ca;
-  border: 1px solid rgba(99, 102, 241, 0.35);
+  background: var(--app-violet-bg, rgba(99, 102, 241, 0.14));
+  color: var(--app-violet-ink, #4338ca);
+  border: 1px solid color-mix(in srgb, var(--app-violet-ink, #4338ca) 35%, transparent);
 }
 
 .template-desc {
   font-size: 14px;
   line-height: 1.45;
-  color: #aaa;
+  color: var(--admin-text-muted, #aaa);
   margin: 0;
   flex: 1;
   overflow-wrap: break-word;
   text-wrap: pretty;
+}
+
+.template-desc.is-empty {
+  font-style: italic;
+  color: var(--admin-text-dim, #888);
 }
 
 .template-meta {
@@ -988,9 +995,8 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 6px 12px;
   font-size: 12px;
-  color: #888;
-  border-top: 1px solid #333;
-  padding-top: 10px;
+  color: var(--admin-text-dim, #888);
+  padding-top: 2px;
 }
 
 .card-actions {
@@ -998,7 +1004,11 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--admin-border, #333);
+}
+
+.card-actions .delete-btn {
+  margin-left: auto;
 }
 
 .card-action-btn {
@@ -1032,7 +1042,7 @@ onUnmounted(() => {
   min-inline-size: 36px;
 }
 .icon-btn:hover { background-color: #333; color: white; }
-.delete-btn:hover { color: #ff3b30; }
+.delete-btn:hover { color: var(--admin-danger, #ff3b30); }
 
 .screensaver-view {
   padding: 0;
@@ -1263,6 +1273,10 @@ onUnmounted(() => {
     min-block-size: 44px;
   }
 
+  .card-actions .delete-btn {
+    margin-left: 0;
+  }
+
   .icon-btn {
     min-block-size: 44px;
     min-inline-size: 44px;
@@ -1281,7 +1295,13 @@ onUnmounted(() => {
 
   .track-preview {
     grid-column: 1 / -1;
+    grid-row: 2;
     width: 100%;
+  }
+
+  .track-actions {
+    grid-row: 1;
+    grid-column: 3;
   }
 
   .audio-player {

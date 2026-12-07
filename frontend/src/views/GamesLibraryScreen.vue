@@ -93,7 +93,7 @@
           </button>
           <button type="button" class="format-option" @click="createNewGame('wrong-pictures')">
             <span class="format-icon format-icon--wp">
-              <AppIcon name="search" :size="22" aria-hidden="true" />
+              <AppIcon name="image" :size="22" aria-hidden="true" />
             </span>
             <span class="format-body">
               <span class="format-title">{{ $t('games_hub.format_wp_title') }}</span>
@@ -144,25 +144,31 @@
               type="button"
               class="filter-pill"
               :class="{ active: typeFilter === 'all' }"
+              :aria-pressed="typeFilter === 'all' ? 'true' : 'false'"
               @click="typeFilter = 'all'"
             >
-              {{ $t('games_hub.filter_all') }}
+              <span>{{ $t('games_hub.filter_all') }}</span>
+              <span class="filter-count">{{ scopeGames.length }}</span>
             </button>
             <button
               type="button"
               class="filter-pill"
               :class="{ active: typeFilter === 'quiz' }"
+              :aria-pressed="typeFilter === 'quiz' ? 'true' : 'false'"
               @click="typeFilter = 'quiz'"
             >
-              {{ $t('games_hub.filter_quiz') }}
+              <span>{{ $t('games_hub.filter_quiz') }}</span>
+              <span class="filter-count">{{ quizGameCount }}</span>
             </button>
             <button
               type="button"
               class="filter-pill"
               :class="{ active: typeFilter === 'wrong_pictures' }"
+              :aria-pressed="typeFilter === 'wrong_pictures' ? 'true' : 'false'"
               @click="typeFilter = 'wrong_pictures'"
             >
-              {{ $t('games_hub.filter_wrong_pictures') }}
+              <span>{{ $t('games_hub.filter_wrong_pictures') }}</span>
+              <span class="filter-count">{{ wrongPicturesGameCount }}</span>
             </button>
           </div>
 
@@ -175,6 +181,15 @@
               :placeholder="$t('games_hub.search_placeholder')"
               :aria-label="$t('games_hub.search_placeholder')"
             />
+            <button
+              v-if="searchQuery"
+              type="button"
+              class="search-clear"
+              :aria-label="$t('common.clear')"
+              @click="searchQuery = ''"
+            >
+              <AppIcon name="close" :size="14" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>
@@ -232,7 +247,7 @@
           >
             <div class="game-card-top">
               <span class="type-badge" :class="`type-badge--${tpl.moduleType}`">
-                <AppIcon :name="tpl.moduleType === 'wrong_pictures' ? 'search' : 'quiz'" :size="13" aria-hidden="true" />
+                <AppIcon :name="tpl.moduleType === 'wrong_pictures' ? 'image' : 'quiz'" :size="13" aria-hidden="true" />
                 <span>{{ formatTypeLabel(tpl.moduleType) }}</span>
               </span>
               <div class="card-badges">
@@ -247,7 +262,7 @@
             </div>
 
             <h2 class="game-card-title">{{ tpl.name }}</h2>
-            <p class="game-card-desc">{{ tpl.description || $t('library.meta.no_desc') }}</p>
+            <p v-if="tpl.description" class="game-card-desc">{{ tpl.description }}</p>
 
             <div class="game-card-primary">
               <button
@@ -264,7 +279,7 @@
             <div class="game-card-secondary">
               <button
                 type="button"
-                class="card-util-btn"
+                class="card-util-btn card-preview-btn"
                 :aria-label="`${$t('games_hub.preview_btn')} ${tpl.name}`"
                 @click="previewTemplate = tpl"
               >
@@ -275,7 +290,7 @@
               <button
                 v-if="scope === 'catalog'"
                 type="button"
-                class="card-util-btn"
+                class="card-util-btn card-copy-btn"
                 :disabled="duplicatingId === tpl.id"
                 :aria-label="`${$t('games_hub.copy_to_mine_btn')} ${tpl.name}`"
                 @click="handleDuplicate(tpl)"
@@ -295,26 +310,47 @@
                 <span>{{ $t('admin.edit_btn') }}</span>
               </button>
 
-              <button
-                v-if="canEditTemplate(tpl)"
-                type="button"
-                class="card-util-btn"
-                :aria-label="`${$t('library.actions.export_btn')} ${tpl.name}`"
-                @click="exportGame(tpl)"
-              >
-                <AppIcon name="download" :size="15" aria-hidden="true" />
-                <span>{{ $t('library.actions.export_btn') }}</span>
-              </button>
-
-              <button
-                v-if="canEditTemplate(tpl)"
-                type="button"
-                class="card-util-btn card-util-btn--danger"
-                :aria-label="`${$t('admin.delete_btn')} ${tpl.name}`"
-                @click="handleDelete(tpl)"
-              >
-                <AppIcon name="trash" :size="15" aria-hidden="true" />
-              </button>
+              <div v-if="canEditTemplate(tpl)" class="card-overflow">
+                <button
+                  type="button"
+                  class="card-util-btn card-overflow-btn"
+                  :aria-label="`${$t('games_hub.more_actions')} ${tpl.name}`"
+                  :aria-expanded="openOverflowId === tpl.id ? 'true' : 'false'"
+                  :aria-haspopup="true"
+                  @click="openOverflowId = openOverflowId === tpl.id ? '' : tpl.id"
+                >
+                  <AppIcon name="moreVertical" :size="16" aria-hidden="true" />
+                </button>
+                <template v-if="openOverflowId === tpl.id">
+                  <button
+                    type="button"
+                    class="card-menu-scrim"
+                    :aria-label="$t('common.close')"
+                    tabindex="-1"
+                    @click="openOverflowId = ''"
+                  ></button>
+                  <div class="card-menu" role="menu">
+                    <button
+                      type="button"
+                      class="card-menu-item"
+                      role="menuitem"
+                      @click="openOverflowId = ''; exportGame(tpl)"
+                    >
+                      <AppIcon name="download" :size="15" aria-hidden="true" />
+                      <span>{{ $t('library.actions.export_btn') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="card-menu-item card-menu-item--danger"
+                      role="menuitem"
+                      @click="openOverflowId = ''; handleDelete(tpl)"
+                    >
+                      <AppIcon name="trash" :size="15" aria-hidden="true" />
+                      <span>{{ $t('admin.delete_btn') }}</span>
+                    </button>
+                  </div>
+                </template>
+              </div>
             </div>
           </article>
         </div>
@@ -430,6 +466,7 @@ const createPickerOpen = ref(false)
 const launchingId = ref('')
 const duplicatingId = ref('')
 const endingGameId = ref('')
+const openOverflowId = ref('')
 const previewTemplate = ref(null)
 const importInputRef = ref(null)
 
@@ -458,8 +495,14 @@ const myGames = computed(() =>
   ))
 )
 
+const scopeGames = computed(() => (scope.value === 'mine' ? myGames.value : catalogGames.value))
+
+const quizGameCount = computed(() => scopeGames.value.filter(tpl => tpl.moduleType === 'quiz').length)
+
+const wrongPicturesGameCount = computed(() => scopeGames.value.filter(tpl => tpl.moduleType === 'wrong_pictures').length)
+
 const visibleGames = computed(() => {
-  const base = scope.value === 'mine' ? myGames.value : catalogGames.value
+  const base = scopeGames.value
   const q = searchQuery.value.trim().toLowerCase()
   return base.filter(tpl => {
     if (typeFilter.value !== 'all' && tpl.moduleType !== typeFilter.value) {
@@ -1042,9 +1085,9 @@ onMounted(() => {
 }
 
 .scope-tab.active .tab-count {
-  background: var(--admin-surface, #ffffff);
-  color: var(--admin-primary, #0969da);
-  border-color: color-mix(in srgb, var(--admin-primary, #0969da) 30%, var(--admin-border, #dde1e7));
+  background: var(--admin-primary-soft, #eef4ff);
+  color: var(--admin-primary, #2563eb);
+  border-color: color-mix(in srgb, var(--admin-primary, #2563eb) 30%, var(--admin-border, #dde1e7));
 }
 
 .toolbar-controls {
@@ -1062,6 +1105,9 @@ onMounted(() => {
 }
 
 .filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-height: 36px;
   padding: 6px 13px;
   border-radius: 999px;
@@ -1075,9 +1121,26 @@ onMounted(() => {
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
 
+.filter-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--admin-surface-subtle, #eef2f9);
+  border: 1px solid var(--admin-border, #dde1e7);
+  color: var(--admin-text-muted, #475467);
+}
+
+.filter-pill.active .filter-count {
+  background: var(--admin-surface, #ffffff);
+  color: var(--admin-primary, #0969da);
+  border-color: color-mix(in srgb, var(--admin-primary, #0969da) 30%, var(--admin-border, #dde1e7));
+}
+
 .filter-pill:hover {
   color: var(--admin-text, #101828);
   border-color: var(--admin-primary-border, #93b4f8);
+  background: var(--admin-surface-hover, #e3eaf7);
 }
 
 .filter-pill.active {
@@ -1101,8 +1164,8 @@ onMounted(() => {
 
 .search-input {
   min-height: 38px;
-  width: 220px;
-  padding: 7px 14px 7px 36px;
+  width: 240px;
+  padding: 7px 38px 7px 36px;
   border-radius: 999px;
   border: 1.5px solid var(--admin-border-strong, #c8ced8);
   background: var(--admin-surface-subtle, #eef2f9);
@@ -1119,9 +1182,29 @@ onMounted(() => {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary-solid, #2563eb) 16%, transparent);
 }
 
+.search-clear {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--admin-text-dim, #667085);
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background: var(--admin-surface-hover, #e3eaf7);
+  color: var(--admin-text, #101828);
+}
+
 .games-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
 }
 
@@ -1193,8 +1276,8 @@ onMounted(() => {
 }
 
 .item-count {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--admin-text-muted, #475467);
 }
 
@@ -1205,6 +1288,10 @@ onMounted(() => {
   line-height: 1.3;
   color: var(--admin-text, #101828);
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .game-card-desc {
@@ -1212,11 +1299,16 @@ onMounted(() => {
   font-size: 13.5px;
   color: var(--admin-text-muted, #475467);
   line-height: 1.45;
-  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .game-card-primary {
-  margin-top: 6px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 
 .launch-btn {
@@ -1251,7 +1343,7 @@ onMounted(() => {
 
 .game-card-secondary {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 6px;
   flex-wrap: wrap;
 }
@@ -1260,19 +1352,30 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 5px 11px;
-  border-radius: 8px;
+  gap: 4px;
+  min-height: 36px;
+  padding: 5px 6px;
+  border-radius: 10px;
   border: 1px solid var(--admin-border-strong, #c8ced8);
   background: var(--admin-surface-subtle, #eef2f9);
   color: var(--admin-text, #14213d);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
   flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.card-util-btn span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-util-btn:hover:not(:disabled) {
@@ -1281,13 +1384,64 @@ onMounted(() => {
   color: var(--admin-text, #101828);
 }
 
-.card-util-btn--danger {
-  flex: 0 0 auto;
-  color: var(--admin-danger, #b42318);
+.card-overflow {
+  position: relative;
+  display: flex;
+  flex: 0 0 36px;
+  min-width: 0;
 }
 
-.card-util-btn--danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--admin-danger, #b42318) 12%, var(--admin-surface, #ffffff));
+.card-overflow-btn {
+  width: 100%;
+}
+
+.card-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: none;
+  background: transparent;
+  cursor: default;
+}
+
+.card-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--admin-border, var(--app-border));
+  background: var(--admin-surface, var(--app-card));
+  box-shadow: var(--app-shadow-lift);
+}
+
+.card-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--admin-text, var(--app-ink));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.card-menu-item:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
+
+.card-menu-item--danger {
   color: var(--admin-danger, #b42318);
 }
 
@@ -1455,14 +1609,69 @@ onMounted(() => {
   .scope-tab {
     flex: 1;
     justify-content: center;
+    min-height: 44px;
+  }
+
+  .filter-pill {
+    min-height: 44px;
   }
 
   .search-input {
     width: 100%;
+    min-height: 44px;
   }
 
   .search-box {
     width: 100%;
+  }
+
+  .portal-link,
+  .secondary-action-btn,
+  .primary-action-btn {
+    min-height: 44px;
+  }
+
+  .primary-action-btn {
+    order: -1;
+    flex: 1 1 100%;
+  }
+
+  .portal-link,
+  .secondary-action-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .scope-tab {
+    font-size: 12.5px;
+    padding: 6px 10px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .launch-btn,
+  .card-util-btn {
+    min-height: 44px;
+  }
+
+  .game-card-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .card-util-btn {
+    flex: 1 1 0;
+  }
+
+  .card-util-btn.card-preview-btn,
+  .card-util-btn.card-copy-btn {
+    flex: 1 1 calc(50% - 3px);
+    white-space: normal;
+  }
+
+  .card-overflow {
+    flex: 0 0 44px;
   }
 }
 

@@ -71,17 +71,7 @@
             {{ $t('solo.continue_verse.word_count_cue', { count: currentRound.wordCount }) }}
           </span>
           <button
-            v-if="!roundFeedback && !hintData && !visibleRef"
-            type="button"
-            class="sg-hint-btn"
-            :disabled="hintLoading"
-            data-testid="cv-hint-btn"
-            @click="handleRequestHint"
-          >
-            {{ hintLoading ? $t('common.loading') : $t('solo.continue_verse.hint_btn') }}
-          </button>
-          <button
-            v-else-if="!roundFeedback && !hintData && isTypeRound"
+            v-if="!roundFeedback && !hintData && (!visibleRef || isTypeRound)"
             type="button"
             class="sg-hint-btn"
             :disabled="hintLoading"
@@ -547,9 +537,20 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.cv-translation-badge {
-  color: #4d3c2e;
-  font-weight: 600;
+:deep(.sg-mode-grid) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:deep(.sg-mode-card.is-active .sg-mode-card__count) {
+  background: var(--solo-surface);
+  color: var(--solo-accent-strong);
+  border: 1px solid var(--solo-accent-line);
+}
+
+@media (max-width: 640px) {
+  :deep(.sg-mode-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .cv-stage {
@@ -596,28 +597,28 @@ onBeforeUnmount(() => {
   padding: 2px 10px;
   margin: 0 4px;
   border-radius: 8px;
-  background: #fdf1dc;
-  border: 1px dashed #d7b967;
-  color: #704b16;
+  background: var(--app-amber-bg);
+  border: 1px dashed color-mix(in srgb, var(--app-amber-ink) 55%, transparent);
+  color: var(--app-amber-ink);
   font-weight: 700;
 }
 
 .cv-blank-slot.is-filled.is-correct {
-  background: #eaf3eb;
-  border-color: #9fc5a5;
-  color: #265332;
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
+  color: var(--app-mint-ink);
 }
 
 .cv-blank-slot.is-filled.is-partial {
-  background: #fdf1dc;
-  border-color: #e4c188;
-  color: #704b16;
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 45%, transparent);
+  color: var(--app-amber-ink);
 }
 
 .cv-blank-slot.is-filled.is-incorrect {
-  background: #fbeceb;
-  border-color: #e8b8b2;
-  color: #89302b;
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 45%, transparent);
+  color: var(--app-rose-ink);
 }
 
 .cv-options-list {
@@ -632,14 +633,13 @@ onBeforeUnmount(() => {
   gap: 12px;
   padding: 14px 16px;
   border-radius: 14px;
-  border: 1px solid #d9c7b0;
+  border: 1px solid var(--solo-border);
   background: var(--solo-surface);
   color: var(--solo-ink-body);
   text-align: left;
   font-weight: 600;
   font-size: 0.98rem;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(92, 62, 34, 0.05);
 }
 
 .cv-option-btn:hover:not(:disabled) {
@@ -649,15 +649,15 @@ onBeforeUnmount(() => {
 
 .cv-option-btn.is-correct,
 .cv-option-btn.is-reveal {
-  color: #265332;
-  background: #eaf3eb;
-  border-color: #9fc5a5;
+  color: var(--app-mint-ink);
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
 }
 
 .cv-option-btn.is-wrong {
-  color: #89302b;
-  background: #fbeceb;
-  border-color: #e8b8b2;
+  color: var(--app-rose-ink);
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 45%, transparent);
 }
 
 .cv-kbd {
@@ -668,6 +668,12 @@ onBeforeUnmount(() => {
   color: var(--solo-ink-muted);
   background: var(--solo-surface-warm);
   border: 1px solid var(--solo-border);
+}
+
+@media (max-width: 520px), (pointer: coarse) {
+  .cv-kbd {
+    display: none;
+  }
 }
 
 .cv-type-form {
@@ -714,7 +720,7 @@ onBeforeUnmount(() => {
 
 .cv-points-chip {
   font-weight: 800;
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .cv-word-diff {
@@ -733,21 +739,21 @@ onBeforeUnmount(() => {
 }
 
 .cv-diff-chip.is-matched {
-  background: #eaf3eb;
-  border-color: #9fc5a5;
-  color: #265332;
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
+  color: var(--app-mint-ink);
 }
 
 .cv-diff-chip.is-close {
-  background: #fdf1dc;
-  border-color: #e4c188;
-  color: #704b16;
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 45%, transparent);
+  color: var(--app-amber-ink);
 }
 
 .cv-diff-chip.is-missed {
-  background: #fbeceb;
-  border-color: #e8b8b2;
-  color: #89302b;
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 45%, transparent);
+  color: var(--app-rose-ink);
 }
 
 .cv-feedback__text,
@@ -774,8 +780,8 @@ onBeforeUnmount(() => {
 }
 
 .cv-history-item__missing {
-  background: #fdf1dc;
-  color: #704b16;
+  background: var(--app-amber-bg);
+  color: var(--app-amber-ink);
   padding: 1px 5px;
   border-radius: 4px;
 }
