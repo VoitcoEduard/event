@@ -33,6 +33,7 @@ type Handler struct {
 	deps                  Dependencies
 	checkParticipantProof func(ctx context.Context, eventID, participantID, secret string) (bool, bool, error)
 	getEvent              func(ctx context.Context, id string) (*models.Event, error)
+	resolveUser           func(r *http.Request) (auth.User, bool)
 }
 
 func New(deps Dependencies) *Handler {

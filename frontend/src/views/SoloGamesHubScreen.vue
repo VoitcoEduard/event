@@ -17,7 +17,7 @@
           >
             <AppIcon name="user" :size="15" aria-hidden="true" />
             <span class="nickname-label-full">{{ player ? player.displayName : $t('solo.hub.set_nickname') }}</span>
-            <span class="nickname-label-short" aria-hidden="true">{{ player ? player.displayName : 'Nickname' }}</span>
+            <span class="nickname-label-short" aria-hidden="true">{{ player ? player.displayName : $t('solo.hub.nickname_short') }}</span>
           </button>
 
           <AdminThemeToggle variant="inline" />

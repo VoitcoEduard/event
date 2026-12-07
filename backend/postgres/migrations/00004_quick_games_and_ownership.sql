@@ -1,4 +1,7 @@
 -- +goose Up
+-- Pre-existing events and templates retain NULL owner_user_id (admin-managed
+-- legacy/shared items; templates default to 'public'). Admins may reassign
+-- owner_user_id via PUT /events/{id} or PUT /templates/{id}.
 ALTER TABLE events
     ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'event' CHECK (kind IN ('event', 'quick_game')),
     ADD COLUMN IF NOT EXISTS owner_user_id text REFERENCES auth_users(id) ON DELETE SET NULL,

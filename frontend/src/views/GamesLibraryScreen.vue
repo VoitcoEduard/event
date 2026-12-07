@@ -488,11 +488,10 @@ const catalogGames = computed(() =>
 )
 
 const myGames = computed(() =>
-  playableTemplates.value.filter(tpl => (
-    tpl.visibility === 'private' ||
-    (currentUserId.value && tpl.ownerUserID === currentUserId.value) ||
-    (currentUserId.value && tpl.ownerUserId === currentUserId.value)
-  ))
+  playableTemplates.value.filter(tpl => {
+    const ownerId = tpl.ownerUserId || tpl.ownerUserID || ''
+    return Boolean(currentUserId.value && ownerId === currentUserId.value)
+  })
 )
 
 const scopeGames = computed(() => (scope.value === 'mine' ? myGames.value : catalogGames.value))
@@ -548,7 +547,7 @@ function formatItemCount(tpl) {
 function canEditTemplate(tpl) {
   if (isAdmin.value) return true
   const ownerId = tpl.ownerUserId || tpl.ownerUserID || ''
-  return Boolean(currentUserId.value && ownerId === currentUserId.value && tpl.visibility === 'private')
+  return Boolean(currentUserId.value && ownerId === currentUserId.value)
 }
 
 function tabForModuleType(moduleType) {
@@ -629,9 +628,9 @@ async function handleDelete(tpl) {
   const confirmed = await confirmDialog({
     title: t('library.actions.delete_title'),
     message: t('library.actions.delete_confirm', { name: tpl.name }),
-    confirmText: t('admin.delete_btn'),
-    cancelText: t('admin.cancel_btn'),
-    variant: 'danger'
+    confirmLabel: t('admin.delete_btn'),
+    cancelLabel: t('admin.cancel_btn'),
+    destructive: true
   })
   if (!confirmed) return
   try {
@@ -652,9 +651,9 @@ async function handleEndActiveGame(game) {
   const confirmed = await confirmDialog({
     title: t('games_hub.end_game_confirm_title'),
     message: t('games_hub.end_game_confirm_msg', { name: game.name, pin: game.pin }),
-    confirmText: t('games_hub.end_game_btn'),
-    cancelText: t('admin.cancel_btn'),
-    variant: 'danger'
+    confirmLabel: t('games_hub.end_game_btn'),
+    cancelLabel: t('admin.cancel_btn'),
+    destructive: true
   })
   if (!confirmed) return
   endingGameId.value = game.eventId

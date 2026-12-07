@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import enLocale from '../src/locales/en.json'
 import QuizPlayerScreen from '../src/views/QuizPlayerScreen.vue'
 import { questionCache } from '../src/utils/questionCache'
+
+function resolveEn(key, fallback) {
+  let value = enLocale
+  for (const part of String(key).split('.')) {
+    value = value && typeof value === 'object' ? value[part] : undefined
+  }
+  if (typeof value === 'string') return value
+  return typeof fallback === 'string' ? fallback : key
+}
 
 const { wsHandlers, mockQuizWS, mockSignalQueue } = vi.hoisted(() => {
   const wsHandlers = new Map()
@@ -33,7 +43,7 @@ vi.mock('vue-router', () => ({
 }))
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (k, f) => f || k, locale: { value: 'en' } }),
+  useI18n: () => ({ t: (k, f) => resolveEn(k, f), locale: { value: 'en' } }),
 }))
 
 vi.mock('../src/services/websocket', () => ({ quizWS: mockQuizWS }))
@@ -47,7 +57,7 @@ vi.mock('../src/utils', () => ({
 let wrapper = null
 const mountOpts = {
   global: {
-    mocks: { $t: (k, f) => f || k, $i18n: { locale: 'en' } },
+    mocks: { $t: (k, f) => resolveEn(k, f), $i18n: { locale: 'en' } },
     stubs: {
       AppIcon: true,
       RangeComponent: true,
@@ -216,7 +226,7 @@ describe('QuizPlayerScreen UX audit regressions (H1, L10, L11)', () => {
     await flushPromises()
 
     expect(wrapper.find('.lobby-wait-msg').exists()).toBe(true)
-    expect(wrapper.find('.lobby-wait-msg').text()).toBe('quiz.player.waiting_for_host')
+    expect(wrapper.find('.lobby-wait-msg').text()).toBe(enLocale.quiz.player.waiting_for_host)
 
     mockQuizWS.emit('data:batch', {
       batchIndex: 0,

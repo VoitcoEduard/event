@@ -1,8 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import enLocale from '../src/locales/en.json'
 import SoloGamePlayScreen from '../src/views/SoloGamePlayScreen.vue'
 import SoloQuizPlayer from '../src/components/SoloQuizPlayer.vue'
 import SoloPostGameSummary from '../src/components/SoloPostGameSummary.vue'
+
+function resolveEn(key, paramsOrFallback, maybeFallback) {
+  let value = enLocale
+  for (const part of String(key).split('.')) {
+    value = value && typeof value === 'object' ? value[part] : undefined
+  }
+  if (typeof value === 'string') {
+    if (paramsOrFallback && typeof paramsOrFallback === 'object') {
+      return value.replace(/\{(\w+)\}/g, (_, name) => (
+        paramsOrFallback[name] !== undefined ? String(paramsOrFallback[name]) : `{${name}}`
+      ))
+    }
+    return value
+  }
+  if (typeof paramsOrFallback === 'string') return paramsOrFallback
+  if (typeof maybeFallback === 'string') return maybeFallback
+  return key
+}
 
 const { mockSoloService, mockDialogConfirm } = vi.hoisted(() => ({
   mockSoloService: {
@@ -42,11 +61,7 @@ vi.mock('vue-router', () => ({
 }))
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
-    t: (key, paramsOrFallback, maybeFallback) => {
-      if (typeof paramsOrFallback === 'string') return paramsOrFallback
-      if (typeof maybeFallback === 'string') return maybeFallback
-      return key
-    },
+    t: (...args) => resolveEn(...args),
     locale: { value: 'en' }
   })
 }))
@@ -59,11 +74,7 @@ vi.mock('../src/composables/useDialog', () => ({
 
 const globalMountOptions = {
   mocks: {
-    $t: (key, paramsOrFallback, maybeFallback) => {
-      if (typeof paramsOrFallback === 'string') return paramsOrFallback
-      if (typeof maybeFallback === 'string') return maybeFallback
-      return key
-    }
+    $t: (...args) => resolveEn(...args)
   },
   stubs: {
     'router-link': {

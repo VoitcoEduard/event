@@ -269,7 +269,7 @@ func affected(tag pgconn.CommandTag, err error) error {
 	return nil
 }
 func (s *Store) UpdateEvent(ctx context.Context, id string, e *models.Event) error {
-	tag, err := s.Pool.Exec(ctx, `UPDATE events SET name=$2,description=$3,language=$4 WHERE id=$1`, id, e.Name, e.Description, e.Language)
+	tag, err := s.Pool.Exec(ctx, `UPDATE events SET name=$2,description=$3,language=$4,owner_user_id=COALESCE(NULLIF($5,''), owner_user_id) WHERE id=$1`, id, e.Name, e.Description, e.Language, e.OwnerUserID)
 	return affected(tag, err)
 }
 func (s *Store) SetEventStatus(ctx context.Context, id string, active bool) error {

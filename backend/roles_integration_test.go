@@ -199,11 +199,71 @@ func TestHTTPRoleMatrix(t *testing.T) {
 	if err := json.Unmarshal(launchRec.Body.Bytes(), &launched); err != nil || launched.EventID == "" || launched.ModuleID == "" || len(launched.Pin) != 6 {
 		t.Fatalf("unexpected launch response: %+v %v", launched, err)
 	}
+	// Admins see others' active quick games; scope=mine filters to caller's own.
+	adminActive := requestRec("GET", "/quick-games/active", accounts["admin"], "")
+	if adminActive.Code != http.StatusOK || !strings.Contains(adminActive.Body.String(), launched.EventID) {
+		t.Fatalf("admin GET /quick-games/active did not include host game: %d %s", adminActive.Code, adminActive.Body.String())
+	}
+	adminMine := requestRec("GET", "/quick-games/active?scope=mine", accounts["admin"], "")
+	if adminMine.Code != http.StatusOK || strings.Contains(adminMine.Body.String(), launched.EventID) {
+		t.Fatalf("admin GET /quick-games/active?scope=mine leaked host game: %d %s", adminMine.Code, adminMine.Body.String())
+	}
 	if code := request("POST", "/quick-games/"+launched.EventID+"/end", accounts["other-host"], `{}`); code != http.StatusForbidden {
 		t.Fatalf("other-host ending quick game: %d, want 403", code)
 	}
 	if code := request("POST", "/quick-games/"+launched.EventID+"/end", accounts["host"], `{}`); code != http.StatusOK {
 		t.Fatalf("owner ending quick game: %d, want 200", code)
+	}
+
+	// Empty templates cannot be launched as quick games.
+	emptyTplID := uuid.NewString()
+	if err := db.CreateTemplate(ctx, &models.Template{
+		ID:          emptyTplID,
+		Name:        "Empty Quiz",
+		ModuleType:  models.ModuleTypeQuiz,
+		Visibility:  models.TemplateVisibilityPrivate,
+		OwnerUserID: accounts["host"].id,
+		Data:        map[string]any{"questions": []any{}},
+		CreatedAt:   time.Now(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if code := request("POST", "/quick-games/"+emptyTplID+"/launch", accounts["host"], `{}`); code != http.StatusBadRequest {
+		t.Fatalf("launch empty quick game: %d, want 400", code)
+	}
+
+	// Cross-tenant ResetQuiz rejects a module belonging to another event.
+	if code := request("POST", "/events/"+hostEventID+"/modules/"+orgModuleID+"/quiz/reset", accounts["host"], `{}`); code != http.StatusNotFound {
+		t.Fatalf("cross-tenant ResetQuiz: %d, want 404", code)
+	}
+
+	// Owner can still update their own template even after an admin promotes it to public.
+	if code := request("PUT", "/templates/"+dupTpl.ID, accounts["admin"], `{"name":"Promoted Quiz","moduleType":"quiz","visibility":"public","data":{"questions":[{"text":"Q1"}]}}`); code != http.StatusOK {
+		t.Fatalf("admin promote template: %d, want 200", code)
+	}
+	if code := request("PUT", "/templates/"+dupTpl.ID, accounts["host"], `{"name":"Owner Edited","moduleType":"quiz","data":{"questions":[{"text":"Q1"}]}}`); code != http.StatusOK {
+		t.Fatalf("owner edit promoted template: %d, want 200", code)
+	}
+	// Non-admin cannot change visibility back to private via PUT.
+	promoted, err := db.TemplateByID(ctx, dupTpl.ID)
+	if err != nil || promoted.Visibility != models.TemplateVisibilityPublic {
+		t.Fatalf("promoted visibility unexpectedly changed: %+v %v", promoted, err)
+	}
+
+	// Admin can assign an owner to an unowned legacy org event; non-admin cannot.
+	if code := request("PUT", "/events/"+hostEventID, accounts["host"], `{"name":"Host Trivia","ownerUserId":"`+accounts["other-host"].id+`"}`); code != http.StatusOK {
+		t.Fatalf("host PUT own event: %d, want 200", code)
+	}
+	unchangedHostEv, err := db.GetEvent(ctx, hostEventID)
+	if err != nil || unchangedHostEv.OwnerUserID != accounts["host"].id {
+		t.Fatalf("non-admin changed event owner: %+v %v", unchangedHostEv, err)
+	}
+	if code := request("PUT", "/events/"+orgEventID, accounts["admin"], `{"name":"Org Trivia","ownerUserId":"`+accounts["other-host"].id+`"}`); code != http.StatusOK {
+		t.Fatalf("admin assign event owner: %d, want 200", code)
+	}
+	reassignedOrgEv, err := db.GetEvent(ctx, orgEventID)
+	if err != nil || reassignedOrgEv.OwnerUserID != accounts["other-host"].id {
+		t.Fatalf("admin owner assignment did not persist: %+v %v", reassignedOrgEv, err)
 	}
 
 	// Admins and owners reach org events and admin routes.

@@ -34,8 +34,7 @@ func canUserModifyTemplate(user auth.User, tpl *models.Template) bool {
 	}
 	return user.ID != "" &&
 		tpl.OwnerUserID != "" &&
-		tpl.OwnerUserID == user.ID &&
-		tpl.Visibility == models.TemplateVisibilityPrivate
+		tpl.OwnerUserID == user.ID
 }
 
 func cloneTemplateData(src map[string]any) map[string]any {
@@ -93,28 +92,19 @@ func (h *Handler) SaveTemplate(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) GetTemplates(w http.ResponseWriter, r *http.Request) {
 	user, hasUser := h.currentUser(r)
-	isAdmin := hasUser && auth.HasRole(user.Role, auth.RoleAdmin)
-
-	var (
-		templates []models.Template
-		err       error
-	)
-	if hasUser {
-		templates, err = h.deps.Templates.ListForUser(r.Context(), user.ID, isAdmin)
-	} else {
-		templates, err = h.deps.Templates.ListForUser(r.Context(), "", false)
+	if !hasUser {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
 	}
+	isAdmin := auth.HasRole(user.Role, auth.RoleAdmin)
+
+	templates, err := h.deps.Templates.ListForUser(r.Context(), user.ID, isAdmin)
 	if err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
 
-	if !hasUser {
-		for i := range templates {
-			templates[i].Data = publicModule(models.Module{Type: templates[i].ModuleType, Data: templates[i].Data}).Data
-			templates[i].SoloConfig = nil
-		}
-	} else if !isAdmin {
+	if !isAdmin {
 		for i := range templates {
 			templates[i].SoloConfig = nil
 		}
@@ -246,6 +236,9 @@ func (h *Handler) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 
 	user, hasUser := h.currentUser(r)
 	isAdmin := hasUser && auth.HasRole(user.Role, auth.RoleAdmin)
+	if !isAdmin {
+		template.OwnerUserID = ""
+	}
 	if hasUser && !isAdmin {
 		existing, err := h.deps.Templates.GetByID(r.Context(), id)
 		if err != nil {
@@ -260,7 +253,7 @@ func (h *Handler) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
-		template.Visibility = models.TemplateVisibilityPrivate
+		template.Visibility = existing.Visibility
 		template.SoloConfig = nil
 	} else if isAdmin && template.Visibility != "" && template.Visibility != models.TemplateVisibilityPublic && template.Visibility != models.TemplateVisibilityPrivate {
 		http.Error(w, "Invalid template visibility", http.StatusBadRequest)

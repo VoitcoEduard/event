@@ -121,7 +121,8 @@
       "toast": {
         "event_link_copied": "Link-ul evenimentului a fost copiat!",
         "module_added": "Modul adăugat. Te rugăm să îl configurezi.",
-        "screensaver_removed": "Imaginea de screensaver a fost eliminată"
+        "screensaver_removed": "Imaginea de screensaver a fost eliminată",
+        "pin_copied": "Codul PIN a fost copiat!"
       }
     }
   },
@@ -396,7 +397,8 @@
       "wp_targets_required": "Fiecare rundă trebuie să aibă cel puțin {min} zonă țintă definită.",
       "wp_tolerance": "Procentul de toleranță trebuie să fie 0 sau mai mare.",
       "unknown_type": "Tip de întrebare nesuportat: {type}.",
-      "time_limit_invalid": "Limita de timp trebuie să fie un număr întreg de secunde (0 sau mai mare)."
+      "time_limit_invalid": "Limita de timp trebuie să fie un număr întreg de secunde (0 sau mai mare).",
+      "mc_options": "Toate opțiunile de răspuns trebuie completate pentru întrebările cu răspuns multiplu."
     },
     "import": {
       "note_images": "Notă: Imaginile din fișierele importate trebuie reîncărcate",
@@ -1134,7 +1136,8 @@
       "no_description": "Fără descriere.",
       "leaderboard_btn": "Clasament",
       "load_failed": "Nu s-au putut încărca jocurile solo.",
-      "builtin_section": "Jocuri de Antrenament"
+      "builtin_section": "Jocuri de Antrenament",
+      "nickname_short": "Poreclă"
     },
     "nickname": {
       "create_title": "Alege o Poreclă",
@@ -1181,7 +1184,7 @@
       "change_nickname": "Schimbă",
       "correct": "Corect!",
       "correct_answer_label": "Răspuns corect",
-      "current_rank": "Locul Curent",
+      "current_rank": "Locul {rank}",
       "discard_run_btn": "Începe din nou",
       "enter_number": "Introdu un număr",
       "final_score_label": "Scor Final",
@@ -1210,7 +1213,7 @@
       "unclaimed_quit_message": "Scorul final nu a fost încă salvat în clasament. Dacă ieși acum, nu va mai putea fi revendicat.",
       "unclaimed_quit_title": "Ieși fără să salvezi?",
       "resume_btn": "Continuă Jocul",
-      "resume_desc": "Ai un joc în desfășurare pentru această provocare.",
+      "resume_desc": "Continuă de la întrebarea {current} din {total}",
       "resume_title": "Continui Jocul Anterior?",
       "session_expired": "Sesiunea ta a expirat. Te rugăm să începi un joc nou.",
       "start_new_game": "Începe un joc nou",
@@ -1368,8 +1371,23 @@
         "hard_desc": "Nume biblice rare și capcane foarte asemănătoare."
       },
       "start_btn": "Joacă",
-      "difficulties": {},
-      "categories": {},
+      "difficulties": {
+        "easy": "Ușor",
+        "medium": "Mediu",
+        "hard": "Greu"
+      },
+      "categories": {
+        "person": "Personaj",
+        "place": "Loc",
+        "other": "Altele",
+        "people": "Personaje",
+        "places": "Locuri",
+        "books": "Cărți",
+        "objects": "Obiecte",
+        "events": "Evenimente",
+        "names": "Nume",
+        "titles": "Titluri"
+      },
       "prompt_people": "Este acesta numele unei persoane reale din Biblie?",
       "prompt_other": "Este acesta un loc sau termen biblic real?",
       "choice_real": "Nume Biblic Real",
@@ -1405,8 +1423,18 @@
         "hard_desc": "Scrie continuarea lipsă din memorie cu verificare cuvânt cu cuvânt."
       },
       "start_btn": "Începe jocul",
-      "difficulties": {},
-      "categories": {},
+      "difficulties": {
+        "easy": "Ușor",
+        "medium": "Mediu",
+        "hard": "Greu"
+      },
+      "categories": {
+        "gospels": "Evanghelii",
+        "psalms": "Psalmi",
+        "epistles": "Epistole",
+        "proverbs": "Proverbe",
+        "old_testament": "Vechiul Testament"
+      },
       "word_count_cue": "Așteptat: ~{count} cuvinte",
       "typed_placeholder": "Scrie cuvintele lipsă ale versetului...",
       "submit_btn": "Trimite Răspunsul",

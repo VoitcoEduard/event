@@ -81,6 +81,7 @@ type QuizHub struct {
 	authService     *auth.Service
 	quizResults     *services.QuizResultService
 	eventByModule   func(context.Context, string) (*models.Event, error)
+	eventByID       func(context.Context, string) (*models.Event, error)
 	teamsByEvent    func(context.Context, string) ([]models.Team, error)
 	saveTeams       func(string, string, string) (*models.TeamResult, error)
 	clients         map[*Client]bool
@@ -145,7 +146,7 @@ func (h *QuizHub) HostActive(token string) bool {
 
 // CanManageModule reports whether the session holder may control live hosting
 // actions for moduleID (admins always; regular users only for events they own).
-func (h *QuizHub) CanManageModule(token, moduleID string, adminOnlyWithoutStore bool) bool {
+func (h *QuizHub) CanManageModule(token, moduleID string) bool {
 	user, ok := h.ActiveUser(token)
 	if !ok || !auth.HasRole(user.Role, auth.RoleHost) {
 		return false
@@ -153,10 +154,7 @@ func (h *QuizHub) CanManageModule(token, moduleID string, adminOnlyWithoutStore 
 	if auth.HasRole(user.Role, auth.RoleAdmin) {
 		return true
 	}
-	if h.eventByModule == nil {
-		return !adminOnlyWithoutStore
-	}
-	if moduleID == "" {
+	if h.eventByModule == nil || moduleID == "" {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -164,6 +162,53 @@ func (h *QuizHub) CanManageModule(token, moduleID string, adminOnlyWithoutStore 
 	event, err := h.eventByModule(ctx, moduleID)
 	if err != nil || event == nil {
 		return false
+	}
+	return event.OwnerUserID != "" && event.OwnerUserID == user.ID
+}
+
+// CanManageEvent reports whether the session holder may control event-level
+// live hosting actions for eventID (admins always; regular users only if owned).
+func (h *QuizHub) CanManageEvent(token, eventID string) bool {
+	user, ok := h.ActiveUser(token)
+	if !ok || !auth.HasRole(user.Role, auth.RoleHost) {
+		return false
+	}
+	if auth.HasRole(user.Role, auth.RoleAdmin) {
+		return true
+	}
+	if h.eventByID == nil || eventID == "" {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	event, err := h.eventByID(ctx, eventID)
+	if err != nil || event == nil {
+		return false
+	}
+	return event.OwnerUserID != "" && event.OwnerUserID == user.ID
+}
+
+// CanManageModuleForEvent verifies both that moduleID belongs to eventID and
+// that the session holder may manage that event.
+func (h *QuizHub) CanManageModuleForEvent(token, eventID, moduleID string) bool {
+	user, ok := h.ActiveUser(token)
+	if !ok || !auth.HasRole(user.Role, auth.RoleHost) {
+		return false
+	}
+	if eventID == "" || moduleID == "" {
+		return false
+	}
+	if h.eventByModule == nil {
+		return auth.HasRole(user.Role, auth.RoleAdmin)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	event, err := h.eventByModule(ctx, moduleID)
+	if err != nil || event == nil || event.ID != eventID {
+		return false
+	}
+	if auth.HasRole(user.Role, auth.RoleAdmin) {
+		return true
 	}
 	return event.OwnerUserID != "" && event.OwnerUserID == user.ID
 }
@@ -188,6 +233,10 @@ func NewQuizHub(deps Dependencies) *QuizHub {
 	}
 	if deps.Events != nil {
 		h.eventByModule = deps.Events.GetByModule
+		h.eventByID = deps.Events.Get
+	} else if deps.DB != nil {
+		h.eventByModule = deps.DB.GetEventByModule
+		h.eventByID = deps.DB.GetEvent
 	}
 	if deps.Teams != nil {
 		h.teamsByEvent = deps.Teams.GetByEventID
@@ -288,14 +337,39 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		client.quizBinding = nil
 		h.mu.Unlock()
 	}
-	if strings.HasPrefix(msg.Type, "host:") || msg.Type == "teams:admin_join" || msg.Type == "simple:host_join" {
+	if msg.Type == "teams:admin_join" {
+		targetEventID := client.EventID
+		if data, ok := msg.Payload.(map[string]interface{}); ok {
+			if eID, _ := data["eventId"].(string); eID != "" {
+				targetEventID = eID
+			}
+		}
+		if !h.CanManageEvent(client.AdminToken, targetEventID) {
+			client.Reject()
+			return
+		}
+	} else if msg.Type == "host:end_teams" {
+		targetEventID, targetModuleID := client.EventID, client.ModuleID
+		if data, ok := msg.Payload.(map[string]interface{}); ok {
+			if eID, _ := data["eventId"].(string); eID != "" {
+				targetEventID = eID
+			}
+			if mID, _ := data["moduleId"].(string); mID != "" {
+				targetModuleID = mID
+			}
+		}
+		if !h.CanManageModuleForEvent(client.AdminToken, targetEventID, targetModuleID) {
+			client.Reject()
+			return
+		}
+	} else if strings.HasPrefix(msg.Type, "host:") || msg.Type == "simple:host_join" {
 		targetModuleID := client.ModuleID
 		if data, ok := msg.Payload.(map[string]interface{}); ok {
 			if mID, _ := data["moduleId"].(string); mID != "" {
 				targetModuleID = mID
 			}
 		}
-		if !h.CanManageModule(client.AdminToken, targetModuleID, msg.Type == "host:reset_quiz") {
+		if !h.CanManageModule(client.AdminToken, targetModuleID) {
 			client.Reject()
 			return
 		}

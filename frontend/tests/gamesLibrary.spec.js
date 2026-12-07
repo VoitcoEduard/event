@@ -231,6 +231,46 @@ describe('GamesLibraryScreen', () => {
     expect(myTitles).toContain('Friday Youth Quiz')
     expect(wrapper.findAll('.card-overflow-btn').length).toBe(2)
   })
+
+  it('keeps other users private templates out of Admin Mine tab and uses destructive alertdialog confirmations', async () => {
+    session.user = { id: 'admin-1', role: 'admin', status: 'active' }
+    const router = await makeRouter('/games?scope=mine')
+    const mixedTemplates = [
+      ...templatesFixture,
+      {
+        id: 'tpl-admin-mine',
+        name: 'Admin Personal Quiz',
+        description: 'Owned by admin',
+        moduleType: 'quiz',
+        visibility: 'private',
+        ownerUserId: 'admin-1',
+        data: { questions: [{ id: 'qa', text: 'Q1' }] },
+      },
+    ]
+    vi.stubGlobal('fetch', vi.fn((url) => {
+      if (url === '/templates') return Promise.resolve({ ok: true, json: async () => mixedTemplates })
+      if (url === '/quick-games/active') return Promise.resolve({ ok: true, json: async () => activeGamesFixture })
+      return Promise.resolve({ ok: true, json: async () => ({}) })
+    }))
+
+    track(mount(AppDialogHost, { attachTo: document.body, global: { plugins: [i18n] } }))
+    const wrapper = track(mount(GamesLibraryScreen, {
+      attachTo: document.body,
+      global: { plugins: [i18n, router], stubs: { AppIcon: true } },
+    }))
+    await flushPromises()
+
+    // Admin's Mine tab shows only admin-1's games, not user-1's private game.
+    const myTitles = wrapper.findAll('.game-card-title').map(el => el.text())
+    expect(myTitles).toEqual(['Admin Personal Quiz'])
+
+    // End game button opens a destructive alertdialog with proper button label.
+    await wrapper.find('.banner-btn--danger').trigger('click')
+    await flushPromises()
+    const alertDialog = document.body.querySelector('[role="alertdialog"]')
+    expect(alertDialog).toBeTruthy()
+    expect(alertDialog.textContent).toContain('End')
+  })
 })
 
 describe('MainScreen quick-game direct player join & Host CTA', () => {
@@ -320,5 +360,58 @@ describe('QuizHostScreen quick-game mode', () => {
     await flushPromises()
     expect(fetchMock).toHaveBeenCalledWith('/quick-games/evt-qg/end', expect.objectContaining({ method: 'POST' }))
     expect(router.currentRoute.value.path).toBe('/games')
+  })
+
+  it('hides QR and disables copy-join-link when event load fails without falling back to UUID', async () => {
+    const router = await makeRouter('/games/live/evt-qg-fail/mod-qg/host')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 500 })))
+
+    const wrapper = track(mount(QuizHostScreen, {
+      props: { isQuickGame: true, moduleName: 'Quick Trivia' },
+      global: { plugins: [i18n, router], stubs: { AppIcon: true, WrongPictureTargetCrop: true, QRCodeVue: true } },
+    }))
+    await flushPromises()
+
+    expect(toastMock.error).toHaveBeenCalled()
+    expect(wrapper.find('.qr-container').exists()).toBe(false)
+    expect(wrapper.find('.copy-join-link-btn').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows an error toast and stays on host screen when ending quick game fails', async () => {
+    const router = await makeRouter('/games/live/evt-qg-end-fail/mod-qg/host')
+    vi.stubGlobal('fetch', vi.fn((url, options = {}) => {
+      if (url === '/events/evt-qg-end-fail') {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            id: 'evt-qg-end-fail',
+            pin: '445566',
+            kind: 'quick_game',
+            modules: [{ id: 'mod-qg', data: { questions: [{ text: 'Q1', type: 'classic', answers: ['A', 'B'], correctIndex: 0 }] } }],
+          }),
+        })
+      }
+      if (url === '/quick-games/evt-qg-end-fail/end' && options.method === 'POST') {
+        return Promise.resolve({ ok: false, status: 403 })
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) })
+    }))
+
+    const wrapper = track(mount(QuizHostScreen, {
+      props: { isQuickGame: true, moduleName: 'Quick Trivia' },
+      global: { plugins: [i18n, router], stubs: { AppIcon: true, WrongPictureTargetCrop: true, QRCodeVue: true } },
+    }))
+    await flushPromises()
+
+    mockQuizWS.emit('cmd:state', { state: 'finished', currentIndex: 0 })
+    await flushPromises()
+
+    toastMock.error.mockClear()
+    const buttons = wrapper.findAll('.final-container .control-btn')
+    await buttons[1].trigger('click')
+    await flushPromises()
+
+    expect(toastMock.error).toHaveBeenCalled()
+    expect(router.currentRoute.value.path).toBe('/games/live/evt-qg-end-fail/mod-qg/host')
   })
 })

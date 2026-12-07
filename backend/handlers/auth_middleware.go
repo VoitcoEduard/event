@@ -10,6 +10,9 @@ import (
 )
 
 func (h *Handler) currentUser(r *http.Request) (auth.User, bool) {
+	if h.resolveUser != nil {
+		return h.resolveUser(r)
+	}
 	if h.deps.Auth == nil || h.deps.Auth.Token(r) == "" {
 		return auth.User{}, false
 	}
@@ -137,18 +140,30 @@ func (h *Handler) RequireSessionAccess(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		sessionID := r.PathValue("sessionID")
-		if sessionID == "" || h.deps.Sessions == nil || h.deps.Events == nil {
-			http.Error(w, "Forbidden", http.StatusForbidden)
+		if sessionID == "" {
+			http.Error(w, "Session ID required", http.StatusBadRequest)
+			return
+		}
+		if h.deps.Sessions == nil || h.deps.Events == nil {
+			http.Error(w, "Session service unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		sess, err := h.deps.Sessions.GetSession(r.Context(), sessionID)
 		if err != nil {
-			http.Error(w, "Session not found", http.StatusNotFound)
+			if errors.Is(err, database.ErrNotFound) {
+				http.Error(w, "Session not found", http.StatusNotFound)
+			} else {
+				writeRequestError(w, err, http.StatusInternalServerError)
+			}
 			return
 		}
 		event, err := h.deps.Events.Get(r.Context(), sess.EventID)
 		if err != nil {
-			http.Error(w, "Event not found", http.StatusNotFound)
+			if errors.Is(err, database.ErrNotFound) {
+				http.Error(w, "Event not found", http.StatusNotFound)
+			} else {
+				writeRequestError(w, err, http.StatusInternalServerError)
+			}
 			return
 		}
 		if !canUserManageEvent(user, event) {

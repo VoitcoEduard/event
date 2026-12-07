@@ -15,6 +15,7 @@ import (
 )
 
 var ErrPINUnavailable = errors.New("could not allocate a unique event PIN")
+var ErrTemplateEmpty = errors.New("template has no questions")
 
 type EventStore interface {
 	Create(ctx context.Context, e *models.Event) error
@@ -92,11 +93,39 @@ func cloneMapData(src map[string]any) map[string]any {
 	return out
 }
 
+func templateHasQuestions(data map[string]any) bool {
+	if len(data) == 0 {
+		return false
+	}
+	raw, ok := data["questions"]
+	if !ok || raw == nil {
+		return false
+	}
+	switch q := raw.(type) {
+	case []any:
+		return len(q) > 0
+	case []map[string]any:
+		return len(q) > 0
+	case []models.QuizQuestion:
+		return len(q) > 0
+	default:
+		b, err := json.Marshal(q)
+		if err != nil {
+			return false
+		}
+		var list []json.RawMessage
+		return json.Unmarshal(b, &list) == nil && len(list) > 0
+	}
+}
+
 // CreateQuickGame creates an immediately active single-module quick game
 // backed by an event of kind "quick_game", without a mandatory Welcome form.
 func (s *EventService) CreateQuickGame(ctx context.Context, ownerUserID string, tpl *models.Template) (*models.Event, error) {
 	if tpl == nil {
 		return nil, errors.New("template is required")
+	}
+	if !templateHasQuestions(tpl.Data) {
+		return nil, ErrTemplateEmpty
 	}
 	moduleID := utils.NewID()
 	event := &models.Event{

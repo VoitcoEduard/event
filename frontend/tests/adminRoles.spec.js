@@ -413,12 +413,12 @@ describe('ScreenManagerScreen own-event editing', () => {
     elements: [{ id: 'e-1', type: 'text', x: 10, y: 10, width: 40, height: 10, content: 'Hi', fontSize: 40, color: '#fff' }],
   }]
 
-  const mountScreenManager = async (role) => {
+  const mountScreenManager = async (role, ownerUserId = 'u1') => {
     setUser(role)
     const router = await makeRouter('/admin/events/evt-1/projector')
     const fetchMock = vi.fn((url, options = {}) => {
       if (url === '/events/evt-1' && (!options.method || options.method === 'GET')) {
-        return Promise.resolve({ ok: true, json: async () => ({ id: 'evt-1', name: 'Gala', pin: '112233' }) })
+        return Promise.resolve({ ok: true, json: async () => ({ id: 'evt-1', name: 'Gala', pin: '112233', ownerUserId }) })
       }
       if (url === '/events/evt-1/slides' && (!options.method || options.method === 'GET')) {
         return Promise.resolve({ ok: true, json: async () => slidesPayload })
@@ -447,16 +447,24 @@ describe('ScreenManagerScreen own-event editing', () => {
       expect(fetchMock.mock.calls.some(([u, o]) => o?.method === 'PUT' && u === '/events/evt-1/screen-state')).toBe(true)
     }
   })
+
+  it('keeps ScreenManager read-only for a host who does not own the event', async () => {
+    const { wrapper } = await mountScreenManager('host', '')
+
+    expect(wrapper.find('.save-btn').exists()).toBe(false)
+    expect(wrapper.find('#panel-properties').exists()).toBe(false)
+  })
 })
 
 describe('DataLibraryScreen own-event score editing', () => {
-  const mountDataLibrary = async (role) => {
+  const mountDataLibrary = async (role, ownerUserId = 'u1') => {
     setUser(role)
     const router = await makeRouter('/admin/events/evt-1/data')
     const participants = [{ id: 'p1', displayName: 'Alice', registered: true }]
     const eventPayload = {
       id: 'evt-1',
       name: 'Quiz Event',
+      ownerUserId,
       modules: [
         { id: 'mod-q', name: 'Classic Quiz', type: 'quiz', data: { manualScoreTarget: 'teams' } },
       ],
@@ -495,6 +503,13 @@ describe('DataLibraryScreen own-event score editing', () => {
       expect(wrapper.find('.sheet-hint').text()).toContain('Manual entry for Players is disabled')
       expect(wrapper.findAll('input').length).toBeGreaterThan(0)
     }
+  })
+
+  it('keeps DataLibrary read-only for a host who does not own the event', async () => {
+    const wrapper = await mountDataLibrary('host', 'other-user')
+
+    expect(wrapper.find('th.actions-cell').exists()).toBe(false)
+    expect(wrapper.findAll('input')).toHaveLength(0)
   })
 })
 

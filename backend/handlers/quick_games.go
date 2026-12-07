@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
+	"github.com/user/go-expo-sample/backend/services"
 )
 
 type QuickGameSummary struct {
@@ -29,9 +31,12 @@ func isPlayableQuickGameType(moduleType models.ModuleType) bool {
 }
 
 func quickGameSummaryFromEvent(event *models.Event) QuickGameSummary {
+	if event == nil {
+		return QuickGameSummary{}
+	}
 	var moduleID string
 	var moduleType models.ModuleType
-	if event != nil && len(event.Modules) > 0 {
+	if len(event.Modules) > 0 {
 		moduleID = event.Modules[0].ID
 		moduleType = event.Modules[0].Type
 	}
@@ -78,9 +83,16 @@ func (h *Handler) LaunchQuickGame(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Template type cannot be launched as a quick game", http.StatusBadRequest)
 		return
 	}
+	if !enforceUserCreationRateLimit(w, r, user.ID, "quick_game_launch", 20, time.Minute) {
+		return
+	}
 
 	event, err := h.deps.Events.CreateQuickGame(r.Context(), user.ID, tpl)
 	if err != nil {
+		if errors.Is(err, services.ErrTemplateEmpty) {
+			http.Error(w, "Template has no questions", http.StatusBadRequest)
+			return
+		}
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
@@ -98,11 +110,16 @@ func (h *Handler) ListActiveQuickGames(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	events, err := h.deps.Events.ListFiltered(r.Context(), postgres.EventListFilter{
-		Kind:        models.EventKindQuickGame,
-		OwnerUserID: user.ID,
-		ActiveOnly:  true,
-	})
+	filter := postgres.EventListFilter{
+		Kind:       models.EventKindQuickGame,
+		ActiveOnly: true,
+	}
+	scope := r.URL.Query().Get("scope")
+	if !auth.HasRole(user.Role, auth.RoleAdmin) || scope == "mine" {
+		filter.OwnerUserID = user.ID
+	}
+
+	events, err := h.deps.Events.ListFiltered(r.Context(), filter)
 	if err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return

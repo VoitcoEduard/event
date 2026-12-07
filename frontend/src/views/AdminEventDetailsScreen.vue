@@ -452,7 +452,7 @@ const copyText = async (text, successMsg) => {
 const copyPin = () => {
   if (!currentEvent.value) return
   const pin = String(currentEvent.value.pin || currentEvent.value.id || '')
-  void copyText(pin, t('admin.details.toast.event_link_copied'))
+  void copyText(pin, t('admin.details.toast.pin_copied'))
 }
 
 const copyLink = () => {

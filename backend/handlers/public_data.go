@@ -31,6 +31,8 @@ func publicModule(module models.Module) models.Module {
 }
 
 func publicEvent(event models.Event) models.Event {
+	event.OwnerUserID = ""
+	event.SourceTemplateID = ""
 	modules := make([]models.Module, len(event.Modules))
 	for i, module := range event.Modules {
 		modules[i] = publicModule(module)

@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/models"
@@ -17,8 +18,13 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var userID string
 	if user, ok := h.currentUser(r); ok {
 		event.OwnerUserID = user.ID
+		userID = user.ID
+	}
+	if !enforceUserCreationRateLimit(w, r, userID, "event_create", 20, time.Minute) {
+		return
 	}
 	event.Kind = models.EventKindEvent
 
@@ -149,6 +155,9 @@ func (h *Handler) UpdateEvent(w http.ResponseWriter, r *http.Request) {
 	if err := decodeJSON(w, r, &event); err != nil {
 		writeRequestError(w, err, http.StatusBadRequest)
 		return
+	}
+	if !h.isAdmin(r) {
+		event.OwnerUserID = ""
 	}
 
 	if err := h.deps.Events.Update(r.Context(), id, &event); err != nil {

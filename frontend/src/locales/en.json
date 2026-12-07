@@ -121,7 +121,8 @@
       "toast": {
         "event_link_copied": "Event link copied to clipboard!",
         "module_added": "Module added. Now please configure it.",
-        "screensaver_removed": "Screensaver image removed"
+        "screensaver_removed": "Screensaver image removed",
+        "pin_copied": "PIN copied to clipboard!"
       }
     }
   },
@@ -396,7 +397,8 @@
       "wp_targets_required": "Each round must have at least {min} target location defined.",
       "wp_tolerance": "Tolerance percentage must be 0 or greater.",
       "unknown_type": "Unsupported question type: {type}.",
-      "time_limit_invalid": "Time limit must be a whole number of seconds (0 or greater)."
+      "time_limit_invalid": "Time limit must be a whole number of seconds (0 or greater).",
+      "mc_options": "All answer options must be filled for multiple choice questions."
     },
     "import": {
       "note_images": "Note: Images from imported files need to be re-uploaded",
@@ -1134,7 +1136,8 @@
       "no_description": "No description provided.",
       "leaderboard_btn": "Leaderboard",
       "load_failed": "Failed to load solo games.",
-      "builtin_section": "Practice Games"
+      "builtin_section": "Practice Games",
+      "nickname_short": "Nickname"
     },
     "nickname": {
       "create_title": "Choose a Nickname",
@@ -1181,7 +1184,7 @@
       "change_nickname": "Change",
       "correct": "Correct!",
       "correct_answer_label": "Correct answer",
-      "current_rank": "Current Rank",
+      "current_rank": "Rank {rank}",
       "discard_run_btn": "Start Fresh",
       "enter_number": "Enter a number",
       "final_score_label": "Final Score",
@@ -1210,7 +1213,7 @@
       "unclaimed_quit_message": "Your finished score has not been saved to the leaderboard yet. If you leave now, it cannot be claimed later.",
       "unclaimed_quit_title": "Leave Without Saving?",
       "resume_btn": "Resume Run",
-      "resume_desc": "You have an in-progress run for this game.",
+      "resume_desc": "Continue from Question {current} of {total}",
       "resume_title": "Resume Previous Run?",
       "session_expired": "Your session expired. Please start a new game.",
       "start_new_game": "Start a new game",
@@ -1368,8 +1371,23 @@
         "hard_desc": "Obscure biblical names and subtle near-miss decoys."
       },
       "start_btn": "Play",
-      "difficulties": {},
-      "categories": {},
+      "difficulties": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
+      },
+      "categories": {
+        "person": "Person",
+        "place": "Place",
+        "other": "Other",
+        "people": "People",
+        "places": "Places",
+        "books": "Books",
+        "objects": "Objects",
+        "events": "Events",
+        "names": "Names",
+        "titles": "Titles"
+      },
       "prompt_people": "Is this a real biblical person's name?",
       "prompt_other": "Is this a real biblical place or term?",
       "choice_real": "Real Biblical Name",
@@ -1405,8 +1423,18 @@
         "hard_desc": "Type the missing ending from memory with word-by-word diff feedback."
       },
       "start_btn": "Start Game",
-      "difficulties": {},
-      "categories": {},
+      "difficulties": {
+        "easy": "Easy",
+        "medium": "Medium",
+        "hard": "Hard"
+      },
+      "categories": {
+        "gospels": "Gospels",
+        "psalms": "Psalms",
+        "epistles": "Epistles",
+        "proverbs": "Proverbs",
+        "old_testament": "Old Testament"
+      },
       "word_count_cue": "Expected: ~{count} words",
       "typed_placeholder": "Type the missing words of the verse...",
       "submit_btn": "Submit Answer",

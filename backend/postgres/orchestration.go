@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/user/go-expo-sample/backend/models"
 )
 
@@ -327,12 +326,7 @@ func (s *Store) UpdateTemplate(ctx context.Context, id string, v *models.Templat
 		return err
 	}
 	defer tx.Rollback(ctx)
-	var tag pgconn.CommandTag
-	if v.Visibility != "" {
-		tag, err = tx.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5,visibility=$6 WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data, v.Visibility)
-	} else {
-		tag, err = tx.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5 WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data)
-	}
+	tag, err := tx.Exec(ctx, `UPDATE templates SET name=$2,description=$3,module_type=$4,data=$5,visibility=COALESCE(NULLIF($6,''), visibility),owner_user_id=COALESCE(NULLIF($7,''), owner_user_id) WHERE id=$1`, id, v.Name, v.Description, v.ModuleType, data, v.Visibility, v.OwnerUserID)
 	if err := affected(tag, err); err != nil {
 		return err
 	}

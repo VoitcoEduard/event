@@ -57,6 +57,7 @@ func (l *ipRateLimiter) allow(key string, limit int, window time.Duration) bool 
 }
 
 var globalSoloRateLimiter = newIPRateLimiter()
+var globalHostCreationRateLimiter = newIPRateLimiter()
 
 func clientIPFromRequest(r *http.Request) string {
 	if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
@@ -81,6 +82,19 @@ func clientIPFromRequest(r *http.Request) string {
 func enforceRateLimit(w http.ResponseWriter, r *http.Request, scope string, limit int, window time.Duration) bool {
 	key := scope + "|" + clientIPFromRequest(r)
 	if !globalSoloRateLimiter.allow(key, limit, window) {
+		http.Error(w, "Too many requests", http.StatusTooManyRequests)
+		return false
+	}
+	return true
+}
+
+func enforceUserCreationRateLimit(w http.ResponseWriter, r *http.Request, userID, scope string, limit int, window time.Duration) bool {
+	subject := strings.TrimSpace(userID)
+	if subject == "" {
+		subject = clientIPFromRequest(r)
+	}
+	key := scope + "|" + subject
+	if !globalHostCreationRateLimiter.allow(key, limit, window) {
 		http.Error(w, "Too many requests", http.StatusTooManyRequests)
 		return false
 	}

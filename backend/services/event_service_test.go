@@ -133,6 +133,16 @@ func TestCreateQuickGameSkipsWelcomeFormAndDeepCopiesData(t *testing.T) {
 	if len(ev.Pin) != 6 {
 		t.Fatalf("expected 6-digit PIN, got %q", ev.Pin)
 	}
+
+	emptyTpl := &models.Template{
+		ID:         "tpl-empty",
+		Name:       "Empty Quiz",
+		ModuleType: models.ModuleTypeQuiz,
+		Data:       map[string]any{"questions": []any{}},
+	}
+	if _, err := svc.CreateQuickGame(ctx, "user-42", emptyTpl); err != ErrTemplateEmpty {
+		t.Fatalf("CreateQuickGame on empty template = %v, want ErrTemplateEmpty", err)
+	}
 }
 
 func TestGetSlidesNormalizesDefaultWelcomeOriginToPublicBaseURL(t *testing.T) {

@@ -121,7 +121,7 @@
 import { ref, computed, watch, getCurrentInstance } from 'vue'
 import { useRoute, onBeforeRouteUpdate } from 'vue-router'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
-import { session, isHostOrAbove } from '../session'
+import { session, isHostOrAbove, isAdminOrAbove } from '../session'
 import AdminLayout from '../components/AdminLayout.vue'
 import { extractLabel } from '../utils/labelExtractor'
 import { isGame, isEditableGameScore, manualTarget, allowsManual, scoreRows, parsePoints } from '../utils/eventScores'
@@ -131,8 +131,13 @@ const route = useRoute()
 const instance = getCurrentInstance()
 const t = (...args) => instance?.appContext.config.globalProperties.$t?.(...args) ?? args[0]
 
-// Hosts browse the Data Library read-only; score editing stays with admins.
-const canEditScores = computed(() => isHostOrAbove(session.user))
+// Admins edit any event; hosts only edit events they own.
+const canEditScores = computed(() => {
+  if (isAdminOrAbove(session.user)) return true
+  if (!isHostOrAbove(session.user) || !event.value) return false
+  const ownerId = event.value.ownerUserId || event.value.ownerUserID || ''
+  return Boolean(session.user?.id && ownerId && ownerId === session.user.id)
+})
 
 const eventId = computed(() => {
   const raw = route.params?.eventId ?? route.params?.id ?? route.query?.eventId

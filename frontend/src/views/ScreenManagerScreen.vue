@@ -329,7 +329,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import QRCodeVue from 'qrcode.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
-import { session, isHostOrAbove } from '../session'
+import { session, isHostOrAbove, isAdminOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 import { getImageUrl, getScreensavers } from '../services/media'
@@ -342,8 +342,13 @@ const route = useRoute()
 const { success, error } = useToast()
 const { confirm: confirmDialog, prompt: promptDialog } = useDialog()
 
-// Hosts push existing slides to the projector but do not edit slide content.
-const canManageContent = computed(() => isHostOrAbove(session.user))
+const eventOwnerId = ref('')
+// Admins manage any event; hosts only manage events they own.
+const canManageContent = computed(() => {
+  if (isAdminOrAbove(session.user)) return true
+  if (!isHostOrAbove(session.user)) return false
+  return Boolean(session.user?.id && eventOwnerId.value && eventOwnerId.value === session.user.id)
+})
 
 const eventId = computed(() => {
   const raw = route.params?.eventId ?? route.params?.id ?? route.query?.eventId
@@ -662,6 +667,7 @@ const normalizeWelcomeSlideUrls = (slideList) => {
 }
 
 const fetchEventMeta = async () => {
+  eventOwnerId.value = ''
   if (!eventId.value) return
   try {
     const res = await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId.value)}`, {
@@ -671,6 +677,7 @@ const fetchEventMeta = async () => {
       const data = await res.json()
       eventPin.value = data?.pin || ''
       eventName.value = data?.name || ''
+      eventOwnerId.value = data?.ownerUserId || data?.ownerUserID || ''
       normalizeWelcomeSlideUrls(slides.value)
     }
   } catch (err) {

@@ -52,6 +52,9 @@ func (h *QuizHub) processHostEndTeams(client *Client, msg ClientMessage) {
 	if !allowed {
 		return
 	}
+	if (h.authService != nil || h.eventByModule != nil) && !h.CanManageModuleForEvent(client.AdminToken, eventID, moduleID) {
+		return
+	}
 
 	DebugLog("host:end_teams received for event: %s, module: %s", eventID, moduleID)
 

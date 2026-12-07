@@ -290,12 +290,28 @@ func (h *Handler) ResetQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	parts := strings.Split(r.URL.Path, "/")
-	if len(parts) < 7 {
-		http.Error(w, "Invalid URL", http.StatusBadRequest)
+	eventID, moduleID := r.PathValue("eventID"), r.PathValue("moduleID")
+	if eventID == "" || moduleID == "" {
+		parts := strings.Split(r.URL.Path, "/")
+		if len(parts) < 7 {
+			http.Error(w, "Invalid URL", http.StatusBadRequest)
+			return
+		}
+		eventID = parts[2]
+		moduleID = parts[4]
+	}
+	if h.deps.Modules == nil {
+		http.Error(w, "Module service unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	moduleID := parts[4]
+	if _, err := h.deps.Modules.Get(r.Context(), eventID, moduleID); err != nil {
+		if errors.Is(err, database.ErrNotFound) || errors.Is(err, services.ErrModuleNotFound) {
+			http.NotFound(w, r)
+		} else {
+			writeRequestError(w, err, http.StatusServiceUnavailable)
+		}
+		return
+	}
 
 	if !h.deps.QuizHub.ResetSession(moduleID) {
 		http.Error(w, "Quiz results are being saved", http.StatusConflict)

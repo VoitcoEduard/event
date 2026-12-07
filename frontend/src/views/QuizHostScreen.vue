@@ -20,14 +20,14 @@
           <span class="pin-label">{{ $t('quiz.host.game_pin') }}</span>
           <span class="pin-code">{{ pinCode || '—' }}</span>
         </div>
-        <div class="qr-container">
+        <div v-if="pinCode" class="qr-container">
           <QRCodeVue
             :value="qrCodeUrl"
             :size="150"
             level="H"
             render-as="svg"
             role="img"
-            :aria-label="$t('host.qr_alt', { pin: pinCode || eventId })"
+            :aria-label="$t('host.qr_alt', { pin: pinCode })"
           />
         </div>
         <div class="lobby-actions">
@@ -35,7 +35,7 @@
                 <AppIcon name="link" :size="16" aria-hidden="true" />
                 <span>{{ $t('quiz.host.copy_link') }}</span>
             </button>
-            <button type="button" class="copy-link-btn copy-join-link-btn" @click="copyJoinLink">
+            <button type="button" class="copy-link-btn copy-join-link-btn" :disabled="!pinCode" @click="copyJoinLink">
                 <AppIcon name="link" :size="16" aria-hidden="true" />
                 <span>{{ $t('games_hub.copy_join_link') }}</span>
             </button>
@@ -495,8 +495,9 @@ const goBack = (event) => {
 const gameState = ref('lobby') 
 const pinCode = ref(props.pin || '')
 const qrCodeUrl = computed(() => {
+    if (!pinCode.value) return ''
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    return `${origin}/?pin=${pinCode.value || eventId}`
+    return `${origin}/?pin=${pinCode.value}`
 })
 const players = ref([])
 const questions = ref([])
@@ -832,13 +833,18 @@ const playAgain = () => {
     quizWS.send('host:reset_quiz', { moduleId })
 }
 
+const endingQuickGame = ref(false)
 const finishQuickGame = async () => {
+    if (endingQuickGame.value) return
+    endingQuickGame.value = true
     try {
         await endQuickGame(eventId)
+        router.push('/games')
     } catch {
-        // Still navigate back so host isn't trapped.
+        showError(t('games_hub.end_error'))
+    } finally {
+        endingQuickGame.value = false
     }
-    router.push('/games')
 }
 
 const exitQuiz = async () => {
@@ -902,6 +908,7 @@ const { success, error: showError } = useToast()
 const { t } = useI18n()
 
 const copyJoinLink = async () => {
+    if (!qrCodeUrl.value) return
     const copied = await copyTextToClipboard(qrCodeUrl.value)
     if (copied) {
         success(t('games_hub.join_link_copied'))
@@ -928,7 +935,11 @@ let stopped = false
 onMounted(async () => {
     try {
         const res = await fetch(`${API_BASE_URL}/events/${eventId}`, { credentials: 'include' })
-        if (stopped || !res.ok) return
+        if (stopped) return
+        if (!res.ok) {
+            showError(t('games_hub.load_error'))
+            return
+        }
         const data = await res.json()
         if (stopped) return
         pinCode.value = data.pin || props.pin || ''
@@ -946,6 +957,7 @@ onMounted(async () => {
         }
     } catch (e) {
         console.error('Failed to load questions', e)
+        if (!stopped) showError(t('games_hub.load_error'))
     }
 
     if (stopped) return
