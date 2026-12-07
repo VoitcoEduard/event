@@ -394,10 +394,10 @@ function handleGiveUp() {
 async function handleQuit() {
   if (roundsPlayed.value > 0) {
     const confirmed = await dialog.confirm({
-      title: t('solo.play.quit_confirm_title', 'Quit Solo Run?'),
-      message: t('solo.play.quit_confirm_message', 'Your current progress will be finalized and you will exit this run.'),
-      confirmLabel: t('solo.play.quit_confirm_btn', 'Quit Run'),
-      cancelLabel: t('solo.play.cancel_btn', 'Keep Playing'),
+      title: t('solo.play.quit_confirm_title'),
+      message: t('solo.play.quit_confirm_message'),
+      confirmLabel: t('solo.play.quit_confirm_btn'),
+      cancelLabel: t('solo.play.cancel_btn'),
       destructive: true
     })
     if (!confirmed) return

@@ -8,7 +8,6 @@
     "checkAgain": "Verifică din nou",
     "signOut": "Deconectare",
     "manageUsers": "Administratori",
-    "backToAdmin": "Înapoi la administrare",
     "approve": "Aprobă",
     "disable": "Dezactivează",
     "loadMore": "Încarcă mai mult",
@@ -24,17 +23,12 @@
     "disableAria": "Dezactivează {name}",
     "disableConfirmTitle": "Dezactivează administratorul",
     "disableConfirmMessage": "Dezactivezi accesul pentru {name}? Nu se va mai putea conecta la panoul de administrare.",
-    "statuses": {
-      "active": "Activ",
-      "pending": "În așteptare",
-      "disabled": "Dezactivat"
-    },
+    "statuses": {},
     "roles": {
       "owner": "Proprietar",
       "admin": "Admin",
       "host": "Gazdă"
     },
-    "role_label": "Rol",
     "role_selector_aria": "Rol pentru {name}"
   },
   "main": {
@@ -55,7 +49,8 @@
     "host_cta": "Găzduiește un Quiz Live",
     "host_desc": "Lansează un joc gata pregătit sau creează unul pentru grupul tău",
     "solo_cta": "Joacă Jocuri Solo",
-    "solo_desc": "Joacă quiz-uri și provocări vizuale oricând, fără cod PIN"
+    "solo_desc": "Joacă quiz-uri și provocări vizuale oricând, fără cod PIN",
+    "admin_link_short": "Admin"
   },
   "login": {
     "title": "Acces Administrator",
@@ -72,9 +67,6 @@
     "dev_role_label": "Rol de conectare"
   },
   "admin": {
-    "title": "Admin Evenimente",
-    "library_btn": "📚 Librărie",
-    "subtitle": "Gestionare Listă Evenimente",
     "new_event": "Eveniment Nou",
     "edit_event": "Editare Eveniment",
     "event_name_placeholder": "Nume Eveniment",
@@ -82,7 +74,6 @@
     "cancel_btn": "Anulează",
     "update_btn": "Actualizează Eveniment",
     "create_btn": "Creează Eveniment",
-    "upcoming_events": "Evenimente Viitoare",
     "events_heading": "Evenimente",
     "pro_events_hint": "Evenimentele sunt pentru programe cu mai multe runde, formulare, echipe și slide-uri. Pentru un singur quiz de grup folosește «Jocuri».",
     "pro_events_games_cta": "Mergi la Jocuri",
@@ -97,8 +88,6 @@
     "edit_btn": "Editează",
     "delete_btn": "Șterge",
     "no_events": "Nu au fost găsite evenimente. Creează unul mai sus!",
-    "back_to_main": "Înapoi la Pagina Principală",
-    "confirm_delete": "Ești sigur că vrei să ștergi acest eveniment?",
     "delete_event_title": "Ștergi evenimentul?",
     "confirm_delete_named": "Sigur dorești să ștergi «{name}»? Toate modulele și datele evenimentului vor fi eliminate definitiv.",
     "messages": {
@@ -110,8 +99,6 @@
       "delete_failed": "Ștergerea evenimentului a eșuat"
     },
     "details": {
-      "back_btn": "← Înapoi",
-      "library_btn": "📚 Librărie",
       "overview": "Privire de Ansamblu",
       "overview_desc": "Gestionează detaliile și partajarea.",
       "description": "Descriere",
@@ -123,58 +110,24 @@
       "start_event": "PORNEȘTE EVENIMENTUL",
       "live_hint": "Evenimentul este live.",
       "stopped_hint": "Evenimentul este oprit.",
-      "screensaver": "Screensaver Big Screen",
-      "screensaver_desc": "Setează imaginea de afișat când nu este activ niciun quiz",
-      "select_library": "Selectează din Librărie",
-      "remove_image": "Elimină Imaginea",
-      "select_title": "Selectează Screensaver",
-      "no_screensavers": "Nu există screensavere în librărie.",
-      "screensaver_library_hint": "Mergi la Librărie → Screensavere pentru a încărca imagini.",
       "modules": "Module Eveniment",
       "add_module": "+ Adaugă Modul",
       "modules_desc": "Gestionează modulele interactive pentru acest eveniment.",
       "no_modules": "Nu au fost adăugate module încă.",
-      "configure": "Configurează",
-      "admin": "Admin",
-      "push_to_projector": "Proiect",
-      "pushed_to_projector": "Trimis pe Proiector!",
-      "push_error": "Eroare la trimiterea pe Proiector",
-      "data": "Date",
       "stop": "Stop",
       "start": "Start",
       "delete": "Șterge",
-      "add_modal_title": "Adaugă Modul",
-      "module_name_label": "Nume Modul",
-      "module_name_placeholder": "ex. Formular Feedback",
-      "module_type_label": "Tip Modul",
-      "form_option": "📝 Formular",
-      "quiz_option": "🎮 Quiz",
-      "teams_option": "👥 Echipe",
-      "projector": "🖥️ Proiector",
-      "module_save": "Salvează Configurarea",
       "close_projector": "❌ Închide Proiector",
-      "screen_manager": "🖥️ Manager Proiector",
       "toast": {
         "event_link_copied": "Link-ul evenimentului a fost copiat!",
         "module_added": "Modul adăugat. Te rugăm să îl configurezi.",
-        "screensaver_updated": "Imaginea de screensaver a fost actualizată",
         "screensaver_removed": "Imaginea de screensaver a fost eliminată"
-      },
-      "simple_quiz_option": "Quiz Simplu"
+      }
     }
   },
   "screen_manager": {
-    "title": "Manager Proiector",
     "breadcrumb": "Slide-uri",
     "open_projector": "Deschide Proiector",
-    "push_to_screen": "Afișează pe ecran",
-    "welcome_slide": "Slide de Bun Venit",
-    "show_qr": "Arată codul QR",
-    "welcome_hint": "Afișează instrucțiunile de conectare.",
-    "custom_text_slide": "Slide cu Text Personalizat",
-    "custom_text_placeholder": "Introduceți text personalizat...",
-    "live_preview": "Previzualizare Live",
-    "toast_pushed": "Afișat cu succes pe proiector",
     "editor": {
       "title": "Editor de diapozitive",
       "push_current": "Afișează diapozitivul curent",
@@ -209,7 +162,7 @@
       "template_name_prompt": "Introdu numele șablonului:",
       "template_saved": "Șablon salvat",
       "template_save_failed": "Salvarea șablonului a eșuat",
-      "apply_confirm": "Aplici șablonul \"{name}\"? Diapozitivul curent va fi înlocuit.",
+      "apply_confirm": "Aplici șablonul «{name}»? Diapozitivul curent va fi înlocuit.",
       "template_applied": "Șablon aplicat",
       "load_failed": "Încărcarea diapozitivelor a eșuat",
       "saved": "Diapozitive salvate",
@@ -225,10 +178,8 @@
   },
   "library": {
     "title": "Librărie",
-    "back_btn": "Înapoi",
     "back_to_event": "Înapoi la eveniment",
     "language_label": "Limba interfeței",
-    "manage_templates": "Gestionare Șabloane",
     "heading_templates": "Șabloane",
     "heading_media": "Fișiere media",
     "new_form": "+ Șablon Formular Nou",
@@ -240,7 +191,7 @@
     "tabs": {
       "forms": "Formulare",
       "quizzes": "Quiz-uri",
-      "wrong_pictures": "Picturi",
+      "wrong_pictures": "Imagini greșite",
       "screensavers": "Screensavere",
       "music": "Muzică"
     },
@@ -265,12 +216,10 @@
       "export_btn": "Exportă",
       "delete_title": "Ștergi elementul?",
       "delete_confirm": "Ștergi {name}?",
-      "discard_confirm": "Renunți la modificări?",
       "save_empty_confirm": "Acest șablon nu are întrebări. Salvezi oricum?",
       "save_btn": "Salvează Șablonul",
       "saving_btn": "Se salvează...",
       "template_name_placeholder": "Nume Șablon",
-      "desc_placeholder": "Descriere (opțional)",
       "import_title": "Imporți șablonul?",
       "import_confirm": "Imporți „{name}” în librărie?",
       "import_btn": "Importă",
@@ -280,7 +229,8 @@
       "track_name_label": "Nume piesă",
       "track_name_placeholder": "ex. Muzică de fundal",
       "upload_btn": "Încarcă",
-      "media_name_required": "Introdu un nume înainte de încărcare."
+      "media_name_required": "Introdu un nume înainte de încărcare.",
+      "discard_confirm": "Renunți la modificări?"
     },
     "toast": {
       "load_templates_failed": "Nu s-au putut încărca șabloanele.",
@@ -301,7 +251,8 @@
       "invalid_template_file": "Format invalid de fișier șablon.",
       "invalid_json": "Eroare la citirea fișierului JSON."
     },
-    "solo_badge": "Solo"
+    "solo_badge": "Solo",
+    "back_btn": "Înapoi"
   },
   "template_editor": {
     "new_breadcrumb": "Șablon nou",
@@ -342,26 +293,9 @@
     "solo_shuffle_questions": "Amestecă Întrebările"
   },
   "data_library": {
-    "back_to_event": "Înapoi la eveniment",
-    "title": "Tabele Date Eveniment: {name}",
-    "unified_view": "Vizualizare Unificată",
     "loading": "Se încarcă datele...",
-    "error": "Eroare: {error}",
-    "no_event": "Te rugăm să selectezi un eveniment pentru a vedea datele",
-    "export_btn": "Exportă Tab-ul Curent",
     "refresh_btn": "Actualizează",
-    "users_count": "{count} utilizatori",
-    "records_count": "{count} înregistrări",
-    "no_data": "Nu au fost generate date încă",
-    "no_data_module": "Nu au fost generate date pentru acest modul",
-    "hint_waiting": "Se așteaptă ca participanții să trimită răspunsuri...",
-    "hint_responses": "Se așteaptă răspunsuri...",
-    "retry": "Reîncearcă",
-    "headers": {
-      "user_id": "ID utilizator",
-      "name": "Nume",
-      "total_score": "Scor total"
-    },
+    "headers": {},
     "scoring_note": "Este luată în calcul doar ultima rundă finalizată a fiecărui joc. Ajustările manuale sunt adăugate separat. Premiile activității pe echipe se acordă integral fiecărui membru înregistrat; ajustările vechi rămân la echipă.",
     "modules": "Module",
     "all_points": "Toate punctele",
@@ -400,8 +334,8 @@
     "errors": {
       "request_failed": "Cererea a eșuat ({status})",
       "open_from_event": "Deschideți Date dintr-un eveniment pentru a continua.",
-      "save_or_cancel_tab": "Salvați sau anulați modificările înainte de a schimba modulul.",
-      "save_or_cancel_leave": "Salvați sau anulați modificările înainte de a părăsi pagina.",
+      "save_or_cancel_tab": "Salvează sau anulează modificările înainte de a schimba modulul.",
+      "save_or_cancel_leave": "Salvează sau anulează modificările înainte de a părăsi pagina.",
       "invalid_player_name": "Introduceți numele jucătorului (maximum 120 de caractere).",
       "save_failed": "Nu s-a putut finaliza salvarea: {message}",
       "points_required": "Introduceți puncte; folosiți 0 pentru a șterge o contribuție.",
@@ -413,13 +347,11 @@
       "row_saved": "Modificările au fost salvate pentru {name}.",
       "manual_target_saved": "Setarea pentru introducerea manuală a fost salvată. Punctele existente sunt păstrate.",
       "response_saved": "Răspuns salvat."
-    }
+    },
+    "back_to_event": "Înapoi la eveniment"
   },
   "quiz_config": {
-    "title": "Editor Quiz",
-    "untitled": "Quiz Fără Titlu",
     "load_library": "Încarcă din Librărie",
-    "load_json": "Încarcă JSON",
     "settings": {
       "bg_music": "Muzică de Fundal",
       "none": "Niciuna",
@@ -429,23 +361,16 @@
       "admin_only": "Doar Admin",
       "both": "Ambele"
     },
-    "status": "{count} Întrebări",
-    "export_json": "⬇ Exportă JSON",
     "save_template": "💾 Salvează ca Șablon",
-    "save_quiz": "Salvează Quiz",
     "saving": "Se salvează...",
     "select_template": "Selectează un Șablon",
     "no_templates": "Nu au fost găsite șabloane.",
     "template_load_failed": "Nu s-au putut încărca șabloanele.",
-    "questions_count": "{count} Întrebări",
     "confirm_replace": "Aceasta va înlocui întrebările curente. Continui?",
     "loaded_template": "Șablon încărcat: {name}",
-    "enter_template_name": "Introdu un nume pentru acest șablon:",
     "saved_template": "Salvat ca șablon nou!",
     "save_failed": "Salvarea șablonului a eșuat",
     "delete_question": "Ștergi această întrebare?",
-    "saved_success": "Quiz salvat cu succes!",
-    "save_error": "Salvarea quiz-ului a eșuat.",
     "validation": {
       "min_one": "Te rugăm să adaugi cel puțin o întrebare.",
       "text_required": "Toate întrebările trebuie să aibă text.",
@@ -455,7 +380,6 @@
       "tf_options": "Întrebările Adevărat/Fals trebuie să aibă ambele opțiuni.",
       "cp_options": "Întrebările Imagine Corectă trebuie să aibă cel puțin 2 opțiuni de imagine.",
       "number_required": "Răspunsul corect pentru întrebarea de tip număr este obligatoriu.",
-      "mc_options": "Toate opțiunile de răspuns trebuie completate pentru întrebările cu răspuns multiplu.",
       "simple_text_required": "Întrebările text necesită text sau imagine.",
       "simple_points": "Întrebările text necesită puncte pozitive.",
       "points_positive": "Punctajul trebuie să fie mai mare de 0.",
@@ -482,7 +406,6 @@
     },
     "question_editor": {
       "question_number": "Întrebarea {number}",
-      "type_label": "Tip Întrebare",
       "text_label": "Text Întrebare",
       "text_placeholder": "ex. Care este capitala Franței?",
       "image_label": "Imagine Întrebare (Opțional)",
@@ -506,40 +429,20 @@
         "multiple_choice": "Opțiuni multiple",
         "single_select": "Selecție unică"
       },
-      "type_descriptions": {
-        "classic": "Întrebare cu patru variante și un singur răspuns corect.",
-        "multi_select": "Întrebare cu mai multe variante, unde trebuie selectate toate răspunsurile corecte.",
-        "true_false": "Întrebare simplă cu doar două variante: adevărat sau fals.",
-        "range": "Jucătorii folosesc un glisor pentru a ghici o valoare. Punctele depind de apropierea de țintă.",
-        "correct_picture": "Jucătorii trebuie să identifice imaginea corectă dintr-un set de variante.",
-        "wrong_pictures": "Provocare vizuală: găsește și apasă pe țintele dintr-o singură imagine.",
-        "number": "Jucătorii trebuie să introducă o valoare numerică exactă. Nu se aplică bonus pentru timp.",
-        "simple_text": "Jucătorii scriu un răspuns. Un arbitru notează Corect sau Greșit."
-      },
+      "type_descriptions": {},
       "selector": {
         "title": "Alege Tipul Întrebării",
-        "cancel": "Anulează",
-        "description_hint": "Selectează un tip pentru a vedea ce face"
+        "cancel": "Anulează"
       },
       "number": {
         "configuration": "Configurare răspuns numeric",
         "configuration_hint": "Jucătorii trebuie să introducă exact acest număr. Nu se aplică bonus pentru timp.",
-        "correct_answer": "Răspuns Corect",
-        "points": "Puncte"
+        "correct_answer": "Răspuns Corect"
       },
       "wrong_pictures": {
-        "max_points": "Puncte Maxime",
-        "tolerance": "Rază de Toleranță (%)",
-        "set_targets": "Setează Locațiile Corecte",
         "image_required": "Te rugăm să încarci o imagine prima dată pentru a seta țintele.",
-        "instructions_label": "Titlu Rundă / Instrucțiuni",
-        "points_short": "Puncte",
         "tolerance_short": "Toleranță %",
-        "time_short": "Timp (s)",
-        "show_count": "Arată Nr.",
-        "add_round": "+ Adaugă rundă",
-        "remove_round": "Elimină runda",
-        "remove_round_confirm": "Elimini această rundă?"
+        "show_count": "Arată Nr."
       },
       "range": {
         "range_unit": "Interval & Unități",
@@ -555,7 +458,6 @@
         "symmetric": "Simetric",
         "asymmetric": "Asimetric (Fără depășire)",
         "tolerance": "Toleranță (±)",
-        "max_points": "Puncte Max",
         "preview": "Previzualizare",
         "preview_note": "Previzualizarea arată markerul răspunsului corect"
       },
@@ -594,27 +496,22 @@
     "back": "Înapoi",
     "next": "Următorul",
     "submit": "Trimite",
-    "load_template": "📂 Încarcă Șablon",
     "empty_config": "Configurație Formular Goală",
     "validation": {
       "select_option": "Te rugăm să selectezi o opțiune.",
-      "specify_other": "Te rugăm să specifici răspunsul pentru \"Altele\".",
+      "specify_other": "Te rugăm să specifici răspunsul pentru «Altele».",
       "provide_answer": "Te rugăm să furnizezi un răspuns."
     },
     "error_submit": "Trimiterea răspunsului a eșuat.",
     "config": {
-      "title": "Editor Formular",
-      "untitled": "Formular fără titlu",
-      "steps_count": "Pași: {count}",
       "no_steps": "Formularul nu are pași. Te rugăm să adaugi cel puțin unul.",
-      "published": "Configurația formularului a fost publicată cu succes!",
       "settings_title": "Setări Modul",
       "mandatory_entry": "Obligatoriu la intrare",
       "mandatory_entry_desc": "Redirecționează utilizatorii la acest formular imediat ce se alătură",
       "hide_completed": "Ascunde după completare",
-      "hide_completed_desc": "Ascunde acest formular din lista de activități active odată completat",
-      "save_btn": "Salvează Formularul"
-    }
+      "hide_completed_desc": "Ascunde acest formular din lista de activități active odată completat"
+    },
+    "load_template": "📂 Încarcă Șablon"
   },
   "quiz_editor": {
     "empty_text": "Începe prin a adăuga o întrebare la quiz-ul tău!",
@@ -707,9 +604,8 @@
   "event": {
     "no_data": "Nu s-au găsit date despre eveniment.",
     "go_back": "Mergi Înapoi",
-    "back_to_event": "Înapoi la Eveniment",
+    "back_to_event": "Înapoi la eveniment",
     "connected_to": "Conectat la",
-    "welcome": "Bine ai venit, {name}",
     "active_activities": "Activități Active",
     "tap_to_start": "Apasă pentru a începe",
     "waiting_msg": "Se așteaptă ca gazda să înceapă următoarea activitate...",
@@ -717,7 +613,9 @@
     "leave_btn": "Părăsește Evenimentul",
     "toggle_theme": "Schimbă tema",
     "guest": "Invitat",
-    "points_short": "PCT"
+    "points_short": "PCT",
+    "registration_notice": "A fost creată o identitate nouă. Punctele vechi rămân în înregistrarea anterioară. Cere ajutorul gazdei dacă este nevoie.",
+    "name_update_failed": "Nu s-a putut actualiza numele: {error}"
   },
   "quiz": {
     "player": {
@@ -731,11 +629,9 @@
       "swipe_to_view": "Glisează pentru opțiuni",
       "submitting": "Se trimite...",
       "select_item": "Selectează acest element",
-      "range_instruction": "Trage și eliberează pentru a trimite",
       "true": "ADEVĂRAT",
       "false": "FALS",
       "enter_number": "Introdu un număr",
-      "submit": "Trimite",
       "submit_btn": "Trimite Răspunsul",
       "submitted": "Răspuns Trimis!",
       "waiting_others": "Se așteaptă ceilalți...",
@@ -744,11 +640,10 @@
       "correct": "Corect",
       "incorrect": "Incorect",
       "streak": "🔥 Serie: {streak}",
-      "rank_msg": "Ești pe locul {rank}",
-      "total_score": "Scor Total: {score}",
+      "total_score": "Scor total: {score}",
       "quiz_over": "Quiz Finalizat",
       "place": "locul",
-      "final_score": "Scor Final: {score}",
+      "final_score": "Scor final: {score}",
       "exit_btn": "Ieșire",
       "select_multiple": "Selectează toate variantele potrivite",
       "leaderboard": "Clasament",
@@ -763,12 +658,16 @@
         "points": "{points} pct",
         "correct_location": "Locație corectă",
         "no_answers": "Nu ai trimis niciun răspuns."
-      }
+      },
+      "reconnecting": "Reconectare… Răspunsul tău este încă în așteptare.",
+      "waiting_confirm": "În așteptarea confirmării…",
+      "answer_rejected": "Răspuns respins: {reason}",
+      "answer_rejected_retry": "încearcă din nou",
+      "answer_confirmed": "Răspuns confirmat"
     },
     "host": {
       "join_title": "Alătură-te la Quiz!",
       "game_pin": "PIN Joc:",
-      "qr_placeholder": "Cod QR",
       "copy_link": "Copiază Link Proiector",
       "players": "Jucător | Jucători",
       "start_btn": "Începe Quiz-ul",
@@ -779,7 +678,6 @@
       "players_entering_number": "Jucătorii introduc un număr",
       "answers_label": "Răspunsuri",
       "range_to_answer": "Glisează pentru a răspunde",
-      "correct_label": "Corect",
       "leaderboard_title": "Clasament",
       "next_question": "Următoarea Întrebare",
       "end_quiz": "Finalizează Quiz-ul",
@@ -796,54 +694,30 @@
     }
   },
   "projector": {
-    "no_screensaver": "Nicio заставка configurată",
-    "screensaver_hint": "Cere admin-ului să configureze o imagine de заставка",
     "connecting": "Se conectează...",
     "conn_error": "Eroare de Conectare",
     "retry": "Reîncearcă",
-    "enable_sound": "🔊 Click pentru a activa sunetul"
+    "enable_sound": "🔊 Click pentru a activa sunetul",
+    "kicker": "Ecran de proiecție",
+    "scroll_hint": "↕ Derulează pentru a selecta",
+    "answer_progress": "Progresul răspunsurilor",
+    "event_fallback": "Eveniment",
+    "question_image": "Imaginea întrebării"
   },
   "teams_admin": {
-    "title": "Gestionare Echipe",
-    "open": "Deschide Echipe",
-    "back_btn": "← Înapoi",
-    "teams_header": "Echipe",
-    "participants_header": "Participanți",
-    "unassigned_section": "Neatribuit",
-    "create_team": "Creare Echipa",
-    "edit_team": "Editare Echipa",
-    "delete_team": "Stergere Echipa",
-    "team_name_label": "Nume Echipa",
-    "team_color_label": "Culoare Echipa",
-    "auto_assign": "Atribuire Automată",
-    "auto_assign_btn": "Atribuire Automată",
-    "assign_to_team": "Atribuire la Echipa",
-    "no_teams": "Nu există echipe create",
-    "no_participants": "Nu există participanți",
-    "no_unassigned": "Toți participanții sunt atribuiți",
     "members_count": "Membri: {count}",
-    "confirm_delete": "Sterge această echipă?",
-    "confirm_delete_with_members": "Această echipă are {count} membri. Vor deveni neatribuiți. Continuați?",
-    "end_teams": "Termină Echipe",
-    "messages": {
-      "created": "Echipa creată cu succes",
-      "updated": "Echipa actualizată cu succes",
-      "deleted": "Echipa ștearsă cu succes",
-      "assigned": "Participant atribuit echipei",
-      "auto_assign_complete": "Participanți atribuiți automat: {count}"
-    },
-    "connected_users": "Conectați: {count}"
+    "messages": {}
   },
   "team_selection": {
     "title": "Alegeți Echipa Voastră",
-    "subtitle": "Selectați o echipă pentru a vă alătura",
+    "subtitle": "Selectează o echipă pentru a te alătura",
     "join_team": "Alăturare Echipă",
     "already_in_team": "Sunteți deja într-o echipă",
-    "go_to_team": "Mergi la Echipa Mea"
+    "go_to_team": "Mergi la Echipa Mea",
+    "default_name": "Utilizator"
   },
   "my_team": {
     "title": "Echipa Mea",
-    "team_name": "Echipa: {name}",
     "members_count": "Membri: {count}",
     "no_team": "Nu sunteți într-o echipă",
     "go_back": "Înapoi",
@@ -854,18 +728,17 @@
     "cancel": "Anulează",
     "clear": "Șterge căutarea",
     "loading": "Încărcare...",
-    "data_btn": "📊 Date",
     "close": "Închide",
     "open": "Deschide",
     "previous": "Anterior",
     "next": "Următorul",
     "close_notification": "Închide notificarea",
     "saving": "Se salvează...",
-    "retry": "Reîncearcă"
+    "retry": "Reîncearcă",
+    "option_alt": "Varianta {n}"
   },
   "simple_quiz": {
     "config": {
-      "title": "Editor Quiz Simplu",
       "allow_reveal": "Permite dezvăluirea răspunsurilor",
       "allow_reveal_hint": "Dacă e oprit, fără răspuns public și fără buton.",
       "judge_link": "Link arbitru (secret)",
@@ -874,7 +747,7 @@
     },
     "host": {
       "join_title": "Alătură-te!",
-      "game_pin": "PIN:",
+      "game_pin": "PIN Joc:",
       "players": "Jucător | Jucători",
       "start": "Lansează & deschide Î1",
       "open": "Deschide întrebarea",
@@ -886,14 +759,11 @@
       "update_published": "Actualizează rezultatele",
       "complete": "Finalizează",
       "resume": "Reia",
-      "reset": "Resetează",
       "copy_judge": "Copiază link arbitru",
       "copy_projector": "Copiază link proiector",
       "answered": "răspunsuri",
       "grading_progress": "Notare",
       "waiting_grading": "Se notează…",
-      "results_published": "Rezultate publicate",
-      "completed": "Finalizat",
       "paused": "Întrerupt — necesită reluare",
       "confirm_end": "Închei răspunsurile?",
       "confirm_publish": "Publici? Necesită toate notate.",
@@ -907,7 +777,7 @@
       "logo": "Quiz Simplu!",
       "nickname_placeholder": "Poreclă",
       "join_btn": "Alătură-te",
-      "you_are_in": "Ești în!",
+      "you_are_in": "Ești în joc!",
       "see_name": "Îți vezi numele pe ecran?",
       "waiting_next": "Așteaptă următoarea întrebare…",
       "type_answer": "Scrie răspunsul… (max 2000)",
@@ -920,11 +790,8 @@
       "wrong": "Greșit",
       "missing": "Lipsă",
       "points": "Puncte",
-      "total": "Total",
       "leaderboard": "Clasament",
-      "place": "loc",
-      "published": "Rezultate publicate!",
-      "draft_restored": "Ciornă restaurată"
+      "published": "Rezultate publicate!"
     },
     "judge": {
       "title": "Arbitru",
@@ -948,7 +815,6 @@
     },
     "projector": {
       "join_title": "Alătură-te!",
-      "waiting": "Așteaptă…",
       "grading": "Se notează…",
       "results": "Rezultate"
     }
@@ -1109,9 +975,7 @@
     "edit_module": "Editează modulul",
     "retry": "Reîncearcă",
     "copy_link_failed": "Copierea linkului pentru proiector a eșuat",
-    "qr_alt": "Cod QR pentru conectare la eveniment cu PIN {pin}",
-    "placeholder_module_editor": "Editor modul",
-    "placeholder_template_editor": "Editor șablon"
+    "qr_alt": "Cod QR pentru conectare la eveniment cu PIN {pin}"
   },
   "wrong_pictures": {
     "empty_text": "Începe prin a adăuga o rundă!",
@@ -1128,8 +992,7 @@
     "remove_round_confirm": "Sigur doriți să ștergeți această rundă? Această acțiune nu poate fi anulată.",
     "move_up": "Mută runda în sus",
     "move_down": "Mută runda în jos",
-    "image_required": "Vă rugăm să încărcați mai întâi o imagine pentru a seta țintele.",
-    "rounds_count": "{count} runde"
+    "image_required": "Încarcă mai întâi o imagine pentru a seta țintele."
   },
   "event_details": {
     "event_fallback": "Eveniment",
@@ -1302,7 +1165,7 @@
         "all": "Toate cele 66 de cărți",
         "ot": "Vechiul Testament",
         "nt": "Noul Testament",
-        "ladder": "Progresiv",
+        "ladder": "Scară",
         "random": "Aleatoriu",
         "easy": "Ușor",
         "medium": "Mediu",
@@ -1356,7 +1219,7 @@
       "rules_timed": "Cronometrat",
       "rules_untimed": "Fără Limită de Timp",
       "run_complete": "Joc Finalizat!",
-      "see_results": "Vezi Rezultatele",
+      "see_results": "Vezi rezultatele",
       "select_picture": "Selectează Imaginea",
       "start_failed": "Nu s-a putut porni jocul.",
       "start_game": "Începe Jocul",
@@ -1473,7 +1336,7 @@
       "refs_label": "Referințe biblice",
       "other_solutions_title": "Alte legături valide pentru acest triplet",
       "next_round": "Runda Următoare",
-      "view_results": "Vezi Rezultatele",
+      "view_results": "Vezi rezultatele",
       "finished_title": "Sesiune Încheiată!",
       "final_score_label": "Scor Final",
       "accuracy_breakdown": "{correct} corecte · {partial} parțiale · {incorrect} greșite",
@@ -1505,24 +1368,8 @@
         "hard_desc": "Nume biblice rare și capcane foarte asemănătoare."
       },
       "start_btn": "Joacă",
-      "difficulties": {
-        "easy": "Ușor",
-        "medium": "Mediu",
-        "hard": "Greu"
-      },
-      "categories": {
-        "person": "Personaj",
-        "place": "Loc",
-        "other": "Altele",
-        "people": "Personaje",
-        "places": "Locuri",
-        "books": "Cărți",
-        "objects": "Obiecte",
-        "events": "Evenimente",
-        "names": "Nume",
-        "titles": "Titluri"
-      },
-      "prompt": "Este acesta un nume biblic real?",
+      "difficulties": {},
+      "categories": {},
       "prompt_people": "Este acesta numele unei persoane reale din Biblie?",
       "prompt_other": "Este acesta un loc sau termen biblic real?",
       "choice_real": "Nume Biblic Real",
@@ -1532,7 +1379,7 @@
       "badge_real": "Nume Biblic Real",
       "badge_fake": "Fals / Nu este în Biblie",
       "next_round": "Runda Următoare",
-      "view_results": "Vezi Rezultatele",
+      "view_results": "Vezi rezultatele",
       "finished_title": "Sesiune Încheiată!",
       "finished_subtitle": "Iată rezultatele tale ({translation}).",
       "final_score_label": "Scor Final",
@@ -1557,19 +1404,9 @@
         "hard_title": "Greu",
         "hard_desc": "Scrie continuarea lipsă din memorie cu verificare cuvânt cu cuvânt."
       },
-      "start_btn": "Începe Jocul",
-      "difficulties": {
-        "easy": "Ușor",
-        "medium": "Mediu",
-        "hard": "Greu"
-      },
-      "categories": {
-        "gospels": "Evanghelii",
-        "psalms": "Psalmi",
-        "epistles": "Epistole",
-        "proverbs": "Proverbe",
-        "old_testament": "Vechiul Testament"
-      },
+      "start_btn": "Începe jocul",
+      "difficulties": {},
+      "categories": {},
       "word_count_cue": "Așteptat: ~{count} cuvinte",
       "typed_placeholder": "Scrie cuvintele lipsă ale versetului...",
       "submit_btn": "Trimite Răspunsul",
@@ -1577,7 +1414,7 @@
       "hint_failed": "Nu s-a putut încărca indiciul.",
       "verdict_correct": "Corect!",
       "verdict_partial": "Parțial Corect",
-      "verdict_incorrect": "Incorect",
+      "verdict_incorrect": "Greșit",
       "context_label": "Context",
       "your_answer_label": "Răspunsul tău",
       "next_round": "Runda Următoare",
@@ -1649,7 +1486,7 @@
     "publish_toggle": "Publicat în Hub-ul Solo",
     "leaderboard_toggle": "Clasament Activat",
     "inspect_leaderboard": "Clasament",
-    "edit_template": "Editează Șablonul",
+    "edit_template": "Editează șablonul",
     "leaderboard_inspector": "Inspector Clasament",
     "reset_leaderboard": "Resetează Clasamentul",
     "col_actions": "Acțiuni",
@@ -1662,7 +1499,7 @@
     "entry_deleted_toast": "Înregistrarea a fost eliminată.",
     "delete_failed": "Nu s-a putut elimina înregistrarea.",
     "reset_title": "Resetează Clasamentul",
-    "reset_confirm": "Ștergi toate scorurile pentru \"{title}\"? Această acțiune este ireversibilă.",
+    "reset_confirm": "Ștergi toate scorurile pentru «{title}»? Această acțiune este ireversibilă.",
     "reset_toast": "Clasament resetat.",
     "reset_failed": "Nu s-a putut reseta clasamentul.",
     "type_builtin": "Integrat"

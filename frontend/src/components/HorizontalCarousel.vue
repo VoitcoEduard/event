@@ -15,7 +15,7 @@
         <div class="image-wrapper" :style="{ transform: idx === centerIndex && zoomScale > 1 ? `scale(${zoomScale})` : '' }">
           <img 
             :src="image.url" 
-            :alt="image.alt || 'Option ' + (idx + 1)"
+            :alt="image.alt || $t('common.option_alt', { n: idx + 1 })"
             class="option-image"
             @load="onImageLoad"
             draggable="false"

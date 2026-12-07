@@ -120,7 +120,7 @@ import FormModule from '../components/FormModule.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getUserId, setUserId, newUUID, getUserName, setUserName, getParticipantSecret, setParticipantSecret } from '../utils'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const userId = ref(getUserId())
@@ -261,11 +261,7 @@ onMounted(async () => {
       if (replacementId && !stopped) {
         setUserId(replacementId)
         userId.value = replacementId
-        registrationNotice.value = {
-          en: 'A new player identity was created. Earlier points remain on your previous record. Ask the host for help if needed.',
-          ru: 'Создан новый профиль игрока. Прежние баллы остались в старой записи. При необходимости обратитесь к ведущему.',
-          ro: 'A fost creată o identitate nouă. Punctele vechi rămân în înregistrarea anterioară. Cere ajutorul gazdei dacă este nevoie.',
-        }[locale.value] || 'A new player identity was created.'
+        registrationNotice.value = t('event.registration_notice')
       }
     } catch (error) { console.error('Participant registration failed:', error) }
     if (stopped) return
@@ -328,8 +324,8 @@ const handleModuleComplete = async (data) => {
         if (!response.ok) throw new Error((await response.text()).trim() || `HTTP ${response.status}`)
         setUserName(name)
         userName.value = name
-      } catch (error) {
-        window.alert(`Could not update your name: ${error.message}`)
+      } catch (err) {
+        window.alert(t('event.name_update_failed', { error: err.message }))
         return
       }
     }

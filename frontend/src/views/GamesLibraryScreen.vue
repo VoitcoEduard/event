@@ -65,7 +65,7 @@
         </div>
       </section>
 
-      <section v-if="createPickerOpen" class="create-picker-card" aria-label="Choose game format">
+      <section v-if="createPickerOpen" class="create-picker-card" :aria-label="$t('games_hub.choose_format_title')">
         <div class="create-picker-head">
           <div>
             <h2 class="create-picker-title">{{ $t('games_hub.choose_format_title') }}</h2>

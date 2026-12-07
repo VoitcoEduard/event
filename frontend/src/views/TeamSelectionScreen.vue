@@ -38,6 +38,9 @@ import { useRouter, useRoute } from 'vue-router'
 import { teamsService } from '../services/teams'
 import { quizWS } from '../services/websocket'
 import { getUserId, getUserName, getAuthHeaders } from '../utils'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const router = useRouter()
 const route = useRoute()
@@ -92,7 +95,7 @@ onMounted(() => {
   quizWS.send('participant:join', {
     eventId: eventId.value,
     userId: getUserId(),
-    displayName: getUserName() || 'User',
+    displayName: getUserName() || t('team_selection.default_name'),
   })
 
   quizWS.on('teams:available', (data) => {

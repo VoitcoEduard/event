@@ -4,7 +4,7 @@
     <header class="solo-hud">
       <div class="solo-hud__left">
         <span class="solo-hud__progress">
-          {{ $t('solo.play.question_progress', { current: currentIndex + 1, total: totalQuestions }, `Question ${currentIndex + 1} / ${totalQuestions}`) }}
+          {{ $t('solo.play.question_progress', { current: currentIndex + 1, total: totalQuestions }) }}
         </span>
         <div class="solo-hud__stats">
           <span class="solo-hud__pill solo-hud__pill--score">
@@ -25,12 +25,12 @@
         @click="handleQuit"
       >
         <AppIcon name="logOut" :size="16" />
-        <span>{{ $t('solo.play.quit', 'Quit') }}</span>
+        <span>{{ $t('solo.play.quit') }}</span>
       </button>
     </header>
 
     <!-- Countdown Bar -->
-    <div v-if="useQuestionTimers && !feedback" class="solo-timer" role="timer" :aria-label="$t('solo.play.time_remaining', 'Time remaining')">
+    <div v-if="useQuestionTimers && !feedback" class="solo-timer" role="timer" :aria-label="$t('solo.play.time_remaining')">
       <div class="solo-timer__track">
         <div
           class="solo-timer__fill"
@@ -112,7 +112,7 @@
           :disabled="submitting || selectedIndices.length === 0"
           @click="submitMultiSelect"
         >
-          {{ submitting ? $t('solo.play.submitting', 'Submitting...') : $t('solo.play.submit_answer', 'Submit Answer') }}
+          {{ submitting ? $t('solo.play.submitting') : $t('solo.play.submit_answer') }}
         </button>
       </div>
 
@@ -123,7 +123,7 @@
           type="number"
           inputmode="decimal"
           class="solo-number__input"
-          :placeholder="$t('solo.play.enter_number', 'Enter a number')"
+          :placeholder="$t('solo.play.enter_number')"
           :disabled="submitting"
           @keyup.enter="submitNumber"
         />
@@ -133,7 +133,7 @@
           :disabled="submitting || !isNumberValid"
           @click="submitNumber"
         >
-          {{ submitting ? $t('solo.play.submitting', 'Submitting...') : $t('solo.play.submit_answer', 'Submit Answer') }}
+          {{ submitting ? $t('solo.play.submitting') : $t('solo.play.submit_answer') }}
         </button>
       </div>
 
@@ -155,7 +155,7 @@
           :disabled="submitting"
           @click="submitRange"
         >
-          {{ submitting ? $t('solo.play.submitting', 'Submitting...') : $t('solo.play.submit_answer', 'Submit Answer') }}
+          {{ submitting ? $t('solo.play.submitting') : $t('solo.play.submit_answer') }}
         </button>
       </div>
 
@@ -174,7 +174,7 @@
           :disabled="submitting || carouselImages.length === 0"
           @click="submitCorrectPicture"
         >
-          {{ submitting ? $t('solo.play.submitting', 'Submitting...') : $t('solo.play.select_picture', 'Select Picture') }}
+          {{ submitting ? $t('solo.play.submitting') : $t('solo.play.select_picture') }}
         </button>
       </div>
 
@@ -196,7 +196,7 @@
           :disabled="submitting || placedWpGuesses.length === 0"
           @click="submitWrongPictures"
         >
-          {{ submitting ? $t('solo.play.submitting', 'Submitting...') : $t('solo.play.submit_answer', 'Submit Answer') }}
+          {{ submitting ? $t('solo.play.submitting') : $t('solo.play.submit_answer') }}
         </button>
       </div>
 
@@ -214,12 +214,12 @@
         </div>
         <div class="solo-feedback__meta">
           <h3 class="solo-feedback__title">
-            {{ feedback.correct ? $t('solo.play.correct', 'Correct!') : $t('solo.play.incorrect', 'Incorrect') }}
+            {{ feedback.correct ? $t('solo.play.correct') : $t('solo.play.incorrect') }}
           </h3>
           <div class="solo-feedback__points">
-            <span>+{{ Number(feedback.pointsEarned || 0).toLocaleString() }} {{ $t('solo.play.points_short', 'pts') }}</span>
+            <span>+{{ Number(feedback.pointsEarned || 0).toLocaleString() }} {{ $t('solo.play.points_short') }}</span>
             <span v-if="feedback.streak > 0" class="solo-feedback__streak">
-              <AppIcon name="fire" :size="14" /> {{ $t('solo.play.streak_count', { count: feedback.streak }, `${feedback.streak} streak`) }}
+              <AppIcon name="fire" :size="14" /> {{ $t('solo.play.streak_count', { count: feedback.streak }) }}
             </span>
           </div>
         </div>
@@ -233,7 +233,7 @@
         />
         <div v-else class="solo-feedback__answer-box">
           <span class="solo-feedback__answer-label">
-            {{ $t('solo.play.correct_answer_label', 'Correct Answer:') }}
+            {{ $t('solo.play.correct_answer_label') }}
           </span>
           <strong class="solo-feedback__answer-value">{{ formattedCorrectAnswer }}</strong>
         </div>
@@ -244,7 +244,7 @@
         class="solo-submit-btn solo-submit-btn--next"
         @click="handleNext"
       >
-        <span>{{ feedback.finished ? $t('solo.play.see_results', 'See Results') : $t('solo.play.next_question', 'Next Question') }}</span>
+        <span>{{ feedback.finished ? $t('solo.play.see_results') : $t('solo.play.next_question') }}</span>
         <AppIcon name="arrowRight" :size="18" />
       </button>
     </section>
@@ -325,7 +325,7 @@ const choiceOptions = computed(() => {
   const answers = currentQuestion.value?.answers
   if (isTrueFalse.value) {
     if (Array.isArray(answers) && answers.length >= 2) return answers.slice(0, 2)
-    return [t('quiz.player.true', 'True'), t('quiz.player.false', 'False')]
+    return [t('quiz.player.true'), t('quiz.player.false')]
   }
   return Array.isArray(answers) ? answers : []
 })
@@ -490,7 +490,7 @@ async function sendAnswer(payload, submittedWp = []) {
       }
     }
   } catch (err) {
-    submitError.value = err?.message || t('solo.play.submit_failed', 'Failed to submit answer.')
+    submitError.value = err?.message || t('solo.play.submit_failed')
   } finally {
     submitting.value = false
   }
@@ -575,10 +575,10 @@ async function handleNext() {
 
 async function handleQuit() {
   const confirmed = await dialog.confirm({
-    title: t('solo.play.quit_confirm_title', 'Quit Solo Run?'),
-    message: t('solo.play.quit_confirm_message', 'Your current progress will be finalized and you will exit this run.'),
-    confirmLabel: t('solo.play.quit_confirm_btn', 'Quit Run'),
-    cancelLabel: t('solo.play.cancel_btn', 'Keep Playing'),
+    title: t('solo.play.quit_confirm_title'),
+    message: t('solo.play.quit_confirm_message'),
+    confirmLabel: t('solo.play.quit_confirm_btn'),
+    cancelLabel: t('solo.play.cancel_btn'),
     destructive: true
   })
   if (!confirmed) return
@@ -612,7 +612,7 @@ const formattedCorrectAnswer = computed(() => {
   }
   if (isCorrectPicture.value) {
     const idx = Number(ans)
-    return t('solo.play.picture_option_number', { number: idx + 1 }, `Option #${idx + 1}`)
+    return t('solo.play.picture_option_number', { number: idx + 1 })
   }
   if (isRange.value && rangeConfig.value.unit) {
     return `${ans} ${rangeConfig.value.unit}`

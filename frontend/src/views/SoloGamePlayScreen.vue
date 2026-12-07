@@ -7,14 +7,14 @@
       <div v-if="phase !== 'playing'" class="solo-topbar">
         <router-link to="/play" class="solo-back-link">
           <AppIcon name="arrowLeft" :size="18" />
-          <span>{{ $t('solo.play.back_to_games', 'Back to Solo Games') }}</span>
+          <span>{{ $t('solo.play.back_to_games') }}</span>
         </router-link>
       </div>
 
       <!-- Loading State -->
       <div v-if="loading" class="solo-state-card" role="status">
         <div class="solo-spinner" aria-hidden="true"></div>
-        <p>{{ $t('solo.play.loading_game', 'Loading game...') }}</p>
+        <p>{{ $t('solo.play.loading_game') }}</p>
       </div>
 
       <!-- Error State -->
@@ -22,33 +22,31 @@
         <AppIcon name="alert" :size="36" class="solo-state-card__icon" />
         <p>{{ loadError }}</p>
         <router-link to="/play" class="solo-btn solo-btn--ghost">
-          {{ $t('solo.play.back_to_games', 'Back to Solo Games') }}
+          {{ $t('solo.play.back_to_games') }}
         </router-link>
       </div>
 
       <!-- Lobby State -->
       <div v-else-if="phase === 'lobby' && game" class="solo-lobby">
         <!-- Resume In-Progress Run Banner -->
-        <div v-if="pendingResumeRun" class="solo-resume-card" role="region" aria-label="Resume game">
+        <div v-if="pendingResumeRun" class="solo-resume-card" role="region" :aria-label="$t('solo.play.resume_title')">
           <div class="solo-resume-card__info">
-            <h3>{{ $t('solo.play.resume_title', 'Unfinished Run Found') }}</h3>
+            <h3>{{ $t('solo.play.resume_title') }}</h3>
             <p>
               {{
                 $t(
                   'solo.play.resume_desc',
-                  { current: (pendingResumeRun.currentIndex || 0) + 1, total: pendingResumeRun.totalQuestions || game.questionCount },
-                  `Continue from Question ${(pendingResumeRun.currentIndex || 0) + 1} of ${pendingResumeRun.totalQuestions || game.questionCount}`
-                )
+                  { current: (pendingResumeRun.currentIndex || 0) + 1, total: pendingResumeRun.totalQuestions || game.questionCount })
               }}
             </p>
           </div>
           <div class="solo-resume-card__actions">
             <button type="button" class="solo-btn solo-btn--primary" @click="resumePendingRun">
               <AppIcon name="play" :size="16" />
-              <span>{{ $t('solo.play.resume_btn', 'Resume Run') }}</span>
+              <span>{{ $t('solo.play.resume_btn') }}</span>
             </button>
             <button type="button" class="solo-btn solo-btn--ghost" @click="discardPendingRun">
-              {{ $t('solo.play.discard_run_btn', 'Start Fresh') }}
+              {{ $t('solo.play.discard_run_btn') }}
             </button>
           </div>
         </div>
@@ -58,34 +56,34 @@
           <div class="solo-lobby-card__badges">
             <span class="solo-chip solo-chip--type">{{ gameTypeLabel }}</span>
             <span class="solo-chip">
-              {{ $t('solo.play.question_count', { count: game.questionCount || 0 }, `${game.questionCount || 0} questions`) }}
+              {{ $t('solo.play.question_count', { count: game.questionCount || 0 }) }}
             </span>
             <span class="solo-chip">
-              {{ useTimers ? $t('solo.play.rules_timed', 'Timed') : $t('solo.play.rules_untimed', 'Untimed') }}
+              {{ useTimers ? $t('solo.play.rules_timed') : $t('solo.play.rules_untimed') }}
             </span>
             <span class="solo-chip">
-              {{ game.leaderboardEnabled ? $t('solo.play.rules_leaderboard_on', 'Leaderboard On') : $t('solo.play.rules_leaderboard_off', 'Leaderboard Off') }}
+              {{ game.leaderboardEnabled ? $t('solo.play.rules_leaderboard_on') : $t('solo.play.rules_leaderboard_off') }}
             </span>
           </div>
 
-          <h1 class="solo-lobby-card__title">{{ game.title }}</h1>
-          <p v-if="game.description" class="solo-lobby-card__desc">{{ game.description }}</p>
+          <h1 class="solo-lobby-card__title">{{ soloGameDisplay(game, $t).title }}</h1>
+          <p v-if="soloGameDisplay(game, $t).description" class="solo-lobby-card__desc">{{ soloGameDisplay(game, $t).description }}</p>
 
           <!-- Player Identity -->
           <div class="solo-player-box">
             <div v-if="player" class="solo-player-box__active">
               <span>
-                {{ $t('solo.play.playing_as', { name: player.displayName }, `Playing as ${player.displayName}`) }}
+                {{ $t('solo.play.playing_as', { name: player.displayName }) }}
               </span>
               <span aria-hidden="true">·</span>
               <button type="button" class="solo-link-btn" @click="nicknameModalOpen = true">
-                {{ $t('solo.play.change_nickname', 'Change') }}
+                {{ $t('solo.play.change_nickname') }}
               </button>
             </div>
 
             <div v-else class="solo-player-box__inline">
               <label for="solo-inline-nickname" class="solo-player-box__label">
-                {{ $t('solo.play.nickname_label', 'Enter your nickname to play') }}
+                {{ $t('solo.play.nickname_label') }}
               </label>
               <input
                 id="solo-inline-nickname"
@@ -93,7 +91,7 @@
                 type="text"
                 maxlength="40"
                 class="solo-nickname-input"
-                :placeholder="$t('solo.play.nickname_placeholder', 'Your nickname')"
+                :placeholder="$t('solo.play.nickname_placeholder')"
                 @keyup.enter="handleStartGame"
               />
             </div>
@@ -108,13 +106,13 @@
             @click="handleStartGame"
           >
             <AppIcon name="play" :size="18" />
-            <span>{{ starting ? $t('solo.play.starting', 'Starting...') : $t('solo.play.start_game', 'Start Game') }}</span>
+            <span>{{ starting ? $t('solo.play.starting') : $t('solo.play.start_game') }}</span>
           </button>
         </section>
 
         <!-- Embedded Leaderboard -->
         <section v-if="game.leaderboardEnabled" class="solo-lobby-leaderboard">
-          <h2 class="solo-section-title">{{ $t('solo.play.leaderboard', 'Leaderboard') }}</h2>
+          <h2 class="solo-section-title">{{ $t('solo.play.leaderboard') }}</h2>
           <SoloLeaderboardPanel
             theme="warm"
             :entries="leaderboardEntries"
@@ -186,6 +184,7 @@ import {
   startSoloRun
 } from '../services/soloGames'
 import { safeSessionGet, safeSessionRemove, safeSessionSet } from '../utils/storage'
+import { soloGameDisplay } from '../utils/builtinSoloGames'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -223,9 +222,9 @@ const useTimers = computed(() => game.value?.config?.useQuestionTimers !== false
 
 const gameTypeLabel = computed(() => {
   if (game.value?.gameType === 'wrong_pictures') {
-    return t('solo.play.type_wrong_pictures', 'Wrong Pictures')
+    return t('solo.play.type_wrong_pictures')
   }
-  return t('solo.play.type_quiz', 'Quiz')
+  return t('solo.play.type_quiz')
 })
 
 function readStoredRun() {
@@ -288,7 +287,7 @@ async function loadGameAndState() {
   const targetSlug = slug.value
   if (!targetSlug) {
     game.value = null
-    loadError.value = t('solo.play.game_not_found', 'Game not found.')
+    loadError.value = t('solo.play.game_not_found')
     loading.value = false
     return
   }
@@ -337,7 +336,7 @@ async function loadGameAndState() {
     await Promise.all(tasks)
   } catch (err) {
     if (seq !== gameRequestSeq) return
-    loadError.value = err?.message || t('solo.play.load_failed', 'Failed to load solo game.')
+    loadError.value = err?.message || t('solo.play.load_failed')
   } finally {
     if (seq === gameRequestSeq) {
       loading.value = false
@@ -374,7 +373,7 @@ async function handleStartGame() {
     if (!player.value) {
       const trimmed = inlineNickname.value.trim()
       if (!trimmed) {
-        startError.value = t('solo.play.nickname_required', 'Please enter a nickname.')
+        startError.value = t('solo.play.nickname_required')
         starting.value = false
         return
       }
@@ -392,7 +391,7 @@ async function handleStartGame() {
     activeRun.value = run
     phase.value = 'playing'
   } catch (err) {
-    startError.value = err?.message || t('solo.play.start_failed', 'Could not start game.')
+    startError.value = err?.message || t('solo.play.start_failed')
     if (!summaryState.value && phase.value === 'summary') {
       phase.value = 'lobby'
     }

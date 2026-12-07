@@ -13,7 +13,7 @@
           <button class="admin-link" type="button" @click="goToAdmin" :aria-label="$t('main.admin_link')">
             <AppIcon name="settings" :size="15" class="admin-link-icon" aria-hidden="true" />
             <span class="admin-link-full">{{ $t('main.admin_link') }}</span>
-            <span class="admin-link-short" aria-hidden="true">Admin</span>
+            <span class="admin-link-short" aria-hidden="true">{{ $t('main.admin_link_short') }}</span>
           </button>
 
           <AdminThemeToggle variant="inline" />

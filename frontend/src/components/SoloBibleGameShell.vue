@@ -187,7 +187,7 @@
             class="sg-btn sg-btn--ghost sg-btn--sm"
             @click="$emit('change-mode')"
           >
-            {{ $t('solo.play.start_new_game', 'Start a new game') }}
+            {{ $t('solo.play.start_new_game') }}
           </button>
         </div>
 

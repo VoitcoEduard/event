@@ -53,9 +53,9 @@
             </span>
           </div>
 
-          <h2 class="admin-solo-game-title">{{ game.title }}</h2>
+          <h2 class="admin-solo-game-title">{{ soloGameDisplay(game, $t).title }}</h2>
           <p class="admin-solo-game-slug">/play/{{ game.slug }}</p>
-          <p class="admin-solo-game-desc">{{ game.description || $t('solo.hub.no_description') }}</p>
+          <p class="admin-solo-game-desc">{{ soloGameDisplay(game, $t).description || $t('solo.hub.no_description') }}</p>
 
           <div class="admin-solo-toggles">
             <label class="admin-solo-toggle">
@@ -114,7 +114,7 @@
         <div class="admin-solo-inspector-head">
           <div>
             <p class="admin-solo-eyebrow">{{ $t('admin_solo.leaderboard_inspector') }}</p>
-            <h2 class="admin-solo-inspector-title">{{ inspectedGame.title }}</h2>
+            <h2 class="admin-solo-inspector-title">{{ soloGameDisplay(inspectedGame, $t).title }}</h2>
           </div>
 
           <div class="admin-solo-inspector-actions">
@@ -215,6 +215,7 @@ import {
   adminUpdateSoloGame
 } from '../services/soloGames'
 import { useDialog } from '../composables/useDialog'
+import { soloGameDisplay } from '../utils/builtinSoloGames'
 import { useToast } from '../composables/useToast'
 
 const { t } = useI18n()
@@ -390,7 +391,7 @@ async function handleResetLeaderboard() {
   if (!inspectedGame.value) return
   const confirmed = await confirmDialog({
     title: t('admin_solo.reset_title'),
-    message: t('admin_solo.reset_confirm', { title: inspectedGame.value.title }),
+    message: t('admin_solo.reset_confirm', { title: soloGameDisplay(inspectedGame.value, t).title }),
     confirmLabel: t('admin_solo.reset_leaderboard'),
     cancelLabel: t('common.cancel'),
     destructive: true

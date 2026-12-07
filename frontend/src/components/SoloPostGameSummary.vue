@@ -3,31 +3,31 @@
     <div class="solo-summary__card">
       <div v-if="isNewBest" class="solo-summary__best-badge" role="status">
         <AppIcon name="crown" :size="18" />
-        <span>{{ $t('solo.play.new_personal_best', 'New Personal Best!') }}</span>
+        <span>{{ $t('solo.play.new_personal_best') }}</span>
       </div>
 
-      <p class="solo-summary__eyebrow">{{ game?.title || $t('solo.play.run_complete', 'Run Complete') }}</p>
+      <p class="solo-summary__eyebrow">{{ game ? soloGameDisplay(game, $t).title : $t('solo.play.run_complete') }}</p>
       <h1 id="solo-summary-title" class="solo-summary__title">
-        {{ $t('solo.play.final_score_label', 'Final Score') }}
+        {{ $t('solo.play.final_score_label') }}
       </h1>
 
       <div class="solo-summary__score">{{ formattedScore }}</div>
 
       <div v-if="rank" class="solo-summary__rank">
         <AppIcon name="trophy" :size="16" />
-        <span>{{ $t('solo.play.current_rank', { rank: `#${rank}` }, `Rank #${rank}`) }}</span>
+        <span>{{ $t('solo.play.current_rank', { rank: `#${rank}` }) }}</span>
       </div>
 
       <div class="solo-summary__stats">
         <div class="solo-summary__stat">
-          <span class="solo-summary__stat-label">{{ $t('solo.play.accuracy', 'Accuracy') }}</span>
+          <span class="solo-summary__stat-label">{{ $t('solo.play.accuracy') }}</span>
           <strong class="solo-summary__stat-value">
             {{ correctCount }} / {{ totalQuestions }}
             <span class="solo-summary__stat-sub">({{ accuracyDisplay }}%)</span>
           </strong>
         </div>
         <div class="solo-summary__stat">
-          <span class="solo-summary__stat-label">{{ $t('solo.play.total_time', 'Total Time') }}</span>
+          <span class="solo-summary__stat-label">{{ $t('solo.play.total_time') }}</span>
           <strong class="solo-summary__stat-value">{{ formattedTime }}</strong>
         </div>
       </div>
@@ -35,17 +35,17 @@
       <div class="solo-summary__actions">
         <button type="button" class="solo-btn solo-btn--primary" @click="$emit('play-again')">
           <AppIcon name="play" :size="18" />
-          <span>{{ $t('solo.play.play_again', 'Play Again') }}</span>
+          <span>{{ $t('solo.play.play_again') }}</span>
         </button>
         <router-link to="/play" class="solo-btn solo-btn--ghost">
           <AppIcon name="arrowLeft" :size="18" />
-          <span>{{ $t('solo.play.back_to_games', 'Back to Solo Games') }}</span>
+          <span>{{ $t('solo.play.back_to_games') }}</span>
         </router-link>
       </div>
     </div>
 
     <div v-if="showLeaderboard" class="solo-summary__leaderboard">
-      <h2 class="solo-summary__section-title">{{ $t('solo.play.leaderboard', 'Leaderboard') }}</h2>
+      <h2 class="solo-summary__section-title">{{ $t('solo.play.leaderboard') }}</h2>
       <SoloLeaderboardPanel
         theme="warm"
         :entries="leaderboardEntries"
@@ -64,6 +64,7 @@
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import SoloLeaderboardPanel from './SoloLeaderboardPanel.vue'
+import { soloGameDisplay } from '../utils/builtinSoloGames'
 
 const props = defineProps({
   game: { type: Object, default: () => ({}) },

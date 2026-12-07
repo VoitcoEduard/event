@@ -207,10 +207,10 @@
 
               <h3 class="game-title">
                 <RouterLink :to="`/play/${game.slug}`" class="game-card-link">
-                  {{ game.title }}
+                  {{ soloGameDisplay(game, $t).title }}
                 </RouterLink>
               </h3>
-              <p class="game-desc">{{ game.description || $t('solo.hub.no_description') }}</p>
+              <p class="game-desc">{{ soloGameDisplay(game, $t).description || $t('solo.hub.no_description') }}</p>
             </div>
           </article>
         </div>
@@ -236,12 +236,12 @@
           class="lb-modal-card"
           role="dialog"
           aria-modal="true"
-          :aria-label="`${leaderboardGame.title} ${$t('solo.hub.leaderboard_btn')}`"
+          :aria-label="`${soloGameDisplay(leaderboardGame, $t).title} ${$t('solo.hub.leaderboard_btn')}`"
         >
           <div class="lb-modal-header">
             <div>
               <p class="lb-modal-eyebrow">{{ $t('solo.hub.leaderboard_btn') }}</p>
-              <h2 class="lb-modal-title">{{ leaderboardGame.title }}</h2>
+              <h2 class="lb-modal-title">{{ soloGameDisplay(leaderboardGame, $t).title }}</h2>
             </div>
             <button
               type="button"
@@ -287,6 +287,7 @@ import {
   listSoloGames
 } from '../services/soloGames'
 import { resolveSoloGameIllustration } from '../utils/soloIllustration'
+import { soloGameDisplay } from '../utils/builtinSoloGames'
 import { safeLocalSet } from '../utils/storage'
 
 const { t, locale } = useI18n()

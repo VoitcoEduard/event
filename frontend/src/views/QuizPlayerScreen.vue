@@ -1,7 +1,7 @@
 <template>
   <div class="quiz-player-screen">
     <div class="bg-layer"></div>
-	<div v-if="!connectionReady && joined" class="connection-status" role="status">Reconnecting… Your answer is still pending.</div>
+	<div v-if="!connectionReady && joined" class="connection-status" role="status">{{ $t('quiz.player.reconnecting') }}</div>
 
     <div class="language-switcher-container">
       <select v-model="$i18n.locale" @change="changeLanguage" class="lang-select">
@@ -209,7 +209,7 @@
 
       <div v-if="isMultiSelect" class="multi-hint-pill">
         <AppIcon class="multi-hint-icon" name="listCheck" :size="18" />
-        <span>{{ $t('quiz.player.select_multiple', 'Select all that apply') }}</span>
+        <span>{{ $t('quiz.player.select_multiple') }}</span>
       </div>
 
       <div class="answer-grid" :class="{ 'true-false-grid': isTrueFalse, 'multi-select-grid': isMultiSelect }">
@@ -254,8 +254,8 @@
     <div v-else-if="state === States.QUESTION_ENDED" class="state-container answered-container">
        <div class="answered-content">
           <div class="spinner"></div>
-          <h2>{{ $t('quiz.player.times_up', "Time's up!") }}</h2>
-          <p>{{ $t('quiz.player.waiting_results', 'Waiting for results...') }}</p>
+          <h2>{{ $t('quiz.player.times_up') }}</h2>
+          <p>{{ $t('quiz.player.waiting_results') }}</p>
        </div>
     </div>
 
@@ -290,13 +290,13 @@
     <div v-else-if="state === States.LEADERBOARD" class="state-container player-leaderboard-container">
        <div class="player-leaderboard-content">
           <AppIcon class="leaderboard-icon" name="trophy" :size="72" />
-          <h2 class="leaderboard-title">{{ $t('quiz.player.leaderboard', 'Leaderboard') }}</h2>
+          <h2 class="leaderboard-title">{{ $t('quiz.player.leaderboard') }}</h2>
           <div class="rank-badge-large">
              <span class="rank-num">{{ formattedRank }}</span>
              <span class="rank-label">{{ $t('quiz.player.place') }}</span>
           </div>
           <div class="score-display">
-             {{ score.toLocaleString() }} {{ $t('quiz.player.points', 'Points') }}
+             {{ score.toLocaleString() }} {{ $t('quiz.player.points') }}
           </div>
        </div>
     </div>
@@ -335,7 +335,7 @@ import { getImageUrl } from '../services/media'
 import { calculateTotalScore } from '../utils/wrongPicturesScoring'
 import { streakAfterTimeout, streakAfterCatchup } from '../utils/streak'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const eventId = route.params.eventId
@@ -697,7 +697,7 @@ const validateAndScore = (answerData) => {
     }
     const submissionId = newUUID()
     pendingAnswerId.value = submissionId
-    answerStatus.value = 'Waiting for confirmation…'
+    answerStatus.value = t('quiz.player.waiting_confirm')
     signalQueue.enqueue({
         submissionId,
         runId: currentRunId.value,
@@ -905,10 +905,10 @@ onMounted(async () => {
 		if (payload?.submissionId !== pendingAnswerId.value || payload.questionIndex !== currentQuestionIndex.value || payload.runId !== currentRunId.value) return
 		pendingAnswerId.value = null
 		if (!payload.accepted) {
-			answerStatus.value = `Answer rejected: ${payload.reason || 'please try again'}`
+			answerStatus.value = t('quiz.player.answer_rejected', { reason: payload.reason || t('quiz.player.answer_rejected_retry') })
 			return
 		}
-		answerStatus.value = 'Answer confirmed'
+		answerStatus.value = t('quiz.player.answer_confirmed')
 		currentPoints.value = payload.awarded || 0
 		if (Number.isFinite(payload.total)) score.value = payload.total
 		if (Number.isInteger(payload.streak)) streak.value = payload.streak

@@ -566,12 +566,12 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
   const isQuizOrWrongPictures = type === 'quiz' || type === 'wrong_pictures'
 
   if (isQuizOrWrongPictures && form.soloConfig.enabled && form.questions.length === 0) {
-    error(t('template_editor.solo_requires_questions', 'Add at least one question before publishing as a solo game.'))
+    error(t('template_editor.solo_requires_questions'))
     return
   }
 
   if (launchAfterSave && isQuizOrWrongPictures && form.questions.length === 0) {
-    error(t('template_editor.host_requires_questions', 'Add at least one question before hosting.'))
+    error(t('template_editor.host_requires_questions'))
     return
   }
 
@@ -618,7 +618,7 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
     const unsupportedIdx = form.questions.findIndex((q) => !supportedSoloTypes.has(q?.type || ''))
     if (unsupportedIdx !== -1) {
       activeIndex.value = unsupportedIdx
-      error(t('template_editor.solo_unsupported_question_type', 'Solo mode does not support this question type.'))
+      error(t('template_editor.solo_unsupported_question_type'))
       return
     }
   }

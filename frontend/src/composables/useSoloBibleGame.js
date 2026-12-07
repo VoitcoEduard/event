@@ -168,7 +168,7 @@ export function useSoloBibleGame(slug, { defaultTimerSeconds = 30, onTimeout = n
     } catch (err) {
       if (err?.status === 404 || err?.status === 401) {
         sessionExpired.value = true
-        submitError.value = t('solo.play.session_expired', 'Your session expired. Please start a new game.')
+        submitError.value = t('solo.play.session_expired')
       } else {
         submitError.value = err?.message || t('solo.play.load_failed')
       }
@@ -234,13 +234,11 @@ export function useSoloBibleGame(slug, { defaultTimerSeconds = 30, onTimeout = n
     const hasUnclaimedRun = phase.value === 'finished' && Boolean(sessionId.value) && !leaderboardResult.value
     if (hasUnclaimedRun && !force) {
       const confirmed = await confirm({
-        title: t('solo.play.unclaimed_quit_title', 'Leave Without Saving?'),
+        title: t('solo.play.unclaimed_quit_title'),
         message: t(
-          'solo.play.unclaimed_quit_message',
-          'Your finished score has not been saved to the leaderboard yet. If you leave now, it cannot be claimed later.'
-        ),
-        confirmLabel: t('solo.play.unclaimed_quit_btn', 'Leave Without Saving'),
-        cancelLabel: t('solo.play.unclaimed_keep_btn', 'Keep Score'),
+          'solo.play.unclaimed_quit_message'),
+        confirmLabel: t('solo.play.unclaimed_quit_btn'),
+        cancelLabel: t('solo.play.unclaimed_keep_btn'),
         destructive: true
       })
       if (!confirmed) return false

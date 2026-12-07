@@ -11,8 +11,8 @@
     <div v-if="displayMode === 'idle'" class="projector-idle">
       <div class="projector-idle-grid">
         <div class="projector-idle-copy">
-          <div class="projector-kicker">Projector View</div>
-          <h1 class="projector-event-title">{{ currentEvent?.name || 'Event' }}</h1>
+          <div class="projector-kicker">{{ $t("projector.kicker") }}</div>
+          <h1 class="projector-event-title">{{ currentEvent?.name || $t('projector.event_fallback') }}</h1>
           <p v-if="currentEvent?.description" class="projector-event-description">
             {{ currentEvent.description }}
           </p>
@@ -93,7 +93,7 @@
             {{ timeRemaining }}
           </div>
           <div class="timer" v-else-if="gameState === 'question-presenting'" :style="explainTimeRemaining > 0 ? '' : 'font-size: 1.5rem'">
-            {{ explainTimeRemaining > 0 ? explainTimeRemaining : ($t('quiz.player.get_ready') || 'Ready!') }}
+            {{ explainTimeRemaining > 0 ? explainTimeRemaining : $t('quiz.player.get_ready') }}
           </div>
           <div class="question-counter">{{ currentQuestionIndex + 1 }} / {{ totalQuestions }}</div>
         </div>
@@ -127,7 +127,7 @@
           <div class="question-column">
             <div class="question-card" :class="{ 'has-image': !!questionImageUrl }">
               <div v-if="questionImageUrl" class="question-image-container">
-                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image" decoding="async" loading="eager" />
+                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('projector.question_image')" class="question-image" decoding="async" loading="eager" />
                 <div class="image-overlay-gradient"></div>
               </div>
               <div class="question-text-overlay">
@@ -153,7 +153,7 @@
                 {{ formatWithUnit(currentQuestion?.rangeConfig?.minValue, currentQuestion?.rangeConfig?.unit) }}
               </div>
 
-              <div class="sbs-hint">↕ Scroll to select</div>
+              <div class="sbs-hint">{{ $t("projector.scroll_hint") }}</div>
             </div>
             <template v-else-if="isNumber">
               <div class="number-host-view">
@@ -215,7 +215,7 @@
           </div>
 
           <div class="wp-result-stage">
-            <div v-if="wrongPictureTargets.length" class="wp-result-progress" aria-label="Answer progress">
+            <div v-if="wrongPictureTargets.length" class="wp-result-progress" :aria-label="$t('projector.answer_progress')">
               <span
                 v-for="(target, idx) in wrongPictureTargets"
                 :key="target.id || idx"
@@ -270,7 +270,7 @@
           <div class="question-column">
             <div class="question-card" :class="{ 'has-image': !!questionImageUrl }">
               <div v-if="questionImageUrl" class="question-image-container">
-                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image" decoding="async" loading="eager" />
+                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('projector.question_image')" class="question-image" decoding="async" loading="eager" />
                 <div class="image-overlay-gradient"></div>
               </div>
               <div class="question-text-overlay">
@@ -318,7 +318,7 @@
           <div class="question-column">
             <div class="question-card" :class="{ 'has-image': !!questionImageUrl }">
               <div v-if="questionImageUrl" class="question-image-container">
-                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image" decoding="async" loading="eager" />
+                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('projector.question_image')" class="question-image" decoding="async" loading="eager" />
                 <div class="image-overlay-gradient"></div>
               </div>
               <div class="question-text-overlay">
@@ -339,7 +339,7 @@
           <div class="question-column">
             <div class="question-card has-distribution" :class="{ 'has-image': !!questionImageUrl }">
               <div v-if="questionImageUrl" class="question-image-container">
-                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image dimmed-image" decoding="async" loading="eager" />
+                <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('projector.question_image')" class="question-image dimmed-image" decoding="async" loading="eager" />
                 <div class="image-overlay-gradient"></div>
               </div>
 

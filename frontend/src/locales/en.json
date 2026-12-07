@@ -8,7 +8,6 @@
     "checkAgain": "Check again",
     "signOut": "Sign out",
     "manageUsers": "Administrators",
-    "backToAdmin": "Back to admin",
     "approve": "Approve",
     "disable": "Disable",
     "loadMore": "Load more",
@@ -24,17 +23,12 @@
     "disableAria": "Disable {name}",
     "disableConfirmTitle": "Disable administrator",
     "disableConfirmMessage": "Disable access for {name}? They will no longer be able to sign in to the admin workspace.",
-    "statuses": {
-      "active": "Active",
-      "pending": "Pending",
-      "disabled": "Disabled"
-    },
+    "statuses": {},
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
       "host": "Host"
     },
-    "role_label": "Role",
     "role_selector_aria": "Role for {name}"
   },
   "main": {
@@ -55,7 +49,8 @@
     "host_cta": "Host a Live Quiz",
     "host_desc": "Launch a ready-made game or create your own for a group",
     "solo_cta": "Play Solo Games",
-    "solo_desc": "Play quizzes and visual challenges anytime, no PIN needed"
+    "solo_desc": "Play quizzes and visual challenges anytime, no PIN needed",
+    "admin_link_short": "Admin"
   },
   "login": {
     "title": "Admin Access",
@@ -72,9 +67,6 @@
     "dev_role_label": "Sign-in role"
   },
   "admin": {
-    "title": "Event Admin",
-    "library_btn": "📚 Library",
-    "subtitle": "Manage Events Listings",
     "new_event": "New Event",
     "edit_event": "Edit Event",
     "event_name_placeholder": "Event Name",
@@ -82,7 +74,6 @@
     "cancel_btn": "Cancel",
     "update_btn": "Update Event",
     "create_btn": "Create Event",
-    "upcoming_events": "Upcoming Events",
     "events_heading": "Events",
     "pro_events_hint": "Events are for multi-round programs with slides, forms, and teams. For a single group quiz, use Games.",
     "pro_events_games_cta": "Go to Games",
@@ -97,8 +88,6 @@
     "edit_btn": "Edit",
     "delete_btn": "Delete",
     "no_events": "No events found. Create one above!",
-    "back_to_main": "Back to Main",
-    "confirm_delete": "Are you sure you want to delete this event?",
     "delete_event_title": "Delete event?",
     "confirm_delete_named": "Are you sure you want to delete \"{name}\"? All modules and event data will be permanently removed.",
     "messages": {
@@ -110,8 +99,6 @@
       "delete_failed": "Failed to delete event"
     },
     "details": {
-      "back_btn": "← Back",
-      "library_btn": "📚 Library",
       "overview": "Event Overview",
       "overview_desc": "Manage details & sharing.",
       "description": "Description",
@@ -123,58 +110,24 @@
       "start_event": "START EVENT",
       "live_hint": "Event is live.",
       "stopped_hint": "Event is stopped.",
-      "screensaver": "Big Screen Screensaver",
-      "screensaver_desc": "Set the image to display when no quiz is active",
-      "select_library": "Select from Library",
-      "remove_image": "Remove Image",
-      "select_title": "Select Screensaver",
-      "no_screensavers": "No screensavers in library.",
-      "screensaver_library_hint": "Go to Library → Screensavers to upload images.",
       "modules": "Event Modules",
       "add_module": "+ Add Module",
       "modules_desc": "Manage interactive modules for this event.",
       "no_modules": "No modules added yet.",
-      "configure": "Configure",
-      "admin": "Admin",
-      "push_to_projector": "Project",
-      "pushed_to_projector": "Pushed to Projector!",
-      "push_error": "Failed to push to Projector",
-      "data": "Data",
       "stop": "Stop",
       "start": "Start",
       "delete": "Delete",
-      "add_modal_title": "Add Module",
-      "module_name_label": "Module Name",
-      "module_name_placeholder": "e.g. Feedback Form",
-      "module_type_label": "Module Type",
-      "module_save": "Save Configuration",
-      "form_option": "📝 Form",
-      "quiz_option": "🎮 Quiz",
-      "teams_option": "👥 Teams",
-      "projector": "🖥️ Projector",
       "close_projector": "❌ Close Projector",
-      "screen_manager": "🖥️ Projector",
       "toast": {
         "event_link_copied": "Event link copied to clipboard!",
         "module_added": "Module added. Now please configure it.",
-        "screensaver_updated": "Screensaver image updated",
         "screensaver_removed": "Screensaver image removed"
-      },
-      "simple_quiz_option": "Simple Quiz"
+      }
     }
   },
   "screen_manager": {
-    "title": "Projector",
     "breadcrumb": "Slides",
     "open_projector": "Open Projector",
-    "push_to_screen": "Push to Screen",
-    "welcome_slide": "Welcome Slide",
-    "show_qr": "Show QR Code",
-    "welcome_hint": "Displays the join instructions for the event.",
-    "custom_text_slide": "Custom Text Slide",
-    "custom_text_placeholder": "Enter custom text to display...",
-    "live_preview": "Live Preview",
-    "toast_pushed": "Successfully pushed to Projector",
     "editor": {
       "title": "Slide Editor",
       "push_current": "Push Current Slide",
@@ -225,10 +178,8 @@
   },
   "library": {
     "title": "Library",
-    "back_btn": "Back",
     "back_to_event": "Back to Event",
     "language_label": "Interface language",
-    "manage_templates": "Manage Templates",
     "heading_templates": "Templates",
     "heading_media": "Media Assets",
     "new_form": "+ New Form Template",
@@ -265,12 +216,10 @@
       "export_btn": "Export",
       "delete_title": "Delete item?",
       "delete_confirm": "Delete {name}?",
-      "discard_confirm": "Discard changes?",
       "save_empty_confirm": "This template has no questions. Save it anyway?",
       "save_btn": "Save Template",
       "saving_btn": "Saving...",
       "template_name_placeholder": "Template Name",
-      "desc_placeholder": "Description (optional)",
       "import_title": "Import template?",
       "import_confirm": "Import \"{name}\" into your library?",
       "import_btn": "Import",
@@ -280,7 +229,8 @@
       "track_name_label": "Track Name",
       "track_name_placeholder": "e.g. Lobby Jazz",
       "upload_btn": "Upload",
-      "media_name_required": "Please enter a name before uploading."
+      "media_name_required": "Please enter a name before uploading.",
+      "discard_confirm": "Discard changes?"
     },
     "toast": {
       "load_templates_failed": "Failed to load templates.",
@@ -301,7 +251,8 @@
       "invalid_template_file": "Invalid template file format.",
       "invalid_json": "Error parsing JSON file."
     },
-    "solo_badge": "Solo"
+    "solo_badge": "Solo",
+    "back_btn": "Back"
   },
   "template_editor": {
     "new_breadcrumb": "New Template",
@@ -342,26 +293,9 @@
     "solo_shuffle_questions": "Shuffle Questions"
   },
   "data_library": {
-    "back_to_event": "Back to event",
-    "title": "Event Data Tables: {name}",
-    "unified_view": "Unified View",
     "loading": "Loading data...",
-    "error": "Error: {error}",
-    "no_event": "Please select an event to view data tables",
-    "export_btn": "Export Current Tab",
     "refresh_btn": "Refresh",
-    "users_count": "{count} users",
-    "records_count": "{count} records",
-    "no_data": "No data generated yet",
-    "no_data_module": "No data generated for this module",
-    "hint_waiting": "Waiting for participants to submit responses...",
-    "hint_responses": "Waiting for responses...",
-    "retry": "Retry",
-    "headers": {
-      "user_id": "User ID",
-      "name": "Name",
-      "total_score": "Total Score"
-    },
+    "headers": {},
     "scoring_note": "Only the latest completed run of each game counts. Manual adjustments are added separately. Teams activity awards give the full award to each recorded member; legacy team adjustments stay with the team.",
     "modules": "Modules",
     "all_points": "All points",
@@ -413,13 +347,11 @@
       "row_saved": "Changes saved for {name}.",
       "manual_target_saved": "Manual entry setting saved. Existing points are preserved.",
       "response_saved": "Response saved."
-    }
+    },
+    "back_to_event": "Back to event"
   },
   "quiz_config": {
-    "title": "Quiz Editor",
-    "untitled": "Untitled Quiz",
     "load_library": "Load from Library",
-    "load_json": "Load JSON",
     "settings": {
       "bg_music": "Background Music",
       "none": "None",
@@ -429,23 +361,16 @@
       "admin_only": "Admin Only",
       "both": "Both"
     },
-    "status": "{count} Questions",
-    "export_json": "⬇ Export JSON",
     "save_template": "💾 Save as Template",
-    "save_quiz": "Save Quiz",
     "saving": "Saving...",
     "select_template": "Select a Template",
     "no_templates": "No templates found.",
     "template_load_failed": "Failed to load templates.",
-    "questions_count": "{count} Qs",
     "confirm_replace": "This will replace your current questions. Continue?",
     "loaded_template": "Loaded template: {name}",
-    "enter_template_name": "Enter a name for this template:",
     "saved_template": "Saved as new template!",
     "save_failed": "Failed to save template",
     "delete_question": "Delete this question?",
-    "saved_success": "Quiz saved successfully!",
-    "save_error": "Failed to save quiz.",
     "validation": {
       "min_one": "Please add at least one question.",
       "text_required": "All questions must have text.",
@@ -455,7 +380,6 @@
       "tf_options": "True/False questions must have both True and False options.",
       "cp_options": "Correct Picture questions must have at least 2 image options.",
       "number_required": "Correct answer for number question is required.",
-      "mc_options": "All answer options must be filled for multiple choice questions.",
       "simple_text_required": "Text questions need question text or an image.",
       "simple_points": "Text questions need positive points.",
       "points_positive": "Points must be greater than 0.",
@@ -482,7 +406,6 @@
     },
     "question_editor": {
       "question_number": "Question {number}",
-      "type_label": "Question Type",
       "text_label": "Question Text",
       "text_placeholder": "e.g., What is the capital of France?",
       "image_label": "Question Image (Optional)",
@@ -506,40 +429,20 @@
         "multiple_choice": "Multiple Choice",
         "single_select": "Single Select"
       },
-      "type_descriptions": {
-        "classic": "Standard multiple choice question with four options and one correct answer.",
-        "multi_select": "Multiple choice question where players can and must select all correct answers to score.",
-        "true_false": "A simple question with only two options: True or False.",
-        "range": "Players use a slider to guess a value. Points are awarded based on how close they are to the target.",
-        "correct_picture": "Players must identify and select the correct image from a set of options.",
-        "wrong_pictures": "A visual challenge where players must find and click on specific targets within a single image.",
-        "number": "Players must input an exact numeric value. No time bonus applies.",
-        "simple_text": "Players type a written answer. A judge marks each answer Right or Wrong."
-      },
+      "type_descriptions": {},
       "selector": {
         "title": "Choose Question Type",
-        "cancel": "Cancel",
-        "description_hint": "Select a type to see what it does"
+        "cancel": "Cancel"
       },
       "number": {
         "configuration": "Number Configuration",
         "configuration_hint": "Players must input this exact number to score points. No time bonus applies.",
-        "correct_answer": "Correct Answer",
-        "points": "Points"
+        "correct_answer": "Correct Answer"
       },
       "wrong_pictures": {
-        "max_points": "Max Points",
-        "tolerance": "Tolerance Radius (%)",
-        "set_targets": "Set Target Locations",
         "image_required": "Please upload an image first to set wrong picture targets.",
-        "instructions_label": "Round Title / Instructions",
-        "points_short": "Points",
         "tolerance_short": "Tolerance %",
-        "time_short": "Time (s)",
-        "show_count": "Show Count",
-        "add_round": "+ Add Round",
-        "remove_round": "Remove round",
-        "remove_round_confirm": "Remove this round?"
+        "show_count": "Show Count"
       },
       "range": {
         "range_unit": "Range & Unit",
@@ -555,7 +458,6 @@
         "symmetric": "Symmetric (Both sides)",
         "asymmetric": "Asymmetric (No overbid)",
         "tolerance": "Tolerance (±)",
-        "max_points": "Max Points",
         "preview": "Preview",
         "preview_note": "Preview shows correct answer marker"
       },
@@ -594,7 +496,6 @@
     "back": "Back",
     "next": "Next",
     "submit": "Submit",
-    "load_template": "📂 Load Template",
     "empty_config": "Empty Form Configuration",
     "validation": {
       "select_option": "Please select an option.",
@@ -603,18 +504,14 @@
     },
     "error_submit": "Failed to submit response.",
     "config": {
-      "title": "Form Editor",
-      "untitled": "Untitled Form",
-      "steps_count": "{count} Steps",
       "no_steps": "Your form has no steps. Please add at least one.",
-      "published": "Form configuration published successfully!",
       "settings_title": "Module Settings",
       "mandatory_entry": "Mandatory on Entry",
       "mandatory_entry_desc": "Redirect users to this form immediately when they join",
       "hide_completed": "Hide After Completion",
-      "hide_completed_desc": "Hide this form from the active activities list once completed",
-      "save_btn": "Save Form"
-    }
+      "hide_completed_desc": "Hide this form from the active activities list once completed"
+    },
+    "load_template": "📂 Load Template"
   },
   "quiz_editor": {
     "empty_text": "Start by adding a question to your quiz!",
@@ -709,7 +606,6 @@
     "go_back": "Go Back",
     "back_to_event": "Back to Event",
     "connected_to": "Connected to",
-    "welcome": "Welcome, {name}",
     "active_activities": "Active Activities",
     "tap_to_start": "Tap to start",
     "waiting_msg": "Waiting for host to start the next activity...",
@@ -717,7 +613,9 @@
     "leave_btn": "Leave Event",
     "toggle_theme": "Toggle theme",
     "guest": "Guest",
-    "points_short": "PTS"
+    "points_short": "PTS",
+    "registration_notice": "A new player identity was created. Earlier points remain on your previous record. Ask the host for help if needed.",
+    "name_update_failed": "Could not update your name: {error}"
   },
   "quiz": {
     "player": {
@@ -731,11 +629,9 @@
       "swipe_to_view": "Swipe to view options",
       "submitting": "Submitting...",
       "select_item": "Select This Item",
-      "range_instruction": "Drag and release to submit",
       "true": "TRUE",
       "false": "FALSE",
       "enter_number": "Enter a number",
-      "submit": "Submit",
       "submit_btn": "Submit Answer",
       "submitted": "Answer Submitted!",
       "waiting_others": "Waiting for others...",
@@ -744,7 +640,6 @@
       "correct": "Correct",
       "incorrect": "Incorrect",
       "streak": "🔥 Streak: {streak}",
-      "rank_msg": "You are in {rank} place",
       "total_score": "Total Score: {score}",
       "quiz_over": "Quiz Over",
       "place": "place",
@@ -763,12 +658,16 @@
         "points": "{points} pts",
         "correct_location": "Correct location",
         "no_answers": "You did not submit any answers."
-      }
+      },
+      "reconnecting": "Reconnecting… Your answer is still pending.",
+      "waiting_confirm": "Waiting for confirmation…",
+      "answer_rejected": "Answer rejected: {reason}",
+      "answer_rejected_retry": "please try again",
+      "answer_confirmed": "Answer confirmed"
     },
     "host": {
       "join_title": "Join the Quiz!",
       "game_pin": "Game PIN:",
-      "qr_placeholder": "QR Code",
       "copy_link": "Copy Projector Link",
       "players": "Player | Players",
       "start_btn": "Start Quiz",
@@ -779,7 +678,6 @@
       "players_entering_number": "Players are entering a number",
       "answers_label": "Answers",
       "range_to_answer": "Slide to answer",
-      "correct_label": "Correct",
       "leaderboard_title": "Leaderboard",
       "next_question": "Next Question",
       "end_quiz": "End Quiz",
@@ -796,54 +694,30 @@
     }
   },
   "projector": {
-    "no_screensaver": "No screensaver configured",
-    "screensaver_hint": "Ask admin to set up a screensaver image",
     "connecting": "Connecting...",
     "conn_error": "Connection Error",
     "retry": "Retry",
-    "enable_sound": "🔊 Click to Enable Sound"
+    "enable_sound": "🔊 Click to Enable Sound",
+    "kicker": "Projector View",
+    "scroll_hint": "↕ Scroll to select",
+    "answer_progress": "Answer progress",
+    "event_fallback": "Event",
+    "question_image": "Question image"
   },
   "teams_admin": {
-    "title": "Teams Management",
-    "open": "Open Teams",
-    "back_btn": "← Back",
-    "teams_header": "Teams",
-    "participants_header": "Participants",
-    "unassigned_section": "Unassigned",
-    "create_team": "Create Team",
-    "edit_team": "Edit Team",
-    "delete_team": "Delete Team",
-    "team_name_label": "Team Name",
-    "team_color_label": "Team Color",
-    "auto_assign": "Auto-Assigned",
-    "auto_assign_btn": "Auto-Assigned",
-    "assign_to_team": "Assign to Team",
-    "no_teams": "No teams created yet",
-    "no_participants": "No participants yet",
-    "no_unassigned": "All participants assigned",
     "members_count": "{count} members",
-    "confirm_delete": "Delete this team?",
-    "confirm_delete_with_members": "This team has {count} members. They will become unassigned. Continue?",
-    "end_teams": "End Teams",
-    "messages": {
-      "created": "Team created successfully",
-      "updated": "Team updated successfully",
-      "deleted": "Team deleted successfully",
-      "assigned": "Participant assigned to team",
-      "auto_assign_complete": "Auto-assigned {count} participants"
-    },
-    "connected_users": "Connected: {count}"
+    "messages": {}
   },
   "team_selection": {
     "title": "Choose Your Team",
     "subtitle": "Select a team to join",
     "join_team": "Join Team",
     "already_in_team": "You are already in a team",
-    "go_to_team": "Go to My Team"
+    "go_to_team": "Go to My Team",
+    "default_name": "User"
   },
   "my_team": {
     "title": "My Team",
-    "team_name": "Team: {name}",
     "members_count": "{count} members",
     "no_team": "You are not in a team",
     "go_back": "Go Back",
@@ -854,18 +728,17 @@
     "cancel": "Cancel",
     "clear": "Clear search",
     "loading": "Loading...",
-    "data_btn": "📊 Data",
     "close": "Close",
     "open": "Open",
     "previous": "Previous",
     "next": "Next",
     "close_notification": "Close notification",
     "saving": "Saving...",
-    "retry": "Retry"
+    "retry": "Retry",
+    "option_alt": "Option {n}"
   },
   "simple_quiz": {
     "config": {
-      "title": "Simple Quiz Editor",
       "allow_reveal": "Allow correct answers to be revealed",
       "allow_reveal_hint": "If off, no public answer field and no reveal button.",
       "judge_link": "Judge link (secret, no login)",
@@ -886,14 +759,11 @@
       "update_published": "Update published results",
       "complete": "Complete",
       "resume": "Resume",
-      "reset": "Reset",
       "copy_judge": "Copy judge link",
       "copy_projector": "Copy projector link",
       "answered": "answers",
       "grading_progress": "Grading",
       "waiting_grading": "Waiting for grading",
-      "results_published": "Results published",
-      "completed": "Completed",
       "paused": "Paused — resume required",
       "confirm_end": "End answering? Players can no longer submit.",
       "confirm_publish": "Publish? Requires all answers graded.",
@@ -920,11 +790,8 @@
       "wrong": "Wrong",
       "missing": "Missing",
       "points": "Points",
-      "total": "Total",
       "leaderboard": "Leaderboard",
-      "place": "place",
-      "published": "Results are out!",
-      "draft_restored": "Draft restored"
+      "published": "Results are out!"
     },
     "judge": {
       "title": "Judge workspace",
@@ -948,7 +815,6 @@
     },
     "projector": {
       "join_title": "Join the Simple Quiz!",
-      "waiting": "Waiting…",
       "grading": "Grading in progress…",
       "results": "Results"
     }
@@ -1109,9 +975,7 @@
     "edit_module": "Edit Module",
     "retry": "Retry",
     "copy_link_failed": "Failed to copy projector link",
-    "qr_alt": "QR code to join event with PIN {pin}",
-    "placeholder_module_editor": "Module Editor",
-    "placeholder_template_editor": "Template Editor"
+    "qr_alt": "QR code to join event with PIN {pin}"
   },
   "wrong_pictures": {
     "empty_text": "Start by adding a round!",
@@ -1128,8 +992,7 @@
     "remove_round_confirm": "Are you sure you want to remove this round? This action cannot be undone.",
     "move_up": "Move round up",
     "move_down": "Move round down",
-    "image_required": "Please upload an image first to set wrong picture targets.",
-    "rounds_count": "{count} Rounds"
+    "image_required": "Please upload an image first to set wrong picture targets."
   },
   "event_details": {
     "event_fallback": "Event",
@@ -1505,24 +1368,8 @@
         "hard_desc": "Obscure biblical names and subtle near-miss decoys."
       },
       "start_btn": "Play",
-      "difficulties": {
-        "easy": "Easy",
-        "medium": "Medium",
-        "hard": "Hard"
-      },
-      "categories": {
-        "person": "Person",
-        "place": "Place",
-        "other": "Other",
-        "people": "People",
-        "places": "Places",
-        "books": "Books",
-        "objects": "Objects",
-        "events": "Events",
-        "names": "Names",
-        "titles": "Titles"
-      },
-      "prompt": "Is this a real biblical name?",
+      "difficulties": {},
+      "categories": {},
       "prompt_people": "Is this a real biblical person's name?",
       "prompt_other": "Is this a real biblical place or term?",
       "choice_real": "Real Biblical Name",
@@ -1558,18 +1405,8 @@
         "hard_desc": "Type the missing ending from memory with word-by-word diff feedback."
       },
       "start_btn": "Start Game",
-      "difficulties": {
-        "easy": "Easy",
-        "medium": "Medium",
-        "hard": "Hard"
-      },
-      "categories": {
-        "gospels": "Gospels",
-        "psalms": "Psalms",
-        "epistles": "Epistles",
-        "proverbs": "Proverbs",
-        "old_testament": "Old Testament"
-      },
+      "difficulties": {},
+      "categories": {},
       "word_count_cue": "Expected: ~{count} words",
       "typed_placeholder": "Type the missing words of the verse...",
       "submit_btn": "Submit Answer",
