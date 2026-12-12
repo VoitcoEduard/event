@@ -15,6 +15,11 @@ async function req(path, opts = {}) {
     const msg = data?.message || text || `Request failed (${res.status})`
     const error = new Error(typeof msg === 'string' ? msg : `Request failed (${res.status})`)
     error.status = res.status
+    if (typeof data?.error === 'string' && data.error) {
+      error.code = data.error
+    } else if (res.status === 503) {
+      error.code = 'service_busy'
+    }
     throw error
   }
   return data

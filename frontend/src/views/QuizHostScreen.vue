@@ -963,6 +963,10 @@ onMounted(async () => {
     if (stopped) return
 
     quizWS.on('cmd:error', (payload) => {
+        if (payload?.code === 'service_busy') {
+            showError(t('common.service_busy'))
+            return
+        }
         if (['save_failed', 'invalid_image_metadata', 'quiz_finishing', 'start_failed'].includes(payload?.code) && payload?.message) {
             showError(payload.message)
         }

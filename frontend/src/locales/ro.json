@@ -737,7 +737,8 @@
     "close_notification": "Închide notificarea",
     "saving": "Se salvează...",
     "retry": "Reîncearcă",
-    "option_alt": "Varianta {n}"
+    "option_alt": "Varianta {n}",
+    "service_busy": "Ne pare rău, serviciul este ocupat momentan. Te rugăm să încerci din nou peste câteva momente."
   },
   "simple_quiz": {
     "config": {

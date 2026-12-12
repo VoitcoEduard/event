@@ -68,7 +68,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 		t.Fatalf("ready: %v", err)
 	}
 	v, target, err := store.Versions(ctx)
-	if err != nil || v != 3 || target != 3 {
+	if err != nil || v != 4 || target != 4 {
 		t.Fatalf("versions %d/%d: %v", v, target, err)
 	}
 
@@ -165,7 +165,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 	}
 
 	user, err := store.UpsertGoogleUser(ctx, "issuer", "subject", "a@example.com", "Anna")
-	if err != nil || user.Status != "pending" {
+	if err != nil || user.Role != "host" || user.Status != "active" {
 		t.Fatalf("user: %+v %v", user, err)
 	}
 	login := postgres.AuthLogin{Hash: "state", Browser: "browser", Nonce: "nonce", Verifier: "verifier", ExpiresAt: time.Now().Add(time.Minute)}

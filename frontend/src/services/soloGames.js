@@ -51,17 +51,32 @@ function getPlayerHeaders() {
   }
 }
 
-async function parseErrorMessage(response) {
+async function parseErrorInfo(response) {
   const text = await response.text()
-  if (!text) return `Request failed (${response.status})`
+  if (!text) {
+    return {
+      message: `Request failed (${response.status})`,
+      code: response.status === 503 ? 'service_busy' : ''
+    }
+  }
   try {
     const parsed = JSON.parse(text)
-    if (typeof parsed?.message === 'string' && parsed.message.trim()) return parsed.message
-    if (typeof parsed?.error === 'string' && parsed.error.trim()) return parsed.error
+    const code = typeof parsed?.error === 'string' && parsed.error.trim()
+      ? parsed.error.trim()
+      : (response.status === 503 ? 'service_busy' : '')
+    if (typeof parsed?.message === 'string' && parsed.message.trim()) {
+      return { message: parsed.message, code }
+    }
+    if (code) {
+      return { message: code, code }
+    }
   } catch {
     // Response is plain text
   }
-  return text
+  return {
+    message: text,
+    code: response.status === 503 ? 'service_busy' : ''
+  }
 }
 
 export async function soloRequest(path, { method = 'GET', headers = {}, body, credentials, includePlayer = false, resetOn401 = false } = {}) {
@@ -93,9 +108,10 @@ export async function soloRequest(path, { method = 'GET', headers = {}, body, cr
   }
 
   if (!response.ok) {
-    const message = await parseErrorMessage(response)
+    const { message, code } = await parseErrorInfo(response)
     const err = new Error(message)
     err.status = response.status
+    if (code) err.code = code
     throw err
   }
 

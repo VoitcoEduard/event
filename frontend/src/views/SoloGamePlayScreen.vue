@@ -391,7 +391,9 @@ async function handleStartGame() {
     activeRun.value = run
     phase.value = 'playing'
   } catch (err) {
-    startError.value = err?.message || t('solo.play.start_failed')
+    startError.value = err?.code === 'service_busy' || err?.status === 503
+      ? t('common.service_busy')
+      : (err?.message || t('solo.play.start_failed'))
     if (!summaryState.value && phase.value === 'summary') {
       phase.value = 'lobby'
     }

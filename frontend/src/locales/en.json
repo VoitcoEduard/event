@@ -737,7 +737,8 @@
     "close_notification": "Close notification",
     "saving": "Saving...",
     "retry": "Retry",
-    "option_alt": "Option {n}"
+    "option_alt": "Option {n}",
+    "service_busy": "Sorry, the service is currently busy. Please try again in a moment."
   },
   "simple_quiz": {
     "config": {

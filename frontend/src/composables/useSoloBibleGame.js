@@ -142,7 +142,9 @@ export function useSoloBibleGame(slug, { defaultTimerSeconds = 30, onTimeout = n
       phase.value = 'playing'
       return data
     } catch (err) {
-      startError.value = err?.message || t('solo.play.load_failed')
+      startError.value = err?.code === 'service_busy' || err?.status === 503
+        ? t('common.service_busy')
+        : (err?.message || t('solo.play.load_failed'))
       return null
     } finally {
       starting.value = false

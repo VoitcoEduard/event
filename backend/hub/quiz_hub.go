@@ -95,7 +95,54 @@ type QuizHub struct {
 	simpleQuizTimers          map[string]*time.Timer
 	simpleQuizTimerGeneration map[string]uint64
 
+	allowGameStart func() (bool, string, int)
+
 	mu sync.RWMutex
+}
+
+// Stats summarizes live WebSocket and active game load in the hub.
+type Stats struct {
+	Clients                  int
+	ActiveQuizSessions       int
+	ActiveSimpleQuizSessions int
+}
+
+// SetGameStartGuard registers an optional admission check invoked before a host
+// starts a quiz over WebSocket.
+func (h *QuizHub) SetGameStartGuard(fn func() (bool, string, int)) {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	h.allowGameStart = fn
+	h.mu.Unlock()
+}
+
+// Stats returns a point-in-time count of connected WebSocket clients and active
+// quiz / simple-quiz sessions.
+func (h *QuizHub) Stats() Stats {
+	if h == nil {
+		return Stats{}
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	activeQuiz := 0
+	for _, s := range h.sessions {
+		if s != nil && s.State != "" && s.State != "inactive" && s.State != "finished" {
+			activeQuiz++
+		}
+	}
+	activeSimple := 0
+	for _, s := range h.simpleQuizSessions {
+		if s != nil && s.Status != "" && s.Status != models.SimpleQuizStateCompleted {
+			activeSimple++
+		}
+	}
+	return Stats{
+		Clients:                  len(h.clients),
+		ActiveQuizSessions:       activeQuiz,
+		ActiveSimpleQuizSessions: activeSimple,
+	}
 }
 
 type PlayerIdentityStore interface {

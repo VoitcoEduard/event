@@ -108,6 +108,9 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 		eventID = parts[2]
 		moduleID = parts[4]
 	}
+	if !h.enforceGameStartCapacity(w) {
+		return
+	}
 
 	lookupEvent := h.getEvent
 	if lookupEvent == nil {

@@ -102,6 +102,9 @@ func (h *Handler) CreateBuiltinSoloSession(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
+	if !h.enforceGameStartCapacity(w) {
+		return
+	}
 	raw, err := readRawJSONBody(w, r)
 	if err != nil {
 		writeRequestError(w, err, http.StatusBadRequest)

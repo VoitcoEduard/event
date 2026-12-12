@@ -21,6 +21,7 @@ import (
 	"github.com/user/go-expo-sample/backend/handlers"
 	"github.com/user/go-expo-sample/backend/hub"
 	"github.com/user/go-expo-sample/backend/internal/diagnostics"
+	"github.com/user/go-expo-sample/backend/loadguard"
 	"github.com/user/go-expo-sample/backend/mljudge"
 	"github.com/user/go-expo-sample/backend/oddoneout"
 	"github.com/user/go-expo-sample/backend/postgres"
@@ -137,6 +138,26 @@ func run() error {
 		return err
 	}
 
+	loadGuard := loadguard.New(
+		loadguard.ConfigFromEnv(),
+		func() loadguard.HubStats {
+			s := quizHub.Stats()
+			return loadguard.HubStats{
+				WSClients:                s.Clients,
+				ActiveQuizSessions:       s.ActiveQuizSessions,
+				ActiveSimpleQuizSessions: s.ActiveSimpleQuizSessions,
+			}
+		},
+		func() loadguard.DBPoolStats {
+			stats := db.Pool.Stat()
+			return loadguard.DBPoolStats{
+				AcquiredConns: stats.AcquiredConns(),
+				MaxConns:      stats.MaxConns(),
+			}
+		},
+	)
+	quizHub.SetGameStartGuard(loadGuard.AllowGameStart)
+
 	handler := handlers.New(handlers.Dependencies{
 		DB: db, Files: files,
 		Auth:         authService,
@@ -149,6 +170,7 @@ func run() error {
 		Teams:        teams,
 		Solo:         soloService,
 		BuiltinSolo:  builtinRegistry,
+		LoadGuard:    loadGuard,
 	})
 
 	mux := http.NewServeMux()
@@ -218,12 +240,21 @@ func run() error {
 
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
-		Handler:           appHandler(mux, spaHandler),
+		Handler:           loadGuard.Middleware(appHandler(mux, spaHandler)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	profiler, err := diagnostics.StartFromEnv(func() any {
 		stats := db.Pool.Stat()
-		return map[string]any{"acquireCount": stats.AcquireCount(), "acquireDurationNs": stats.AcquireDuration().Nanoseconds(), "emptyAcquireCount": stats.EmptyAcquireCount(), "emptyAcquireWaitTimeNs": stats.EmptyAcquireWaitTime().Nanoseconds(), "acquiredConns": stats.AcquiredConns(), "totalConns": stats.TotalConns(), "maxConns": stats.MaxConns()}
+		return map[string]any{
+			"acquireCount":           stats.AcquireCount(),
+			"acquireDurationNs":      stats.AcquireDuration().Nanoseconds(),
+			"emptyAcquireCount":      stats.EmptyAcquireCount(),
+			"emptyAcquireWaitTimeNs": stats.EmptyAcquireWaitTime().Nanoseconds(),
+			"acquiredConns":          stats.AcquiredConns(),
+			"totalConns":             stats.TotalConns(),
+			"maxConns":               stats.MaxConns(),
+			"load":                   loadGuard.Snapshot(),
+		}
 	})
 	if err != nil {
 		return err

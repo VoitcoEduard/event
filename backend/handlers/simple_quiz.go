@@ -83,6 +83,9 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid path", http.StatusBadRequest)
 		return
 	}
+	if !h.enforceGameStartCapacity(w) {
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	snaps, allowReveal, _, title, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)

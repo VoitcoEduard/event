@@ -248,7 +248,9 @@ const wrap = (fn, confirmOpts = null) => async () => {
     if (res?.judgeToken) judgeToken.value = res.judgeToken
     await refresh()
   } catch (e) {
-    error.value = e.message
+    error.value = e?.code === 'service_busy' || e?.status === 503
+      ? t('common.service_busy')
+      : e.message
   } finally {
     actionBusy.value = false
   }

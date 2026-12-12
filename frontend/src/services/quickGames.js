@@ -26,8 +26,24 @@ export async function launchQuickGame(templateId) {
     }
   )
   if (!response.ok) {
-    const detail = (await response.text()).trim()
-    throw new Error(detail || `HTTP ${response.status}`)
+    const raw = (await response.text()).trim()
+    let parsed = null
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw)
+      } catch {
+        // Plain text error body
+      }
+    }
+    const detail = parsed?.message || parsed?.error || raw
+    const err = new Error(detail || `HTTP ${response.status}`)
+    err.status = response.status
+    if (parsed?.error) {
+      err.code = parsed.error
+    } else if (response.status === 503) {
+      err.code = 'service_busy'
+    }
+    throw err
   }
   return response.json()
 }
@@ -46,8 +62,24 @@ export async function endQuickGame(eventId) {
     }
   )
   if (!response.ok) {
-    const detail = (await response.text()).trim()
-    throw new Error(detail || `HTTP ${response.status}`)
+    const raw = (await response.text()).trim()
+    let parsed = null
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw)
+      } catch {
+        // Plain text error body
+      }
+    }
+    const detail = parsed?.message || parsed?.error || raw
+    const err = new Error(detail || `HTTP ${response.status}`)
+    err.status = response.status
+    if (parsed?.error) {
+      err.code = parsed.error
+    } else if (response.status === 503) {
+      err.code = 'service_busy'
+    }
+    throw err
   }
   return response.json()
 }
@@ -66,8 +98,24 @@ export async function duplicateTemplate(templateId, name = '') {
     }
   )
   if (!response.ok) {
-    const detail = (await response.text()).trim()
-    throw new Error(detail || `HTTP ${response.status}`)
+    const raw = (await response.text()).trim()
+    let parsed = null
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw)
+      } catch {
+        // Plain text error body
+      }
+    }
+    const detail = parsed?.message || parsed?.error || raw
+    const err = new Error(detail || `HTTP ${response.status}`)
+    err.status = response.status
+    if (parsed?.error) {
+      err.code = parsed.error
+    } else if (response.status === 503) {
+      err.code = 'service_busy'
+    }
+    throw err
   }
   return response.json()
 }

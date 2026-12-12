@@ -254,9 +254,26 @@ func (h *QuizHub) NextQuizQuestion(moduleID, eventID string) (*models.QuizSessio
 func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 	h.mu.RLock()
 	isHost, moduleID := client.IsHost, client.ModuleID
+	allowGameStart := h.allowGameStart
 	h.mu.RUnlock()
 	if !isHost {
 		return
+	}
+	if allowGameStart != nil {
+		if ok, _, retryAfter := allowGameStart(); !ok {
+			if retryAfter <= 0 {
+				retryAfter = 15
+			}
+			h.sendToClient(client, mustMarshal(ServerMessage{
+				Type: "cmd:error",
+				Payload: map[string]any{
+					"code":       "service_busy",
+					"message":    "Sorry, the service is currently busy. Please try again in a moment.",
+					"retryAfter": retryAfter,
+				},
+			}))
+			return
+		}
 	}
 	if h.eventByModule == nil {
 		log.Printf("Error finding event for module %s: event lookup unavailable", moduleID)

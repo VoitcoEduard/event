@@ -166,6 +166,9 @@ func (h *Handler) StartSoloRun(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
+	if !h.enforceGameStartCapacity(w) {
+		return
+	}
 	resp, err := h.deps.Solo.StartRun(r.Context(), gameID, player.ID)
 	if err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)

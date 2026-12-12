@@ -8,6 +8,7 @@ import (
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/filestore"
 	"github.com/user/go-expo-sample/backend/hub"
+	"github.com/user/go-expo-sample/backend/loadguard"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
 	"github.com/user/go-expo-sample/backend/services"
@@ -27,6 +28,7 @@ type Dependencies struct {
 	Teams        *database.TeamRepository
 	Solo         *services.SoloService
 	BuiltinSolo  *soloengine.Registry
+	LoadGuard    *loadguard.Guard
 }
 
 type Handler struct {
@@ -42,4 +44,15 @@ func New(deps Dependencies) *Handler {
 
 func (h *Handler) ServeWs(w http.ResponseWriter, r *http.Request) {
 	hub.ServeWs(h.deps.QuizHub, w, r)
+}
+
+func (h *Handler) enforceGameStartCapacity(w http.ResponseWriter) bool {
+	if h == nil || h.deps.LoadGuard == nil {
+		return true
+	}
+	if ok, _, retryAfter := h.deps.LoadGuard.AllowGameStart(); !ok {
+		loadguard.WriteBusyResponse(w, retryAfter)
+		return false
+	}
+	return true
 }

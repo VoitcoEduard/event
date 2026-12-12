@@ -600,8 +600,10 @@ async function handleLaunch(tpl) {
     const launched = await launchQuickGame(tpl.id)
     previewTemplate.value = null
     await router.push(launched.hostUrl || `/games/live/${launched.eventId}/${launched.moduleId}/host`)
-  } catch {
-    showError(t('games_hub.launch_error'))
+  } catch (err) {
+    showError(err?.code === 'service_busy' || err?.status === 503
+      ? t('common.service_busy')
+      : t('games_hub.launch_error'))
   } finally {
     launchingId.value = ''
   }

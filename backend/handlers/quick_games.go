@@ -86,6 +86,9 @@ func (h *Handler) LaunchQuickGame(w http.ResponseWriter, r *http.Request) {
 	if !enforceUserCreationRateLimit(w, r, user.ID, "quick_game_launch", 20, time.Minute) {
 		return
 	}
+	if !h.enforceGameStartCapacity(w) {
+		return
+	}
 
 	event, err := h.deps.Events.CreateQuickGame(r.Context(), user.ID, tpl)
 	if err != nil {
