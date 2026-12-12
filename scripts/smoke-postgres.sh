@@ -19,7 +19,7 @@ trap cleanup EXIT HUP INT TERM
 cat > "$COMPOSE_FILE" <<'YAML'
 services:
   postgres:
-    image: postgres:18.6
+    image: postgres:18.7
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: smoke-admin

@@ -1,7 +1,7 @@
 # NAS development is isolated from the production database and media folders.
 services:
   postgres:
-    image: postgres:18.6
+    image: postgres:18.7
     platform: linux/amd64
     restart: unless-stopped
     environment:
