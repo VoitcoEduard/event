@@ -6,20 +6,12 @@ import (
 
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/models"
-	"github.com/user/go-expo-sample/backend/postgres"
 )
 
 type QuizResultService struct {
 	Results     *database.QuizResultRepository
 	Teams       *database.TeamRepository
 	TeamResults *database.TeamResultRepository
-}
-
-func NewQuizResultService(db *postgres.Store) *QuizResultService {
-	return &QuizResultService{
-		Results: database.NewQuizResultRepository(db), Teams: database.NewTeamRepository(db),
-		TeamResults: database.NewTeamResultRepository(db),
-	}
 }
 
 func (s *QuizResultService) SaveQuiz(ctx context.Context, session *models.QuizSession) error {

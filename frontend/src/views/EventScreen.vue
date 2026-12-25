@@ -1,30 +1,27 @@
 <template>
   <div class="event-screen" :class="'theme-' + theme">
     <div class="responsive-wrapper">
-      <!-- Theme & Language -->
       <div class="top-controls">
         <button @click="toggleTheme" class="theme-toggle" :title="$t('event.toggle_theme')">
           <AppIcon :name="theme === 'bold' ? 'palette' : 'settings'" :size="20" />
         </button>
         <div class="language-switcher-container">
-          <select v-model="$i18n.locale" @change="changeLanguage" class="lang-select">
-            <option value="en">EN</option>
-            <option value="ru">RU</option>
-            <option value="ro">RO</option>
+          <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="ro">Română</option>
           </select>
         </div>
       </div>
 
-      <!-- Error State -->
       <div v-if="!currentEvent" class="error-container">
         <p class="error-text">{{ $t('event.no_data') }}</p>
         <button class="back-button" @click="goToMain">{{ $t('event.go_back') }}</button>
       </div>
 
-      <!-- Module View -->
       <div v-else-if="selectedModule" class="module-view">
         <div class="module-header">
-          <button class="back-link" @click="selectedModule = null">
+          <button class="back-link" @click="closeSelectedModule">
             <AppIcon class="back-arrow" name="arrowLeft" :size="18" />
             <span>{{ $t('event.back_to_event') }}</span>
           </button>
@@ -34,13 +31,12 @@
           :module="selectedModule"
           :event-id="currentEvent.id"
           :user-id="userId"
+          :is-onboarding="Boolean(selectedModule?.data?.mandatoryOnEntry && selectedModule?.name === 'Welcome')"
           @complete="handleModuleComplete"
         />
       </div>
 
-      <!-- Home Screen Content -->
       <div v-else class="content">
-        <!-- User Profile Header -->
         <div class="user-profile">
           <div class="user-main">
             <div class="avatar">
@@ -56,7 +52,6 @@
           </div>
         </div>
 
-        <!-- Event Name -->
         <div class="event-header">
           <p class="connected-label">{{ $t('event.connected_to') }}</p>
           <h1 class="event-title">{{ currentEvent.name }}</h1>
@@ -65,24 +60,6 @@
         <p v-if="registrationNotice" class="registration-notice">{{ registrationNotice }}</p>
 
         <div class="list-container">
-          <!-- Dynamic Cards (Polling Content) -->
-          <div v-if="dynamicCards.length > 0" class="dynamic-section">
-            <div
-              v-for="card in dynamicCards"
-              :key="card.id"
-              class="dynamic-card"
-              :class="card.type"
-              :style="{ borderLeftColor: card.color }"
-            >
-              <AppIcon class="card-icon" :name="dynamicCardIcon(card)" :size="22" />
-              <div class="card-body">
-                <h3 class="card-title">{{ card.title }}</h3>
-                <p class="card-text">{{ card.content }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Active Modules -->
           <template v-if="activeModules.length > 0">
             <p class="section-title">{{ $t('event.active_activities') }}</p>
             <div
@@ -123,22 +100,22 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import FormModule from '../components/FormModule.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getUserId, setUserId, newUUID, getUserName, setUserName, getParticipantSecret, setParticipantSecret } from '../utils'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const userId = ref(getUserId())
 const userName = ref(getUserName())
 const registrationNotice = ref('')
 
-const changeLanguage = () => {
-  try { localStorage.setItem('userLanguage', locale.value) } catch { /* Storage may be disabled. */ }
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
-// Check for eventId in query params first (for teams/quiz direct routes)
 const params = new URLSearchParams(window.location.search)
 const queryEventId = params.get('id') || params.get('eventId')
 const readStoredEvent = () => {
@@ -147,7 +124,7 @@ const readStoredEvent = () => {
     const value = JSON.parse(sessionStorage.getItem('currentEvent') || 'null')
     if (value && typeof value.id === 'string' && value.id) return value
     sessionStorage.removeItem('currentEvent')
-  } catch { try { sessionStorage.removeItem('currentEvent') } catch { /* unavailable */ } }
+  } catch { try { sessionStorage.removeItem('currentEvent') } catch {  } }
   return null
 }
 const currentEvent = ref(readStoredEvent())
@@ -155,7 +132,7 @@ const theme = ref((() => { try { return localStorage.getItem('userTheme') || 'bo
 
 const toggleTheme = () => {
   theme.value = theme.value === 'bold' ? 'material' : 'bold'
-  try { localStorage.setItem('userTheme', theme.value) } catch { /* Storage may be disabled. */ }
+  try { localStorage.setItem('userTheme', theme.value) } catch {  }
 }
 
 const moduleIcon = (type) => ({
@@ -166,14 +143,7 @@ const moduleIcon = (type) => ({
   teams: 'teams'
 }[type] || 'chart')
 
-const dynamicCardIcon = (card) => {
-  const supported = ['alert', 'info', 'message', 'link', 'play', 'check', 'chart', 'teams', 'image']
-  if (supported.includes(card.icon)) return card.icon
-  return ({ alert: 'alert', action: 'play', info: 'info' }[card.type] || 'info')
-}
-
 const activeModules = ref([])
-const dynamicCards = ref([])
 const participantStatus = ref(null)
 const selectedModule = ref(null)
 let pollingTimer = null
@@ -199,11 +169,8 @@ const fetchEvent = async () => {
       if (stopped || generation !== fetchGeneration || currentEvent.value?.id !== eventId) return
       currentEvent.value = data
 
-      // Update status and cards
       participantStatus.value = data.participantStatus || null
-      dynamicCards.value = data.dynamicCards || []
 
-      // Update name if changed on backend
       if (participantStatus.value?.displayName && participantStatus.value.displayName !== userName.value) {
         setUserName(participantStatus.value.displayName)
         userName.value = participantStatus.value.displayName
@@ -212,15 +179,13 @@ const fetchEvent = async () => {
       if (data.modules) {
         const active = data.modules.filter(m => m.isActive)
 
-        // Filter out completed modules that should be hidden
         activeModules.value = active.filter(m => {
           if (m.data?.hideAfterCompletion) {
-            return localStorage.getItem(`completed_module_${m.id}`) !== 'true'
+            try { return sessionStorage.getItem(`completed_module_${m.id}`) !== 'true' } catch { return true }
           }
           return true
         })
 
-        // Check if we need to auto-select a module from route params (e.g., /teams/:eventId/:moduleId/player)
         const routeModuleId = route.params.moduleId
         if (routeModuleId && !selectedModule.value) {
           const moduleToSelect = data.modules.find(m => m.id === routeModuleId)
@@ -229,9 +194,11 @@ const fetchEvent = async () => {
           }
         }
 
-        // Auto-redirect to mandatory uncompleted module if not already in a module and no route module
         if (!selectedModule.value && !routeModuleId) {
-            const mandatoryModule = active.find(m => m.data?.mandatoryOnEntry && localStorage.getItem(`completed_module_${m.id}`) !== 'true')
+            const mandatoryModule = active.find(m => {
+              if (!m.data?.mandatoryOnEntry) return false
+              try { return sessionStorage.getItem(`completed_module_${m.id}`) !== 'true' } catch { return true }
+            })
             if (mandatoryModule) {
                selectModule(mandatoryModule)
             }
@@ -271,11 +238,7 @@ onMounted(async () => {
       if (replacementId && !stopped) {
         setUserId(replacementId)
         userId.value = replacementId
-        registrationNotice.value = {
-          en: 'A new player identity was created. Earlier points remain on your previous record. Ask the host for help if needed.',
-          ru: 'Создан новый профиль игрока. Прежние баллы остались в старой записи. При необходимости обратитесь к ведущему.',
-          ro: 'A fost creată o identitate nouă. Punctele vechi rămân în înregistrarea anterioară. Cere ajutorul gazdei dacă este nevoie.',
-        }[locale.value] || 'A new player identity was created.'
+        registrationNotice.value = t('event.registration_notice')
       }
     } catch (error) { console.error('Participant registration failed:', error) }
     if (stopped) return
@@ -292,7 +255,20 @@ onUnmounted(() => {
 	if (joinController) joinController.abort()
 })
 
+const clearCompletionTimer = () => {
+  if (completionTimer) {
+    clearTimeout(completionTimer)
+    completionTimer = null
+  }
+}
+
+const closeSelectedModule = () => {
+  clearCompletionTimer()
+  selectedModule.value = null
+}
+
 const selectModule = (module) => {
+  clearCompletionTimer()
   if (module.type === 'teams') {
     router.push(`/teams/${currentEvent.value.id}/${module.id}/player`)
     return
@@ -325,19 +301,23 @@ const handleModuleComplete = async (data) => {
         if (!response.ok) throw new Error((await response.text()).trim() || `HTTP ${response.status}`)
         setUserName(name)
         userName.value = name
-      } catch (error) {
-        window.alert(`Could not update your name: ${error.message}`)
+      } catch (err) {
+        window.alert(t('event.name_update_failed', { error: err.message }))
         return
       }
     }
   }
-	if (selectedModule.value) localStorage.setItem(`completed_module_${selectedModule.value.id}`, 'true')
-	if (completionTimer) clearTimeout(completionTimer)
+	if (selectedModule.value) {
+    try { sessionStorage.setItem(`completed_module_${selectedModule.value.id}`, 'true') } catch {  }
+  }
+	const isWelcomeOnboarding = Boolean(selectedModule.value?.data?.mandatoryOnEntry && selectedModule.value?.name === 'Welcome')
+	clearCompletionTimer()
   completionTimer = setTimeout(() => {
+    completionTimer = null
 	if (stopped) return
     selectedModule.value = null
-    fetchEvent() // Refresh immediately
-  }, 2000)
+    fetchEvent()
+  }, isWelcomeOnboarding ? 600 : 2000)
 }
 
 const goToMain = () => {
@@ -374,7 +354,6 @@ const goToMain = () => {
 </style>
 
 <style scoped>
-/* foundation variables moved to global style block above */
 
 * {
   font-family: var(--ops-font);
@@ -403,13 +382,12 @@ const goToMain = () => {
 }
 
 .top-controls {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  right: 20px;
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 14px 20px 8px;
+  flex-shrink: 0;
   z-index: 100;
 }
 
@@ -466,17 +444,23 @@ const goToMain = () => {
   }
 }
 
+@media (min-width: 768px) {
+  .responsive-wrapper {
+    max-width: 680px;
+    max-height: 920px;
+  }
+}
+
 .content {
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 24px;
-  padding-top: 64px;
+  padding: 12px 24px 24px;
   overflow: hidden;
 }
 
-/* ── User Profile ── */
 .user-profile {
   background: var(--bg-secondary);
   border: 1px solid var(--border-solid);
@@ -550,7 +534,6 @@ const goToMain = () => {
   letter-spacing: 1px;
 }
 
-/* ── Event Header ── */
 .event-header {
   margin-bottom: 32px;
 }
@@ -583,7 +566,6 @@ const goToMain = () => {
   line-height: 1.4;
 }
 
-/* ── List Container ── */
 .list-container {
   flex: 1;
   overflow-y: auto;
@@ -604,43 +586,6 @@ const goToMain = () => {
   margin: 0;
 }
 
-/* ── Dynamic Cards ── */
-.dynamic-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.dynamic-card {
-  background: var(--surface-layer);
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  gap: 16px;
-  border-left: 5px solid var(--accent);
-  box-shadow: var(--shadow-main);
-}
-
-.card-icon {
-  font-size: 24px;
-  flex-shrink: 0;
-}
-
-.card-title {
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-  margin: 0 0 4px 0;
-}
-
-.card-text {
-  color: var(--text-dim);
-  font-size: 14px;
-  margin: 0;
-  line-height: 1.4;
-}
-
-/* ── Module Cards ── */
 .module-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border-solid);
@@ -700,7 +645,6 @@ const goToMain = () => {
   transform: translateX(4px);
 }
 
-/* ── Waiting State ── */
 .waiting-state {
   display: flex;
   flex-direction: column;
@@ -735,7 +679,6 @@ const goToMain = () => {
   text-align: center;
 }
 
-/* ── Buttons ── */
 .exit-button {
   position: absolute;
   bottom: 24px;
@@ -756,17 +699,18 @@ const goToMain = () => {
   background: rgba(239, 68, 68, 0.1);
 }
 
-/* ── Transitions ── */
 .module-view {
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
 .module-header {
-  padding: 16px;
+  padding: 10px 20px 14px;
   border-bottom: 1px solid var(--border-solid);
+  flex-shrink: 0;
 }
 
 .back-link {

@@ -1,33 +1,27 @@
 <template>
-  <div ref="screenManagerRef" class="screen-manager">
-    <header class="header">
-      <div class="header-left">
-        <button type="button" class="back-btn" @click="goBack">
-          <AppIcon name="arrowLeft" :size="18" aria-hidden="true" />
-          <span>{{ $t('library.back_btn') }}</span>
-        </button>
-        <h1>{{ $t('screen_manager.editor.title') }}</h1>
-      </div>
-      <div class="header-right">
+  <AdminLayout :breadcrumbs="breadcrumbs">
+    <template #actions>
+      <div class="sm-header-actions">
         <button
           type="button"
           class="launch-btn"
           :class="{ 'close-btn': isProjectorOpen }"
           @click="isProjectorOpen ? closeProjector() : openProjector()"
         >
-          {{ isProjectorOpen ? $t('admin.details.close_projector') : $t('screen_manager.open_projector') }}
+          <AppIcon name="external" :size="16" aria-hidden="true" />
+          <span>{{ isProjectorOpen ? $t('admin.details.close_projector') : $t('screen_manager.open_projector') }}</span>
         </button>
         <button type="button" class="push-btn" @click="pushToScreen" :disabled="!activeSlide">
           {{ $t('screen_manager.editor.push_current') }}
         </button>
-        <button type="button" class="save-btn" @click="saveSlides">
+        <button v-if="canManageContent" type="button" class="save-btn" @click="saveSlides">
           {{ $t('screen_manager.editor.save_all') }}
         </button>
       </div>
-    </header>
+    </template>
 
-    <main class="editor-layout">
-      <!-- Center Canvas -->
+    <div ref="screenManagerRef" class="screen-manager">
+      <main class="editor-layout">
       <div class="canvas-area">
         <div
           class="canvas-container"
@@ -59,7 +53,7 @@
               top: element.y + '%',
               width: element.width + '%',
               height: element.height + '%',
-              color: element.color || '#ffffff',
+              color: getPreviewTextColor(element, activeSlide),
               fontSize: getScaledFontSize(element.fontSize) + 'px',
               textAlign: element.textAlign || 'center',
               fontWeight: element.fontWeight || 'normal'
@@ -101,8 +95,7 @@
         <div class="sr-only" aria-live="polite">{{ liveAnnouncement }}</div>
       </div>
 
-      <!-- Mobile Panel Switcher (visible <= 900px) -->
-      <div class="mobile-panel-tabs" role="tablist" :aria-label="$t('screen_manager.editor.title')">
+      <div v-if="canManageContent" class="mobile-panel-tabs" role="tablist" :aria-label="$t('screen_manager.editor.title')">
         <button
           id="tab-slides"
           ref="slidesTabRef"
@@ -135,7 +128,6 @@
         </button>
       </div>
 
-      <!-- Left Sidebar -->
       <div
         id="panel-slides"
         class="sidebar left-sidebar"
@@ -160,7 +152,7 @@
                 {{ slide.name || slide.type }}
               </button>
               <button
-                v-if="slide.type === 'custom'"
+                v-if="canManageContent && slide.type === 'custom'"
                 type="button"
                 class="icon-btn delete-slide"
                 :aria-label="`${$t('admin.delete_btn')}: ${slide.name || slide.type}`"
@@ -171,11 +163,11 @@
             </div>
           </li>
         </ul>
-        <button type="button" class="add-slide-btn" @click="addCustomSlide">{{ $t('screen_manager.editor.add_custom_slide') }}</button>
+        <button v-if="canManageContent" type="button" class="add-slide-btn" @click="addCustomSlide">{{ $t('screen_manager.editor.add_custom_slide') }}</button>
       </div>
 
-      <!-- Right Sidebar -->
       <div
+        v-if="canManageContent"
         id="panel-properties"
         class="sidebar right-sidebar"
         :class="{ 'mobile-panel-hidden': mobileTab !== 'properties', 'desktop-hidden': !activeSlide }"
@@ -255,7 +247,6 @@
       </div>
     </main>
 
-    <!-- Templates Selector Modal -->
     <div v-if="isTemplateSelectorOpen" class="modal-overlay" @click.self="closeTemplateSelector">
       <div
         ref="templateModalRef"
@@ -291,7 +282,6 @@
       </div>
     </div>
 
-    <!-- Library Selector Modal -->
     <div v-if="isImageSelectorOpen" class="modal-overlay" @click.self="closeImageSelector">
       <div
         ref="imageModalRef"
@@ -330,6 +320,7 @@
       </div>
     </div>
   </div>
+  </AdminLayout>
 </template>
 
 <script setup>
@@ -338,16 +329,42 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import QRCodeVue from 'qrcode.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { session, isHostOrAbove, isAdminOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
+import { useDialog } from '../composables/useDialog'
 import { getImageUrl, getScreensavers } from '../services/media'
+import AdminLayout from '../components/AdminLayout.vue'
 import AppIcon from '../components/AppIcon.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const { success, error } = useToast()
+const { confirm: confirmDialog, prompt: promptDialog } = useDialog()
 
-const eventId = route.params.id
+const eventOwnerId = ref('')
+// Admins manage any event; hosts only manage events they own.
+const canManageContent = computed(() => {
+  if (isAdminOrAbove(session.user)) return true
+  if (!isHostOrAbove(session.user)) return false
+  return Boolean(session.user?.id && eventOwnerId.value && eventOwnerId.value === session.user.id)
+})
+
+const eventId = computed(() => {
+  const raw = route.params?.eventId ?? route.params?.id ?? route.query?.eventId
+  if (Array.isArray(raw)) return raw[0] ? String(raw[0]) : ''
+  return raw ? String(raw) : ''
+})
+
+const eventName = ref('')
+const breadcrumbs = computed(() => [
+  { label: t('admin_shell.events'), to: '/admin/events' },
+  {
+    label: eventName.value || t('event_details.event_fallback'),
+    to: eventId.value ? `/admin/events/${encodeURIComponent(eventId.value)}` : '/admin/events'
+  },
+  { label: t('screen_manager.breadcrumb') }
+])
 
 const screenManagerRef = ref(null)
 const isCompactLayout = ref(typeof window !== 'undefined' ? window.innerWidth <= 900 : false)
@@ -356,14 +373,16 @@ const slidesTabRef = ref(null)
 const propertiesTabRef = ref(null)
 
 const projectorWindow = ref(null)
-const isProjectorOpen = computed(() => projectorWindow.value && !projectorWindow.value.closed)
+const isProjectorOpen = ref(false)
+let projectorPollTimer = null
 
+const eventPin = ref('')
 const slides = ref([])
 const activeSlideId = ref(null)
 
 const activeSlide = computed(() => slides.value.find(s => s.id === activeSlideId.value))
 const activeSlideElements = computed(() => activeSlide.value?.elements || [])
-const qrCodeValue = computed(() => `${window.location.origin}/?eventId=${eventId}`)
+const qrCodeValue = computed(() => `${window.location.origin}/?pin=${eventPin.value || eventId.value}`)
 
 const selectedElementId = ref(null)
 const selectedElement = computed(() => activeSlideElements.value.find(e => e.id === selectedElementId.value))
@@ -382,7 +401,7 @@ let suppressCanvasClick = false
 
 const isImageSelectorOpen = ref(false)
 const imageLibrary = ref([])
-const imageSelectorTarget = ref('') // 'bg' or 'element'
+const imageSelectorTarget = ref('')
 const imageModalRef = ref(null)
 
 const isTemplateSelectorOpen = ref(false)
@@ -396,6 +415,8 @@ const round1 = (value) => Math.round(value * 10) / 10
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
 const switchMobileTab = (tab) => {
+  // Hosts have no Properties panel; never let the slide list collapse.
+  if (tab === 'properties' && !canManageContent.value) return
   mobileTab.value = tab
   nextTick(() => {
     const target = tab === 'slides' ? slidesTabRef.value : propertiesTabRef.value
@@ -437,8 +458,14 @@ const fetchTemplates = async () => {
 
 const saveAsTemplate = async () => {
   if (!activeSlide.value) return
-  const tplName = prompt(t('screen_manager.editor.template_name_prompt'), activeSlide.value.name)
-  if (!tplName) return
+  const tplName = await promptDialog({
+    title: t('screen_manager.editor.save_template'),
+    label: t('screen_manager.editor.template_name_prompt'),
+    defaultValue: activeSlide.value.name || '',
+    confirmLabel: t('dialog.confirm'),
+    cancelLabel: t('common.cancel')
+  })
+  if (!tplName || !tplName.trim()) return
 
   try {
     const payload = {
@@ -455,9 +482,11 @@ const saveAsTemplate = async () => {
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(payload)
     })
-    if (res.ok) {
-      success(t('screen_manager.editor.template_saved'))
+    if (!res.ok) {
+      error(t('screen_manager.editor.template_save_failed'))
+      return
     }
+    success(t('screen_manager.editor.template_saved'))
   } catch (err) {
     error(t('screen_manager.editor.template_save_failed'))
   }
@@ -476,14 +505,20 @@ const closeImageSelector = () => {
   isImageSelectorOpen.value = false
 }
 
-const applyTemplate = (tpl) => {
+const applyTemplate = async (tpl) => {
   if (!activeSlide.value || !tpl.data) return
 
-  if (confirm(t('screen_manager.editor.apply_confirm', { name: tpl.name }))) {
+  const confirmed = await confirmDialog({
+    title: t('screen_manager.editor.apply_template'),
+    message: t('screen_manager.editor.apply_confirm', { name: tpl.name }),
+    confirmLabel: t('screen_manager.editor.apply_template'),
+    cancelLabel: t('common.cancel'),
+    destructive: true
+  })
+  if (confirmed) {
     activeSlide.value.backgroundColor = tpl.data.backgroundColor || '#1E1E1E'
     activeSlide.value.backgroundImage = tpl.data.backgroundImage || ''
 
-    // Copy elements to generate new IDs so they don't crash
     const newElements = (tpl.data.elements || []).map(el => ({
       ...el,
       id: generateId()
@@ -544,10 +579,12 @@ const updateLayoutMetrics = () => {
 }
 
 onMounted(() => {
+  fetchEventMeta()
   fetchSlides()
   updateLayoutMetrics()
   window.addEventListener('keydown', handleGlobalKeydown)
   window.addEventListener('resize', updateLayoutMetrics)
+  window.addEventListener('focus', syncProjectorState)
 
   if (typeof ResizeObserver !== 'undefined') {
     layoutObserver = new ResizeObserver(() => {
@@ -561,20 +598,107 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleGlobalKeydown)
   window.removeEventListener('resize', updateLayoutMetrics)
+  window.removeEventListener('focus', syncProjectorState)
+  stopProjectorPoll()
   layoutObserver?.disconnect()
   layoutObserver = null
 })
 
-const fetchSlides = async () => {
+const parseHexColor = (color) => {
+  if (typeof color !== 'string') return null
+  const hex = color.trim().replace(/^#/, '')
+  if (hex.length === 3) {
+    return [
+      parseInt(hex[0] + hex[0], 16),
+      parseInt(hex[1] + hex[1], 16),
+      parseInt(hex[2] + hex[2], 16)
+    ]
+  }
+  if (hex.length === 6) {
+    return [
+      parseInt(hex.slice(0, 2), 16),
+      parseInt(hex.slice(2, 4), 16),
+      parseInt(hex.slice(4, 6), 16)
+    ]
+  }
+  return null
+}
+
+const relativeLuminance = (rgb) => {
+  if (!rgb) return 0
+  const [r, g, b] = rgb.map((c) => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const getPreviewTextColor = (element, slide) => {
+  const rawColor = element?.color || '#ffffff'
+  if (element?.type !== 'text') return rawColor
+  const bgRgb = parseHexColor(slide?.backgroundColor || '#000000')
+  const bgLum = relativeLuminance(bgRgb)
+  if (bgLum < 0.2 && rawColor.trim().toLowerCase() === '#3b82f6') {
+    return '#93c5fd'
+  }
+  return rawColor
+}
+
+const normalizeWelcomeSlideUrls = (slideList) => {
+  if (!Array.isArray(slideList) || typeof window === 'undefined') return
+  const pin = eventPin.value || eventId.value
+  if (!pin) return
+  const joinUrl = `${window.location.origin}/?pin=${pin}`
+  for (const slide of slideList) {
+    if (!slide || slide.type !== 'welcome' || !Array.isArray(slide.elements)) continue
+    for (const el of slide.elements) {
+      if (!el) continue
+      const trimmed = typeof el.content === 'string' ? el.content.trim() : ''
+      if (el.type === 'qr') {
+        el.content = joinUrl
+      } else if (
+        el.type === 'text' &&
+        (String(el.id || '').startsWith('default-welcome-url-') || /^https?:\/\/[^/\s]+\/\?pin=.+$/.test(trimmed))
+      ) {
+        el.content = joinUrl
+      }
+    }
+  }
+}
+
+const fetchEventMeta = async () => {
+  eventOwnerId.value = ''
+  if (!eventId.value) return
   try {
-    const res = await fetch(`${API_BASE_URL}/events/${eventId}/slides`, {
+    const res = await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId.value)}`, {
       headers: getAuthHeaders()
     })
     if (res.ok) {
-      slides.value = await res.json()
-      if (slides.value.length > 0 && !activeSlideId.value) {
-        activeSlideId.value = slides.value[0].id
-      }
+      const data = await res.json()
+      eventPin.value = data?.pin || ''
+      eventName.value = data?.name || ''
+      eventOwnerId.value = data?.ownerUserId || data?.ownerUserID || ''
+      normalizeWelcomeSlideUrls(slides.value)
+    }
+  } catch (err) {
+    console.error(err)
+  }
+}
+
+const fetchSlides = async () => {
+  if (!eventId.value) return
+  try {
+    const res = await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId.value)}/slides`, {
+      headers: getAuthHeaders()
+    })
+    if (!res.ok) {
+      error(t('screen_manager.editor.load_failed'))
+      return
+    }
+    slides.value = await res.json()
+    normalizeWelcomeSlideUrls(slides.value)
+    if (slides.value.length > 0 && !activeSlideId.value) {
+      activeSlideId.value = slides.value[0].id
     }
   } catch (err) {
     console.error(err)
@@ -583,26 +707,34 @@ const fetchSlides = async () => {
 }
 
 const saveSlides = async () => {
+  if (!eventId.value) return false
   try {
-    const res = await fetch(`${API_BASE_URL}/events/${eventId}/slides`, {
+    const res = await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId.value)}/slides`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(slides.value)
     })
-    if (res.ok) {
-      success(t('screen_manager.editor.saved'))
+    if (!res.ok) {
+      error(t('screen_manager.editor.save_failed'))
+      return false
     }
+    success(t('screen_manager.editor.saved'))
+    return true
   } catch (err) {
     console.error(err)
     error(t('screen_manager.editor.save_failed'))
+    return false
   }
 }
 
 const pushToScreen = async () => {
-  if (!activeSlide.value) return
+  if (!activeSlide.value || !eventId.value) return
 
-  // First save to make sure changes are synced
-  await saveSlides()
+  // Slides are admin-managed content; hosts only project the current state.
+  if (canManageContent.value) {
+    const saved = await saveSlides()
+    if (!saved) return
+  }
 
   const payload = {
     currentView: 'slide',
@@ -610,14 +742,16 @@ const pushToScreen = async () => {
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/events/${eventId}/screen-state`, {
+    const res = await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId.value)}/screen-state`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(payload)
     })
-    if (res.ok) {
-      success(t('screen_manager.editor.pushed'))
+    if (!res.ok) {
+      error(t('screen_manager.editor.push_failed'))
+      return
     }
+    success(t('screen_manager.editor.pushed'))
   } catch (err) {
     error(t('screen_manager.editor.push_failed'))
   }
@@ -644,8 +778,15 @@ const addCustomSlide = () => {
   selectedElementId.value = null
 }
 
-const deleteSlide = (id) => {
-  if (confirm(t('screen_manager.editor.delete_slide_confirm'))) {
+const deleteSlide = async (id) => {
+  const confirmed = await confirmDialog({
+    title: t('dialog.confirm_title'),
+    message: t('screen_manager.editor.delete_slide_confirm'),
+    confirmLabel: t('admin.delete_btn'),
+    cancelLabel: t('common.cancel'),
+    destructive: true
+  })
+  if (confirmed) {
     slides.value = slides.value.filter(s => s.id !== id)
     if (activeSlideId.value === id) {
       activeSlideId.value = slides.value[0]?.id || null
@@ -663,7 +804,7 @@ const addElement = (type) => {
     y: 40,
     width: 20,
     height: 10,
-    content: type === 'text' ? 'New Text' : '',
+    content: type === 'text' ? t('screen_manager.editor.new_text_default') : '',
     color: '#ffffff',
     fontSize: 48,
     textAlign: 'center'
@@ -676,6 +817,7 @@ const addElement = (type) => {
   if (type === 'qr') {
     newEl.width = 15
     newEl.height = 25
+    newEl.content = qrCodeValue.value
   }
 
   if (!activeSlide.value.elements) activeSlide.value.elements = []
@@ -685,6 +827,7 @@ const addElement = (type) => {
 }
 
 const selectElement = (id) => {
+  if (!canManageContent.value) return
   selectedElementId.value = id
   mobileTab.value = 'properties'
 }
@@ -708,13 +851,13 @@ const deleteSelectedElement = () => {
   }
 }
 
-// Pointer Events Drag/Resize logic processing percentage coordinates
 const getCanvasRect = () => {
   if (!canvasRef.value) return null
   return canvasRef.value.getBoundingClientRect()
 }
 
 const startDrag = (item, e) => {
+  if (!canManageContent.value) return
   if (activeSlide.value?.type === 'screensaver') return
   if (e.pointerType === 'mouse' && e.button !== 0) return
   if (activePointerId.value !== null && activePointerId.value !== e.pointerId) return
@@ -722,7 +865,6 @@ const startDrag = (item, e) => {
   try {
     e.currentTarget?.setPointerCapture?.(e.pointerId)
   } catch {
-    // Ignore if synthetic event has no active pointer
   }
 
   activePointerId.value = e.pointerId ?? null
@@ -742,6 +884,7 @@ const startDrag = (item, e) => {
 }
 
 const startResize = (item, e) => {
+  if (!canManageContent.value) return
   if (activeSlide.value?.type === 'screensaver') return
   if (e.pointerType === 'mouse' && e.button !== 0) return
   if (activePointerId.value !== null && activePointerId.value !== e.pointerId) return
@@ -749,7 +892,6 @@ const startResize = (item, e) => {
   try {
     e.currentTarget?.setPointerCapture?.(e.pointerId)
   } catch {
-    // Ignore if synthetic event has no active pointer
   }
 
   activePointerId.value = e.pointerId ?? null
@@ -790,8 +932,10 @@ const onPointerMove = (e) => {
     dragItem.value.x = clamp(round1(dragStart.value.startX + dxPct), 0, maxX)
     dragItem.value.y = clamp(round1(dragStart.value.startY + dyPct), 0, maxY)
   } else if (isResizing.value) {
-    dragItem.value.width = clamp(round1(dragStart.value.startW + dxPct), 5, 100)
-    dragItem.value.height = clamp(round1(dragStart.value.startH + dyPct), 5, 100)
+    const maxW = Math.max(5, 100 - dragItem.value.x)
+    const maxH = Math.max(5, 100 - dragItem.value.y)
+    dragItem.value.width = clamp(round1(dragStart.value.startW + dxPct), 5, maxW)
+    dragItem.value.height = clamp(round1(dragStart.value.startH + dyPct), 5, maxH)
   }
 }
 
@@ -810,7 +954,6 @@ const onPointerUp = (e) => {
       e.currentTarget.releasePointerCapture(e.pointerId)
     }
   } catch {
-    // Ignore if capture was already released
   }
 
   isDragging.value = false
@@ -821,11 +964,12 @@ const onPointerUp = (e) => {
 }
 
 const onElementKeydown = (element, e) => {
+  if (!canManageContent.value) return
   if (e.key === 'Escape') {
     e.preventDefault()
     e.stopPropagation()
     deselectElement()
-    liveAnnouncement.value = `${getElementLabel(element)} deselected`
+    liveAnnouncement.value = t('screen_manager.editor.element_deselected', { label: getElementLabel(element) })
     return
   }
 
@@ -862,7 +1006,6 @@ const onElementKeydown = (element, e) => {
 const getScaledFontSize = (size) => {
   const cw = canvasWidth.value || canvasRef.value?.clientWidth
   if (!cw) return size
-  // Base standard resolution 1920
   const ratio = cw / 1920
   return size * ratio
 }
@@ -873,7 +1016,7 @@ const showImageSelector = async (target) => {
     imageLibrary.value = await getScreensavers()
     isImageSelectorOpen.value = true
   } catch (err) {
-    error('Failed to load library')
+    error(t('screen_manager.editor.library_load_failed'))
   }
 }
 
@@ -887,31 +1030,125 @@ const handleImageSelect = (mediaId) => {
 }
 
 const goBack = () => {
-  router.push(`/admin/event/${eventId}`)
+  router.push(eventId.value ? `/admin/events/${encodeURIComponent(eventId.value)}` : '/admin/events')
+}
+
+watch(eventId, (nextId, prevId) => {
+  if (nextId && nextId !== prevId) {
+    activeSlideId.value = null
+    selectedElementId.value = null
+    fetchEventMeta()
+    fetchSlides()
+  }
+})
+
+const stopProjectorPoll = () => {
+  if (projectorPollTimer !== null) {
+    clearInterval(projectorPollTimer)
+    projectorPollTimer = null
+  }
+}
+
+const syncProjectorState = () => {
+  if (projectorWindow.value && !projectorWindow.value.closed) {
+    isProjectorOpen.value = true
+  } else {
+    projectorWindow.value = null
+    isProjectorOpen.value = false
+    stopProjectorPoll()
+  }
+}
+
+const startProjectorPoll = () => {
+  stopProjectorPoll()
+  if (typeof window !== 'undefined') {
+    projectorPollTimer = window.setInterval(syncProjectorState, 500)
+  }
 }
 
 const openProjector = () => {
   if (projectorWindow.value && !projectorWindow.value.closed) {
     projectorWindow.value.focus()
+    isProjectorOpen.value = true
+    return
+  }
+  const win = window.open(`/projector/${encodeURIComponent(eventId.value)}`, 'projector', 'width=1200,height=800')
+  if (win && !win.closed) {
+    projectorWindow.value = win
+    isProjectorOpen.value = true
+    startProjectorPoll()
   } else {
-    projectorWindow.value = window.open(`/projector/${eventId}`, 'projector', 'width=1200,height=800')
+    projectorWindow.value = null
+    isProjectorOpen.value = false
+    stopProjectorPoll()
   }
 }
 
 const closeProjector = () => {
   if (projectorWindow.value && !projectorWindow.value.closed) {
     projectorWindow.value.close()
-    projectorWindow.value = null
   }
+  projectorWindow.value = null
+  isProjectorOpen.value = false
+  stopProjectorPoll()
 }
 </script>
 
 <style scoped>
+.sm-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sm-header-actions .launch-btn,
+.sm-header-actions .push-btn,
+.sm-header-actions .save-btn {
+  min-block-size: 38px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.sm-header-actions .launch-btn { background: #3b82f6; color: white; }
+.sm-header-actions .launch-btn.close-btn { background: #ef4444; color: white; }
+.sm-header-actions .push-btn { background: #10b981; color: white; }
+.sm-header-actions .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sm-header-actions .save-btn { background: var(--admin-primary-solid, #0969da); color: white; }
+
+:global(html[data-admin-appearance="true"] .sm-header-actions .launch-btn) {
+  background: var(--admin-primary-solid) !important;
+  border-color: var(--admin-primary-solid) !important;
+  color: #fff !important;
+}
+:global(html[data-admin-appearance="true"] .sm-header-actions .launch-btn.close-btn) {
+  background: var(--admin-danger-solid) !important;
+  border-color: var(--admin-danger-solid) !important;
+  color: #fff !important;
+}
+:global(html[data-admin-appearance="true"] .sm-header-actions .push-btn) {
+  background: var(--admin-success-solid) !important;
+  border-color: var(--admin-success-solid) !important;
+  color: #fff !important;
+}
+:global(html[data-admin-appearance="true"] .sm-header-actions .save-btn) {
+  background: var(--admin-primary-solid) !important;
+  border-color: var(--admin-primary-solid) !important;
+  color: #fff !important;
+}
+
 .screen-manager {
   container: screen-manager / inline-size;
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100%;
   background-color: #0d0d0d;
   color: #fff;
   display: flex;
@@ -941,64 +1178,38 @@ const closeProjector = () => {
 .mb-2 { margin-bottom: 8px; }
 .mb-3 { margin-bottom: 12px; }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 15px 30px;
-  background-color: #1a1a1d;
-  border-bottom: 1px solid #333;
-}
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
-}
-.header-left h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 500;
-  text-wrap: balance;
-}
-.back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: 1px solid #444;
-  color: #fff;
-  padding: 6px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.header-right {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
 .launch-btn, .push-btn, .save-btn, .action-btn, .danger-btn, .add-slide-btn {
   padding: 8px 16px;
-  border: none;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   cursor: pointer;
-  font-weight: 500;
-  transition: opacity 0.2s;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.2s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   text-align: center;
 }
-.launch-btn { background: #3b82f6; color: white; }
-.launch-btn.close-btn { background: #ef4444; }
-.push-btn { background: #10b981; color: white; }
+.launch-btn {
+  background: var(--admin-surface, #1e1e1e);
+  border-color: var(--admin-border-strong, #444);
+  color: var(--admin-text, #fff);
+}
+.launch-btn:hover {
+  background: var(--admin-surface-hover, #2b2f36);
+}
+.launch-btn.close-btn { background: var(--admin-danger-solid, #ef4444); border-color: transparent; color: #fff; }
+.push-btn { background: var(--admin-success-solid, #10b981); color: white; }
 .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.save-btn { background: var(--ops-blue); color: white; }
+.save-btn { background: var(--admin-primary-solid, var(--ops-blue)); color: white; }
 .action-btn { background: #4b5563; color: white; }
-.danger-btn { background: #ef4444; color: white; }
+.danger-btn { background: var(--admin-danger-solid, #ef4444); color: white; }
 .add-slide-btn { background: #374151; color: white; width: 100%; margin-top: 10px; }
+:is(.launch-btn, .push-btn, .save-btn, .action-btn, .danger-btn, .add-slide-btn, .slide-select-btn, .icon-btn, .mobile-tab-btn):focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
+}
 .icon-btn {
   background: transparent;
   color: #9ca3af;
@@ -1050,10 +1261,11 @@ const closeProjector = () => {
   display: none;
 }
 .sidebar h3 {
-  margin-top: 0;
-  font-weight: 500;
-  color: #9ca3af;
-  font-size: 0.9rem;
+  margin: 0 0 12px;
+  font-weight: 600;
+  color: var(--admin-text-muted, #9ca3af);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -1104,7 +1316,6 @@ const closeProjector = () => {
   padding: 20px;
 }
 
-/* 16:9 Canvas */
 .canvas-container {
   width: 90%;
   aspect-ratio: 16 / 9;
@@ -1186,14 +1397,18 @@ const closeProjector = () => {
   inset: -14px;
 }
 
-/* Props Panel */
+.props-panel hr {
+  border: none;
+  border-top: 1px solid var(--admin-border, #333);
+  margin: 16px 0;
+}
 .props-panel h4 {
   margin: 0 0 8px;
 }
 .props-panel label {
   display: block;
   font-size: 0.8rem;
-  color: #9ca3af;
+  color: var(--admin-text-muted, #9ca3af);
   margin-bottom: 4px;
   margin-top: 10px;
 }
@@ -1202,11 +1417,16 @@ const closeProjector = () => {
 .props-panel textarea {
   width: 100%;
   min-inline-size: 0;
-  background: #222;
-  border: 1px solid #444;
-  color: white;
+  background: var(--admin-surface-subtle, #222);
+  border: 1px solid var(--admin-border-strong, #444);
+  color: var(--admin-text, white);
   padding: 8px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+.props-panel input:disabled,
+.props-panel textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .props-panel input[type="range"] {
   width: 100%;
@@ -1214,7 +1434,6 @@ const closeProjector = () => {
 .input-group { display: flex; flex-direction: column; margin-bottom: 10px; }
 .pos-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-/* Modals */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1305,7 +1524,6 @@ const closeProjector = () => {
   padding: 0;
 }
 
-/* Templates */
 .template-box {
   background: #333;
   aspect-ratio: 16 / 9;
@@ -1327,39 +1545,7 @@ const closeProjector = () => {
   padding: 10px;
 }
 
-/* Mobile Compact Layout */
 @container screen-manager (inline-size <= 900px) {
-  .header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    padding: max(12px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 12px max(14px, env(safe-area-inset-left, 0px));
-  }
-  .header-left {
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .header-left h1 {
-    font-size: clamp(1.1rem, 4vw, 1.45rem);
-    text-wrap: balance;
-  }
-  .back-btn {
-    min-block-size: 44px;
-  }
-  .header-right {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 100%;
-  }
-  .header-right button {
-    flex: 1 1 120px;
-    min-block-size: 44px;
-    justify-content: center;
-    text-wrap: balance;
-    line-height: 1.2;
-  }
-
   .editor-layout {
     flex-direction: column;
     overflow: visible;
@@ -1446,14 +1632,53 @@ const closeProjector = () => {
   color: #fff !important;
 }
 
-@media (pointer: coarse) {
+@media (max-width: 768px) {
+  .sm-header-actions {
+    width: 100%;
+  }
+
+  .sm-header-actions :is(button, .launch-btn, .push-btn, .save-btn) {
+    flex: 1 1 120px;
+    min-height: 44px;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+
   .screen-manager button,
   .screen-manager input,
   .screen-manager textarea,
-  .screen-manager .slide-item {
+  .screen-manager .slide-select-btn {
     min-block-size: 44px;
   }
+
+  .screen-manager .slide-item {
+    padding: 2px 8px;
+  }
+
   .screen-manager .delete-slide,
+  .screen-manager .icon-btn,
+  .screen-manager .modal-header .close-btn,
+  .screen-manager input[type="color"] {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  .sm-header-actions :is(button, .launch-btn, .push-btn, .save-btn),
+  .screen-manager button,
+  .screen-manager input,
+  .screen-manager textarea,
+  .screen-manager .slide-select-btn {
+    min-height: 44px;
+    min-block-size: 44px;
+  }
+
+  .screen-manager .slide-item {
+    padding: 2px 8px;
+  }
+  .screen-manager .delete-slide,
+  .screen-manager .icon-btn,
   .screen-manager .modal-header .close-btn,
   .screen-manager input[type="color"] {
     min-inline-size: 44px;

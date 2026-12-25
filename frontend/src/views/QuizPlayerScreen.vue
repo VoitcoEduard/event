@@ -1,10 +1,10 @@
 <template>
   <div class="quiz-player-screen">
     <div class="bg-layer"></div>
-	<div v-if="!connectionReady && joined" class="connection-status" role="status">Reconnecting… Your answer is still pending.</div>
+	<div v-if="!connectionReady && joined" class="connection-status" role="status">{{ $t('quiz.player.reconnecting') }}</div>
 
     <div class="language-switcher-container">
-      <select v-model="$i18n.locale" @change="changeLanguage" class="lang-select">
+      <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
         <option value="en">English</option>
         <option value="ru">Русский</option>
         <option value="ro">Română</option>
@@ -18,7 +18,6 @@
       </div>
     </div>
 
-    <!-- NICKNAME ENTRY (Pre-Lobby) -->
     <div v-else-if="state === States.LOBBY && !joined" class="state-container name-entry-container">
       <h1 class="logo">{{ $t('quiz.player.logo') }}</h1>
       <div class="card">
@@ -34,17 +33,16 @@
       </div>
     </div>
 
-    <!-- LOBBY STATE -->
     <div v-else-if="state === States.LOBBY && joined" class="state-container lobby-container">
       <div class="lobby-content">
         <h2 class="waiting-text">{{ $t('quiz.player.you_are_in') }}</h2>
         <div class="nickname-display">{{ nickname }}</div>
         <p class="status-msg">{{ $t('quiz.player.see_name') }}</p>
-        <div class="loader"></div>
+        <div class="loader" aria-hidden="true"></div>
+        <p class="lobby-wait-msg" role="status">{{ $t('quiz.player.waiting_for_host') }}</p>
       </div>
     </div>
 
-    <!-- GET READY / PRESENTING STATE -->
     <div v-else-if="state === States.GET_READY || state === States.QUESTION_PRESENTING" class="state-container get-ready-container">
       <div class="ready-content">
         <h1>{{ $t('quiz.player.get_ready') }}</h1>
@@ -53,7 +51,6 @@
       </div>
     </div>
 
-    <!-- CORRECT PICTURE STATE -->
     <div
       v-else-if="state === States.QUESTION_ACTIVE && isCorrectPicture"
       class="state-container correct-picture-container"
@@ -66,7 +63,6 @@
         </div>
       </div>
 
-      <!-- Interactive Zone: Horizontal Carousel (Middle 60%) -->
       <div class="carousel-zone">
         <HorizontalCarousel
           :images="imageOptionUrls"
@@ -75,7 +71,6 @@
         />
       </div>
 
-      <!-- Action Area: Submit Button (Bottom 20%) -->
       <div class="action-area">
         <button
           class="submit-selection-btn"
@@ -93,7 +88,6 @@
       </div>
     </div>
 
-    <!-- WRONG PICTURES STATE -->
     <div
       v-else-if="state === States.QUESTION_ACTIVE && isWrongPictures"
       class="state-container wrong-pictures-container"
@@ -134,13 +128,15 @@
       </div>
     </div>
 
-    <!-- SLIDER QUESTION STATE -->
     <div
       v-else-if="state === States.QUESTION_ACTIVE && isRange"
       class="state-container range-container"
     >
-      <div class="question-info">
-        <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
+      <div class="question-prompt-bar">
+        <div class="question-info">
+          <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
+        </div>
+        <h2 v-if="currentQuestion?.text" class="player-question-text">{{ currentQuestion.text }}</h2>
       </div>
 
       <div class="range-question-content">
@@ -166,13 +162,15 @@
       </div>
     </div>
 
-    <!-- NUMBER QUESTION STATE -->
     <div
       v-else-if="state === States.QUESTION_ACTIVE && isNumber"
       class="state-container number-container"
     >
-      <div class="question-info">
-        <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
+      <div class="question-prompt-bar">
+        <div class="question-info">
+          <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
+        </div>
+        <h2 v-if="currentQuestion?.text" class="player-question-text">{{ currentQuestion.text }}</h2>
       </div>
 
       <div class="number-question-content">
@@ -201,16 +199,17 @@
       </div>
     </div>
 
-    <!-- QUESTION/ANSWER STATE (Generic/Multiple Choice) -->
     <div v-else-if="state === States.QUESTION_ACTIVE" class="state-container question-container">
-      <div class="question-info">
-         <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
+      <div class="question-prompt-bar">
+        <div class="question-info">
+          <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
+        </div>
+        <h2 v-if="currentQuestion?.text" class="player-question-text">{{ currentQuestion.text }}</h2>
       </div>
 
-      <!-- Multi-select mode hint -->
       <div v-if="isMultiSelect" class="multi-hint-pill">
         <AppIcon class="multi-hint-icon" name="listCheck" :size="18" />
-        <span>{{ $t('quiz.player.select_multiple', 'Select all that apply') }}</span>
+        <span>{{ $t('quiz.player.select_multiple') }}</span>
       </div>
 
       <div class="answer-grid" :class="{ 'true-false-grid': isTrueFalse, 'multi-select-grid': isMultiSelect }">
@@ -226,9 +225,8 @@
             @click="handleAnswerClick(idx)"
             :disabled="hasSubmitted"
          >
-            <!-- Multi-select checkbox corner indicator -->
             <div v-if="isMultiSelect" class="ms-checkbox" :class="{ 'ms-checked': isSelected(idx) }">
-              <AppIcon v-if="isSelected(idx)" name="check" :size="14" />
+              <AppIcon v-if="isSelected(idx)" name="check" :size="18" />
             </div>
             <div class="answer-btn-layout" :class="{ 'row-layout': isTrueFalse }">
                <AppIcon class="shape-icon" :name="shape" :size="28" />
@@ -245,7 +243,6 @@
       </div>
     </div>
 
-    <!-- ANSWER SUBMITTED (Waiting) -->
     <div v-else-if="state === States.ANSWERED" class="state-container answered-container">
        <div class="answered-content">
           <div class="spinner"></div>
@@ -254,7 +251,14 @@
        </div>
     </div>
 
-    <!-- WRONG PICTURES RESULT REVIEW -->
+    <div v-else-if="state === States.QUESTION_ENDED" class="state-container answered-container">
+       <div class="answered-content">
+          <div class="spinner"></div>
+          <h2>{{ $t('quiz.player.times_up') }}</h2>
+          <p>{{ $t('quiz.player.waiting_results') }}</p>
+       </div>
+    </div>
+
     <div
       v-else-if="state === States.RESULTS && isWrongPictures && wrongPictureReview"
       class="state-container wrong-picture-review-container"
@@ -262,7 +266,6 @@
       <WrongPictureAnswerReview :review="wrongPictureReview" />
     </div>
 
-    <!-- RESULT STATE -->
     <div v-else-if="state === States.RESULTS" class="state-container result-container" :class="isCorrect ? 'bg-correct' : 'bg-wrong'">
        <div class="result-content">
           <div class="result-icon" :class="isCorrect ? 'icon-correct' : 'icon-wrong'"><AppIcon :name="isCorrect ? 'check' : 'close'" :size="52" /></div>
@@ -284,27 +287,25 @@
        </div>
     </div>
 
-    <!-- LEADERBOARD STATE -->
     <div v-else-if="state === States.LEADERBOARD" class="state-container player-leaderboard-container">
        <div class="player-leaderboard-content">
           <AppIcon class="leaderboard-icon" name="trophy" :size="72" />
-          <h2 class="leaderboard-title">{{ $t('quiz.player.leaderboard', 'Leaderboard') }}</h2>
+          <h2 class="leaderboard-title">{{ $t('quiz.player.leaderboard') }}</h2>
           <div class="rank-badge-large">
-             <span class="rank-num">{{ rank }}</span>
+             <span class="rank-num">{{ formattedRank }}</span>
              <span class="rank-label">{{ $t('quiz.player.place') }}</span>
           </div>
           <div class="score-display">
-             {{ score.toLocaleString() }} {{ $t('quiz.player.points', 'Points') }}
+             {{ score.toLocaleString() }} {{ $t('quiz.player.points') }}
           </div>
        </div>
     </div>
 
-    <!-- FINISHED STATE -->
     <div v-else-if="state === States.FINISHED" class="state-container finished-container">
        <div class="finished-content">
           <h1>{{ $t('quiz.player.quiz_over') }}</h1>
           <div class="final-rank-badge">
-             <span class="rank-num">{{ rank }}</span>
+             <span class="rank-num">{{ formattedRank }}</span>
              <span class="rank-label">{{ $t('quiz.player.place') }}</span>
           </div>
           <p class="final-score">{{ $t('quiz.player.final_score', { score: score }) }}</p>
@@ -319,6 +320,7 @@
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import { quizWS } from '../services/websocket'
 import { useQuizStateMachine } from '../composables/useQuizStateMachine'
 import RangeComponent from '../components/RangeComponent.vue'
@@ -328,12 +330,13 @@ import WrongPictureAnswerReview from '../components/WrongPictureAnswerReview.vue
 import AppIcon from '../components/AppIcon.vue'
 import { questionCache } from '../utils/questionCache'
 import { signalQueue } from '../utils/signalQueue'
+import * as appUtils from '../utils'
 import { getUserName, newUUID } from '../utils'
 import { getImageUrl } from '../services/media'
 import { calculateTotalScore } from '../utils/wrongPicturesScoring'
 import { streakAfterTimeout, streakAfterCatchup } from '../utils/streak'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const eventId = route.params.eventId
@@ -344,13 +347,13 @@ const pendingAnswerId = ref(null)
 const answerStatus = ref('')
 const submittedGuesses = ref([])
 
-const changeLanguage = () => {
-  localStorage.setItem('userLanguage', locale.value)
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
-// State machine
 const requestedBatchIndexes = new Set()
 const questionCacheVersion = ref(0)
+let cacheRunId = ''
 
 const requestBatch = (batchIndex) => {
     if (!Number.isInteger(batchIndex) || batchIndex < 0 || requestedBatchIndexes.has(batchIndex)) return
@@ -361,35 +364,42 @@ const requestBatch = (batchIndex) => {
 
 const { state, transition, canTransition, currentQuestionIndex, score, streak, States } = useQuizStateMachine({ requestBatch })
 
-// Local state
 const nickname = ref(getUserName())
 const joined = ref(false)
 const connectionReady = ref(false)
-const selectedAnswer = ref(null) // For single choice
-const selectedIndices = ref([])  // For multi select
-const rangeValue = ref(50)      // For slider
+const selectedAnswer = ref(null)
+const selectedIndices = ref([])
+const rangeValue = ref(50)
 const hasSubmitted = ref(false)
 const isCorrect = ref(false)
 const currentPoints = ref(0)
 const rank = ref(0)
+const formattedRank = computed(() => {
+    const n = Number(rank.value)
+    if (!Number.isInteger(n) || n <= 0) return '—'
+    if (locale.value === 'en') {
+        const mod100 = n % 100
+        if (mod100 >= 11 && mod100 <= 13) return `${n}th`
+        const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'
+        return `${n}${suffix}`
+    }
+    if (locale.value === 'ru') return `${n}-е`
+    return `${n}`
+})
 const timeRemaining = ref(5)
 const explainTimeRemaining = ref(0)
 const numberValue = ref(null)
 
-// Correct Picture specific state
 const preselectedIndex = ref(0)
 const isSubmitting = ref(false)
-const hasPreselection = ref(true) // Default to first item selected effectively
+const hasPreselection = ref(true)
 
-// Wrong Pictures specific state
 const wpGuesses = ref([])
 const wrongPictureReview = ref(null)
 const activeMarkerIndex = ref(null)
 const wpOuterContainer = ref(null)
 const wpImageContainer = ref(null)
 const wpContainerRect = ref(null)
-// Image aspect ratio (W/H) used for aspect-corrected scoring. Radius and
-// tolerance are width-percentage points, so Y deltas are scaled by this.
 const wpAspectRatio = ref(1)
 
 let aspectLoadGeneration = 0
@@ -423,12 +433,17 @@ const createWrongPictureReview = (question, result = { totalScore: 0, scoredGues
     }))
 })
 
+const refreshWrongPictureReview = (question) => {
+    if (!question || question.type !== 'wrong_pictures') return
+    const config = question.wrongPictureConfig || { targets: [], maxPoints: 0, tolerancePercent: 0 }
+    const review = calculateTotalScore(submittedGuesses.value, config.targets || [], config, wpAspectRatio.value)
+    wrongPictureReview.value = createWrongPictureReview(question, { ...review, totalScore: currentPoints.value })
+}
+
 const updateWpContainerRect = () => {
-    // Legacy - kept for safety if needed by other components, but MapCoordinatePicker handles its own rect
 }
 
 const updateGuessPosition = (index, pos) => {
-    // Legacy - MapCoordinatePicker emits whole array
 }
 
 const submitWrongPictures = () => {
@@ -446,10 +461,8 @@ const confirmSelection = () => {
     if (hasSubmitted.value || isSubmitting.value || !currentQuestion.value?.imageOptions?.length || !Number.isInteger(preselectedIndex.value) || preselectedIndex.value < 0 || preselectedIndex.value >= currentQuestion.value.imageOptions.length) return
     isSubmitting.value = true
 
-    // Simulate short delay for "working" feel or network
     confirmSelectionTimeout = setTimeout(() => {
         confirmSelectionTimeout = null
-        // Re-check: the flag may have flipped while the timeout was pending
         if (hasSubmitted.value) {
             isSubmitting.value = false
             return
@@ -460,8 +473,6 @@ const confirmSelection = () => {
 }
 
 const currentQuestion = computed(() => {
-    // QuestionCache is a plain class, so make cache mutations an explicit
-    // dependency for Vue's computed value.
     questionCacheVersion.value
     return questionCache.get(currentQuestionIndex.value)
 })
@@ -503,14 +514,13 @@ const imageOptionUrls = computed(() => {
     }))
 })
 
-// Preload images for correct_picture questions during presenting phase
 const preloadImages = (question) => {
     if (question?.type !== 'correct_picture') return
     const imageUrls = question.imageOptions?.map(opt => getImageUrl(opt.imageId)) || []
     imageUrls.forEach(url => {
         if (url) {
             const img = new Image()
-            img.src = url  // Browser will cache this
+            img.src = url
         }
     })
 }
@@ -543,10 +553,76 @@ watch(currentQuestion, (question) => {
     preloadImages(question)
 })
 
-// Actions
+const safeAppUtil = (key) => {
+    try {
+        return Object.prototype.hasOwnProperty.call(appUtils, key) ? appUtils[key] : undefined
+    } catch {
+        return undefined
+    }
+}
+
+const isQuickGameContext = computed(() => {
+    if (route.query?.quick === '1') return true
+    try {
+        const stored = JSON.parse(sessionStorage.getItem('currentEvent') || 'null')
+        return stored?.id === eventId && stored?.kind === 'quick_game'
+    } catch {
+        return false
+    }
+})
+
+const ensureParticipantRegistered = async (displayName) => {
+    const getSecret = safeAppUtil('getParticipantSecret')
+    const setSecret = safeAppUtil('setParticipantSecret')
+    const getUid = safeAppUtil('getUserId')
+    const setUid = safeAppUtil('setUserId')
+    const apiBase = safeAppUtil('API_BASE_URL')
+    if (typeof getSecret !== 'function' || typeof getUid !== 'function' || typeof apiBase !== 'string') {
+        return
+    }
+    if (getSecret(eventId)) return
+    const join = (id, secret) => fetch(`${apiBase}/events/${encodeURIComponent(eventId)}/participants/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: id, displayName, joinSecret: secret })
+    })
+    try {
+        let uid = getUid()
+        let res = await join(uid, '')
+        if (res.status === 409) {
+            uid = newUUID()
+            res = await join(uid, '')
+            if (res.ok && typeof setUid === 'function') {
+                setUid(uid)
+            }
+        }
+        if (res.ok) {
+            const participant = await res.json()
+            if (participant?.joinSecret && typeof setSecret === 'function') {
+                setSecret(eventId, participant.joinSecret)
+            }
+        }
+    } catch {
+        // Let WebSocket join report any connectivity issue.
+    }
+}
+
 const joinLobby = () => {
-    if (!nickname.value.trim()) return
-    quizWS.connect(moduleId, nickname.value, false, false, eventId)
+    const trimmed = nickname.value.trim()
+    if (!trimmed) return
+    const setName = safeAppUtil('setUserName')
+    if (typeof setName === 'function') {
+        setName(trimmed)
+    }
+    const getSecret = safeAppUtil('getParticipantSecret')
+    if (isQuickGameContext.value && typeof getSecret === 'function' && !getSecret(eventId)) {
+        joined.value = true
+        void ensureParticipantRegistered(trimmed).finally(() => {
+            quizWS.connect(moduleId, trimmed, false, false, eventId)
+        })
+        return
+    }
+    quizWS.connect(moduleId, trimmed, false, false, eventId)
     joined.value = true
 }
 
@@ -554,7 +630,6 @@ const handleAnswerClick = (idx) => {
     if (hasSubmitted.value) return
 
     if (isMultiSelect.value) {
-        // Toggle selection
         const i = selectedIndices.value.indexOf(idx)
         if (i > -1) {
             selectedIndices.value.splice(i, 1)
@@ -562,7 +637,6 @@ const handleAnswerClick = (idx) => {
             selectedIndices.value.push(idx)
         }
     } else {
-        // Submit immediately for single choice
         submitAnswer(idx)
     }
 }
@@ -584,18 +658,21 @@ const submitNumberAnswer = () => {
 }
 
 const submitAnswer = (answerData) => {
-    // Guard against double submission (e.g. pending confirmSelection timeout)
     if (hasSubmitted.value) return
+    if (!questionCache.get(currentQuestionIndex.value)) return
     hasSubmitted.value = true
-    clearInterval(timerInterval) // Stop the timer
+    clearInterval(timerInterval)
     transition(States.ANSWERED)
 
-    // Validate and score answer locally
     validateAndScore(answerData)
 }
 
 const goHome = () => {
     quizWS.disconnect()
+    if (isQuickGameContext.value) {
+        router.push('/')
+        return
+    }
     router.push({ path: '/event', query: { id: eventId } })
 }
 
@@ -603,7 +680,6 @@ let timerInterval
 let explainTimerInterval
 let confirmSelectionTimeout = null
 
-// Answer validation and scoring
 const validateAndScore = (answerData) => {
     const question = questionCache.get(currentQuestionIndex.value)
     if (!question) return
@@ -622,7 +698,7 @@ const validateAndScore = (answerData) => {
     }
     const submissionId = newUUID()
     pendingAnswerId.value = submissionId
-    answerStatus.value = 'Waiting for confirmation…'
+    answerStatus.value = t('quiz.player.waiting_confirm')
     signalQueue.enqueue({
         submissionId,
         runId: currentRunId.value,
@@ -631,9 +707,6 @@ const validateAndScore = (answerData) => {
     })
 }
 
-// Timer logic from countdown - REMOVED as server handles transition now
-
-// Timer logic for question phase
 const startLocalTimer = (timeLimit, serverDeadline = 0, serverNow = 0) => {
     clearInterval(timerInterval)
     timeRemaining.value = timeLimit
@@ -648,10 +721,6 @@ const startLocalTimer = (timeLimit, serverDeadline = 0, serverNow = 0) => {
     }, 1000)
 }
 
-// On timeout, submit placed wrong-pictures pins instead of silently
-// discarding them. This scores locally, queues the signal for the host,
-// and moves to ANSWERED; with no placed pins (or other question types)
-// the previous end-of-question path is kept.
 const autoSubmitOnTimeout = () => {
     const question = questionCache.get(currentQuestionIndex.value)
     if (
@@ -662,8 +731,6 @@ const autoSubmitOnTimeout = () => {
         submitWrongPictures()
         return
     }
-    // A9: timing out without answering breaks the streak, otherwise the
-    // next correct answer would earn a bonus from a stale streak.
     streak.value = streakAfterTimeout({ hasSubmitted: hasSubmitted.value, streak: streak.value })
     transition(States.QUESTION_ENDED)
 }
@@ -680,16 +747,13 @@ const startExplainTimer = (timeLimit) => {
     }, 1000)
 }
 
-// WS & Logic
 onMounted(async () => {
     let hasOpenedOnce = false
 
-    // Auto-join if nickname exists
     if (nickname.value) {
         joinLobby()
     }
 
-    // Listen for WS updates
     quizWS.on('cmd:error', (payload) => {
         if (!['join_closed', 'join_failed', 'invalid_identity', 'upgrade_required'].includes(payload?.code)) return
         joinError.value = payload.message
@@ -701,22 +765,62 @@ onMounted(async () => {
 
     quizWS.on('cmd:state', (payload) => {
         const newState = payload.state
+		if (newState === States.LOBBY && payload.reset === true) {
+			clearInterval(timerInterval)
+			clearInterval(explainTimerInterval)
+			clearTimeout(confirmSelectionTimeout)
+			confirmSelectionTimeout = null
+			currentRunId.value = ''
+			currentQuestionIndex.value = 0
+			score.value = 0
+			streak.value = 0
+			rank.value = 0
+			hasSubmitted.value = false
+			pendingAnswerId.value = null
+			answerStatus.value = ''
+			submittedGuesses.value = []
+			isCorrect.value = false
+			currentPoints.value = 0
+			selectedAnswer.value = null
+			selectedIndices.value = []
+			wpGuesses.value = []
+			wrongPictureReview.value = null
+			activeMarkerIndex.value = null
+			questionCache.clear()
+			requestedBatchIndexes.clear()
+			cacheRunId = ''
+			questionCacheVersion.value++
+			joined.value = false
+			hasOpenedOnce = false
+			quizWS.disconnect()
+			transition(States.LOBBY, payload, { authoritative: true })
+			return
+		}
 		const nextRunId = typeof payload.runId === 'string' ? payload.runId : currentRunId.value
 		const nextIndex = Number.isInteger(payload.currentIndex) ? payload.currentIndex : currentQuestionIndex.value
-		const questionChanged = nextRunId !== currentRunId.value || nextIndex !== currentQuestionIndex.value
+		const runChanged = nextRunId !== currentRunId.value
+		const questionChanged = runChanged || nextIndex !== currentQuestionIndex.value
+		if (runChanged && nextRunId && nextRunId !== cacheRunId && (currentRunId.value !== '' || cacheRunId !== '')) {
+			questionCache.clear()
+			requestedBatchIndexes.clear()
+			cacheRunId = nextRunId
+			questionCacheVersion.value++
+		}
+		if (newState !== States.QUESTION_ACTIVE || questionChanged) {
+			clearInterval(timerInterval)
+		}
+		if (newState !== States.QUESTION_PRESENTING) {
+			clearInterval(explainTimerInterval)
+		}
 		currentRunId.value = nextRunId
 		currentQuestionIndex.value = nextIndex
 
         if (questionChanged && (newState === States.GET_READY || newState === States.QUESTION_PRESENTING || newState === States.QUESTION_ACTIVE)) {
-            // "Get Ready" / "Presenting" phase - Server drives transition now
 
-            // Update question index if provided
             if (payload.currentIndex !== undefined) {
                 currentQuestionIndex.value = payload.currentIndex
             }
 
-
-            // Reset for new question
             selectedAnswer.value = null
             selectedIndices.value = []
             const cachedQuestion = questionCache.get(currentQuestionIndex.value)
@@ -730,14 +834,12 @@ onMounted(async () => {
             isCorrect.value = false
             currentPoints.value = 0
 
-            // Correct Picture reset
             preselectedIndex.value = 0
             isSubmitting.value = false
             clearTimeout(confirmSelectionTimeout)
             confirmSelectionTimeout = null
             hasPreselection.value = true
 
-            // Wrong Pictures reset
             wpGuesses.value = []
             wrongPictureReview.value = null
             activeMarkerIndex.value = null
@@ -746,7 +848,6 @@ onMounted(async () => {
             const question = questionCache.get(currentQuestionIndex.value)
 
             if (question && question.type === 'wrong_pictures' && question.wrongPictureConfig) {
-                 // Start with empty guesses for new map-style picker
                  wpGuesses.value = []
                  setTimeout(updateWpContainerRect, 500)
             }
@@ -758,10 +859,10 @@ onMounted(async () => {
             }
         }
 
-        if (newState === States.RESULTS && !wrongPictureReview.value) {
+        if (newState === States.RESULTS) {
             const question = questionCache.get(currentQuestionIndex.value)
-            if (question?.type === 'wrong_pictures') {
-                wrongPictureReview.value = createWrongPictureReview(question)
+            if (question?.type === 'wrong_pictures' && (!wrongPictureReview.value || question.wrongPictureConfig?.targets?.length)) {
+                refreshWrongPictureReview(question)
             }
         }
 
@@ -780,10 +881,11 @@ onMounted(async () => {
     })
 
     quizWS.on('data:batch', (batch) => {
-        // Clear cache at the start of a new quiz (startIndex === 0 = first batch)
-        if (batch.startIndex === 0) {
+        const batchRunId = typeof batch.runId === 'string' ? batch.runId : ''
+        if ((batchRunId && batchRunId !== cacheRunId) || (!batchRunId && batch.startIndex === 0)) {
             questionCache.clear()
             requestedBatchIndexes.clear()
+            if (batchRunId) cacheRunId = batchRunId
         }
         questionCache.addBatch(batch)
         requestedBatchIndexes.add(batch.batchIndex)
@@ -795,9 +897,7 @@ onMounted(async () => {
         if (!question) return
         Object.assign(question, payload)
 		if (question.type === 'wrong_pictures' && payload.questionIndex === currentQuestionIndex.value) {
-			const config = question.wrongPictureConfig || { targets: [], maxPoints: 0, tolerancePercent: 0 }
-			const review = calculateTotalScore(submittedGuesses.value, config.targets || [], config, wpAspectRatio.value)
-			wrongPictureReview.value = createWrongPictureReview(question, { ...review, totalScore: currentPoints.value })
+			refreshWrongPictureReview(question)
 		}
         questionCacheVersion.value++
     })
@@ -806,18 +906,21 @@ onMounted(async () => {
 		if (payload?.submissionId !== pendingAnswerId.value || payload.questionIndex !== currentQuestionIndex.value || payload.runId !== currentRunId.value) return
 		pendingAnswerId.value = null
 		if (!payload.accepted) {
-			answerStatus.value = `Answer rejected: ${payload.reason || 'please try again'}`
+			answerStatus.value = t('quiz.player.answer_rejected', { reason: payload.reason || t('quiz.player.answer_rejected_retry') })
 			return
 		}
-		answerStatus.value = 'Answer confirmed'
+		answerStatus.value = t('quiz.player.answer_confirmed')
 		currentPoints.value = payload.awarded || 0
 		if (Number.isFinite(payload.total)) score.value = payload.total
 		if (Number.isInteger(payload.streak)) streak.value = payload.streak
 		isCorrect.value = currentPoints.value > 0
+		const question = questionCache.get(currentQuestionIndex.value)
+		if (question?.type === 'wrong_pictures' && (wrongPictureReview.value || state.value === States.RESULTS || question.wrongPictureConfig?.targets?.length)) {
+			refreshWrongPictureReview(question)
+		}
 	})
 
     quizWS.on('sync:catchup', (payload) => {
-        // Handle reconnection catchup
         if (Number.isInteger(payload.currentQuestionIndex)) {
             currentQuestionIndex.value = payload.currentQuestionIndex
         }
@@ -827,8 +930,9 @@ onMounted(async () => {
         const missedQuestions = payload.missedQuestions || []
         if (missedQuestions.length > 0) {
             console.warn(`You missed ${missedQuestions.length} questions`)
-            // A9: missed questions are skipped questions — break the streak.
             streak.value = streakAfterCatchup({ missedCount: missedQuestions.length, streak: streak.value })
+        } else if (typeof payload.streak === 'number') {
+            streak.value = payload.streak
         }
         const batchesNeeded = payload.batchesNeeded || []
         batchesNeeded.forEach(requestBatch)
@@ -837,10 +941,13 @@ onMounted(async () => {
     quizWS.on('open', () => {
 		connectionReady.value = true
         if (hasOpenedOnce) {
+            const lastKnownQuestionIndex = questionCache.has(currentQuestionIndex.value)
+                ? currentQuestionIndex.value
+                : currentQuestionIndex.value - 1
             quizWS.send('player:reconnect', {
                 moduleId,
                 nickname: nickname.value,
-                lastKnownQuestionIndex: currentQuestionIndex.value,
+                lastKnownQuestionIndex,
                 lastKnownState: state.value,
             })
         }
@@ -855,11 +962,9 @@ onMounted(async () => {
         const players = Object.values(playersMap)
         const myId = quizWS.userId
 
-        // Find current player in the session data
         const me = players.find(p => p.id === myId || p.nickname === nickname.value)
 
         if (me) {
-            // Update authoritative score and rank from server
             score.value = me.score
 
             const sorted = players.sort((a, b) => b.score - a.score)
@@ -894,40 +999,45 @@ onUnmounted(() => {
 .quiz-player-screen {
     width: 100vw;
     height: 100vh;
-    height: 100dvh; /* dynamic viewport height - accounts for mobile browser bars */
-    background-color: #46178F; /* Standard Kahoot-like purple */
-    color: white;
+    height: 100dvh;
+    background-color: var(--app-bg);
+    color: var(--app-ink);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     position: relative;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--app-font);
     box-sizing: border-box;
 }
 
 .bg-layer {
     position: absolute;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: radial-gradient(circle at center, rgba(0,0,0,0) 0%, rgba(0,0,0,0.2) 100%);
+    background: var(--app-hero-bg);
     z-index: 0;
 }
 
 .language-switcher-container {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 12px;
+    right: 14px;
     z-index: 100;
 }
 
 .lang-select {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 12px;
+    background: var(--app-card);
+    color: var(--app-ink);
+    border: 1px solid var(--app-border-strong);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
     cursor: pointer;
     outline: none;
+}
+.lang-select option {
+    background: var(--app-card);
+    color: var(--app-ink);
 }
 
 .state-container {
@@ -939,109 +1049,122 @@ onUnmounted(() => {
     width: 100%;
     overflow: hidden;
     box-sizing: border-box;
-    min-height: 0; /* allows flex children to shrink below their content size */
-    padding-top: 56px; /* clear the language switcher (top: 10px + ~30px height + buffer) */
+    min-height: 0;
+    padding-top: 56px;
 }
 
-/* NAME ENTRY */
 .name-entry-container {
     justify-content: center;
     padding: 20px;
 }
 
 .logo {
-    font-size: 3rem;
-    font-weight: 900;
-    margin-bottom: 40px;
-    text-shadow: 2px 2px 0px #000;
+    font-size: clamp(2.1rem, 6vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 28px;
+    color: var(--app-ink);
 }
 
 .card {
-    background: white;
-    padding: 20px;
-    border-radius: 4px;
+    background: var(--app-card);
+    border: 1px solid var(--app-border-strong);
+    padding: 22px;
+    border-radius: var(--app-radius-md);
     width: 100%;
     max-width: 400px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    gap: 12px;
+    box-shadow: var(--app-shadow-lift);
 }
 
 .nickname-input {
-    padding: 15px;
-    border: 2px solid #ccc;
-    border-radius: 4px;
-    font-size: 1.2rem;
+    padding: 14px;
+    border: 1.5px solid var(--app-border-strong);
+    border-radius: var(--app-radius-sm);
+    background: var(--app-surface);
+    color: var(--app-ink);
+    font-size: 1.1rem;
     text-align: center;
-    font-weight: bold;
+    font-weight: 700;
 }
 
 .join-btn {
-    background-color: #333;
-    color: white;
-    padding: 15px;
+    background-color: var(--app-accent);
+    color: #ffffff;
+    padding: 14px;
     border: none;
-    border-radius: 4px;
-    font-size: 1.2rem;
-    font-weight: bold;
+    border-radius: 999px;
+    font-size: 1.05rem;
+    font-weight: 700;
     cursor: pointer;
+    box-shadow: var(--app-shadow-btn);
 }
 .join-btn:disabled { opacity: 0.5; }
 
-/* LOBBY */
 .lobby-container {
     justify-content: center;
     text-align: center;
 }
 
 .nickname-display {
-    font-size: 2.5rem;
-    font-weight: 900;
-    margin: 20px 0;
+    font-size: 2.3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--app-ink);
+    margin: 16px 0;
+}
+
+.lobby-wait-msg {
+    color: var(--app-muted);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 8px;
 }
 
 .loader {
-    width: 40px;
-    height: 40px;
-    border: 4px solid rgba(255,255,255,0.3);
-    border-top: 4px solid white;
+    width: 52px;
+    height: 52px;
+    border: 5px solid var(--app-border-strong);
+    border-top: 5px solid var(--app-accent);
     border-radius: 50%;
     animation: spin 1s linear infinite;
-    margin: 20px auto;
+    margin: 24px auto;
 }
 
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-.loader {
-    width: 60px;
-    height: 60px;
-    border: 6px solid rgba(255,255,255,0.3);
-    border-top: 6px solid white;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-    margin: 30px auto;
-}
-
-/* GET READY */
 .get-ready-container {
     justify-content: center;
-    background-color: #FF3B30; /* Red alert for ready */
+    background-color: #FF3B30;
 }
 .ready-content h1 { font-size: 2rem; margin-bottom: 20px; }
 .countdown { font-size: 5rem; font-weight: 900; }
 
-/* QUESTION */
 .question-container {
-    justify-content: flex-end; /* Buttons at bottom usually */
-    padding-bottom: env(safe-area-inset-bottom, 10px);
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px);
+    justify-content: flex-end;
+    padding: 56px 16px max(env(safe-area-inset-bottom, 0px), 16px);
+}
+
+.question-prompt-bar {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    background: rgba(15, 23, 42, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    margin: 0 auto 10px;
 }
 
 .question-info {
-    position: absolute;
-    top: 20px;
-    left: 20px;
+    position: static;
+    flex-shrink: 0;
     background: white;
     color: black;
     width: 40px;
@@ -1054,7 +1177,19 @@ onUnmounted(() => {
     z-index: 2;
 }
 
-/* ── Multi-select hint pill ─────────────────────────────────── */
+.player-question-text {
+    margin: 0;
+    flex: 1;
+    font-size: clamp(1rem, 2.4vw, 1.35rem);
+    font-weight: 800;
+    line-height: 1.3;
+    color: #ffffff;
+    text-align: left;
+    overflow-wrap: break-word;
+    max-height: 22vh;
+    overflow-y: auto;
+}
+
 .multi-hint-pill {
     display: flex;
     align-items: center;
@@ -1080,12 +1215,13 @@ onUnmounted(() => {
     50%       { box-shadow: 0 0 10px 3px rgba(255, 214, 10, 0.25); }
 }
 
-/* ── Answer grid ────────────────────────────────────────────── */
 .answer-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
     padding: 8px;
     box-sizing: border-box;
     flex: 1;
@@ -1107,46 +1243,44 @@ onUnmounted(() => {
     position: relative;
 }
 
-/* ── Multi-select button style ──────────────────────────────── */
-/* Rounded + outlined feel — distinctly different from flat single-choice */
 .answer-btn.multi-btn {
     border-radius: 14px;
-    border: 3px solid rgba(255, 255, 255, 0.25);
+    border: 3px solid rgba(255, 255, 255, 0.35);
     box-shadow: 0 4px 0 rgba(0,0,0,0.2), inset 0 0 0 0 transparent;
-    opacity: 0.82;
+    opacity: 0.9;
     transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.1s;
 }
 .answer-btn.multi-btn.selected {
-    border-color: #fff;
-    box-shadow: 0 4px 0 rgba(0,0,0,0.25), 0 0 0 3px rgba(255,255,255,0.4);
+    border: 4px solid #ffffff;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.65), 0 6px 16px rgba(0,0,0,0.35);
     opacity: 1;
     transform: translateY(-2px);
 }
 
-/* ── Checkbox corner indicator ──────────────────────────────── */
 .ms-checkbox {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    border: 2.5px solid rgba(255,255,255,0.55);
-    background: rgba(0,0,0,0.25);
+    top: 10px;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 2.5px solid #ffffff;
+    background: rgba(15, 23, 42, 0.58);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 900;
-    color: #000;
-    transition: background 0.15s, border-color 0.15s;
+    color: #0f172a;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
     z-index: 2;
     line-height: 1;
 }
 .ms-checkbox.ms-checked {
-    background: #fff;
-    border-color: #fff;
-    color: #000;
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
 }
 
 .answer-btn-layout {
@@ -1188,7 +1322,9 @@ onUnmounted(() => {
 .color-1 { background-color: #0A84FF; }
 .color-2 { background-color: #FFD60A; }
 .color-2 .shape-icon,
-.color-3 .shape-icon { color: #172033; }
+.color-3 .shape-icon,
+.color-2 .answer-text,
+.color-3 .answer-text { color: #172033; }
 .color-3 { background-color: #32D74B; }
 
 .dimmed { opacity: 0.45; }
@@ -1207,14 +1343,12 @@ onUnmounted(() => {
     font-weight: 900;
 }
 
-/* ANSWERED */
 .answered-container {
     justify-content: center;
     text-align: center;
     background-color: #0A84FF;
 }
 
-/* WRONG PICTURES RESULT REVIEW */
 .wrong-picture-review-container {
     align-items: stretch;
     padding-right: 0;
@@ -1222,7 +1356,6 @@ onUnmounted(() => {
     background: linear-gradient(160deg, #1d123f 0%, #27125a 52%, #140c2c 100%);
 }
 
-/* RESULT */
 .result-container {
     justify-content: center;
     align-items: center;
@@ -1274,7 +1407,7 @@ onUnmounted(() => {
     font-weight: 900;
     letter-spacing: -0.5px;
     text-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    animation: fadeSlideUp 0.4s 0.3s ease both;
+    animation: fadeSlideUp 0.25s 0.05s ease both;
 }
 
 @keyframes fadeSlideUp {
@@ -1287,7 +1420,7 @@ onUnmounted(() => {
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    animation: fadeSlideUp 0.4s 0.45s ease both;
+    animation: fadeSlideUp 0.25s 0.1s ease both;
 }
 
 .score-delta {
@@ -1336,17 +1469,26 @@ onUnmounted(() => {
     font-weight: 700;
     font-size: 1.1rem;
     margin-bottom: 20px;
-    animation: fadeSlideUp 0.4s 0.75s ease both;
+    animation: fadeSlideUp 0.25s 0.15s ease both;
 }
 
-/* FINISHED */
+@media (prefers-reduced-motion: reduce) {
+    .result-content,
+    .result-icon,
+    .result-title,
+    .score-summary,
+    .footer-score {
+        animation: none;
+    }
+}
+
 .finished-container {
     justify-content: center;
     text-align: center;
 }
 
 .final-rank-badge {
-    background: #FFD700; /* Gold */
+    background: #FFD700;
     color: black;
     width: 150px;
     height: 150px;
@@ -1366,24 +1508,24 @@ onUnmounted(() => {
     60% {transform: translateY(-10px);}
 }
 
-.rank-num { font-size: 4rem; font-weight: 900; line-height: 1; }
+.rank-num { font-size: 3.1rem; font-weight: 900; line-height: 1; text-transform: uppercase; }
 .rank-label { font-size: 1rem; font-weight: 600; text-transform: uppercase; }
 
 .exit-btn {
-    margin-top: 40px;
-    background: rgba(255,255,255,0.2);
-    border: 2px solid white;
-    color: white;
-    padding: 10px 30px;
-    border-radius: 20px;
+    margin-top: 32px;
+    background: var(--app-card);
+    border: 1.5px solid var(--app-border-strong);
+    color: var(--app-ink);
+    padding: 12px 28px;
+    border-radius: 999px;
     cursor: pointer;
-    font-weight: bold;
+    font-weight: 700;
 }
 
-/* PLAYER LEADERBOARD STATE */
 .player-leaderboard-container {
     justify-content: center;
-    background: linear-gradient(135deg, #46178F, #2A0D5D);
+    background: var(--app-bg);
+    color: var(--app-ink);
     text-align: center;
 }
 
@@ -1510,12 +1652,10 @@ onUnmounted(() => {
 }
 
 .range-container {
-  justify-content: center;
-  padding: 20px;
-  padding-top: 64px; /* extra clearance for slider — most collision-prone */
+  justify-content: flex-start;
+  padding: 56px 16px max(env(safe-area-inset-bottom, 0px), 16px);
 }
 
-/* CORRECT PICTURE STYLES */
 .correct-picture-container {
   display: flex;
   flex-direction: column;
@@ -1531,7 +1671,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: absolute; /* Float over the top */
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -1595,7 +1735,7 @@ onUnmounted(() => {
 }
 
 .submit-selection-btn {
-  background: rgba(58, 58, 60, 0.8); /* Semi-transparent base */
+  background: rgba(58, 58, 60, 0.8);
   backdrop-filter: blur(10px);
   color: #8E8E93;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1604,7 +1744,7 @@ onUnmounted(() => {
   font-size: 1.1rem;
   font-weight: 800;
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  width: auto; /* Don't take full width */
+  width: auto;
   min-width: 200px;
   max-width: 300px;
   display: flex;
@@ -1642,7 +1782,7 @@ onUnmounted(() => {
 
 .range-question-content {
   width: 100%;
-  max-width: 480px;
+  max-width: 600px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1688,11 +1828,10 @@ onUnmounted(() => {
   box-shadow: none;
 }
 
-/* WRONG PICTURES STYLES */
 .wrong-pictures-container {
   display: flex;
   flex-direction: column;
-  height: 100vh; /* Full viewport height */
+  height: 100vh;
   width: 100%;
   justify-content: flex-start;
   background: #000;
@@ -1708,7 +1847,6 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Remove padding to maximize space */
   padding: 0;
 }
 
@@ -1722,19 +1860,18 @@ onUnmounted(() => {
 
 .wp-main-img {
   max-width: 100vw;
-  max-height: 65vh; /* leave room for header and footer */
+  max-height: 65vh;
   display: block;
   user-select: none;
   -webkit-user-drag: none;
 }
 
-/* NUMBER QUESTION STYLES */
 .number-container {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 20px;
+  justify-content: flex-start;
+  padding: 56px 16px max(env(safe-area-inset-bottom, 0px), 16px);
 }
 
 .number-question-content {
@@ -1744,6 +1881,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 24px;
   align-items: center;
+  margin: auto 0;
 }
 
 .number-input-wrapper {
@@ -1752,32 +1890,30 @@ onUnmounted(() => {
 
 .number-answer-input {
   width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 20px;
-  color: white;
-  font-size: 2.5rem;
-  font-weight: 700;
+  background: var(--app-card);
+  border: 1.5px solid var(--app-border-strong);
+  border-radius: var(--app-radius-md);
+  padding: 18px;
+  color: var(--app-ink);
+  font-size: 2.3rem;
+  font-weight: 800;
   text-align: center;
   outline: none;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
+  transition: all 0.2s ease;
 }
 
 .number-answer-input:focus {
-  border-color: #0A84FF;
-  background: rgba(10, 132, 255, 0.1);
-  box-shadow: 0 0 20px rgba(10, 132, 255, 0.2);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 20%, transparent);
 }
 
 .number-answer-input::placeholder {
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--app-placeholder);
+  opacity: 1;
   font-size: 1.2rem;
   font-weight: 500;
 }
 
-/* Hide number input spinners */
 .number-answer-input::-webkit-outer-spin-button,
 .number-answer-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -1786,24 +1922,30 @@ onUnmounted(() => {
 
 .number-submit-btn {
   width: 100%;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.3);
-  font-size: 1.2rem;
+  padding: 16px;
+  background: var(--app-surface);
+  color: var(--app-muted);
+  font-size: 1.1rem;
   font-weight: 800;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  border: 1.5px solid var(--app-border-strong);
+  border-radius: 999px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.04em;
+}
+
+.number-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .number-submit-btn.active {
-  background: #32D74B;
-  color: white;
-  border-color: #32D74B;
-  box-shadow: 0 8px 16px rgba(50, 215, 75, 0.3);
+  background: var(--app-accent);
+  color: #ffffff;
+  border-color: var(--app-accent);
+  opacity: 1;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .number-submit-btn:active:not(:disabled) {

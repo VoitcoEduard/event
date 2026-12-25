@@ -48,7 +48,6 @@ func startDB(t *testing.T) (context.Context, *postgres.Store) {
 
 func TestMigrationsAndConstraints(t *testing.T) {
 	ctx, store := startDB(t)
-	// Independent calls exercise initialization of the version table and migration locking.
 	var wg sync.WaitGroup
 	errs := make(chan error, 4)
 	for i := 0; i < cap(errs); i++ {
@@ -166,7 +165,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 	}
 
 	user, err := store.UpsertGoogleUser(ctx, "issuer", "subject", "a@example.com", "Anna")
-	if err != nil || user.Status != "pending" {
+	if err != nil || user.Role != "host" || user.Status != "active" {
 		t.Fatalf("user: %+v %v", user, err)
 	}
 	login := postgres.AuthLogin{Hash: "state", Browser: "browser", Nonce: "nonce", Verifier: "verifier", ExpiresAt: time.Now().Add(time.Minute)}
@@ -306,8 +305,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 		t.Fatalf("failed upload left files: %v %v", filesLeft, err)
 	}
 
-	// Unsupported future versions must not be accepted as ready or migrated over.
-	if _, err := store.Pool.Exec(ctx, `INSERT INTO goose_db_version(version_id,is_applied) VALUES (99,true)`); err != nil {
+	if _, err := store.Pool.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES (99)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Ready(ctx); err == nil {
@@ -315,25 +313,6 @@ func TestMigrationsAndConstraints(t *testing.T) {
 	}
 	if err := store.Migrate(ctx); err == nil || !strings.Contains(fmt.Sprint(err), "newer") {
 		t.Fatalf("future schema migration: %v", err)
-	}
-}
-
-func TestUpgradeFromVersionOne(t *testing.T) {
-	ctx, store := startDB(t)
-	if err := store.Migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.Pool.Exec(ctx, `ALTER TABLE participants DROP COLUMN secret_hash; DELETE FROM goose_db_version WHERE version_id=2`); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.Migrate(ctx); err != nil {
-		t.Fatalf("upgrade: %v", err)
-	}
-	if err := store.Ready(ctx); err != nil {
-		t.Fatalf("ready after upgrade: %v", err)
-	}
-	if err := store.Migrate(ctx); err != nil {
-		t.Fatalf("restart at version 2: %v", err)
 	}
 }
 

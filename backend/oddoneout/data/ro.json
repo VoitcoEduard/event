@@ -1,0 +1,724 @@
+{
+  "lang": "ro",
+  "translation": "Cornilescu",
+  "puzzles": [
+    {
+      "id": "ro-easy-001",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "books",
+      "items": ["Geneza", "Psalmii", "Exodul"],
+      "oddIndex": 1,
+      "hint": "Gândește-te la primele cinci cărți ale Bibliei.",
+      "commonTrait": "Cărți ale Pentateuhului (Legea lui Moise)",
+      "explanation": "Geneza și Exodul fac parte din Pentateuh (primele cinci cărți ale Vechiului Testament), în timp ce Psalmii este o carte poetică și de cântări.",
+      "refs": ["Gen. 1:1", "Exod. 1:1", "Ps. 1:1"]
+    },
+    {
+      "id": "ro-easy-002",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "people",
+      "items": ["Pavel", "Petru", "Ioan"],
+      "oddIndex": 0,
+      "hint": "Cine a fost chemat mai târziu, pe drumul Damascului?",
+      "commonTrait": "Ucenici din cei doisprezece apostoli chemați de Isus în timpul lucrării Sale pământești",
+      "explanation": "Petru și Ioan au făcut parte dintre cei doisprezece ucenici chemați de Domnul Isus în Galileea, pe când Pavel (Saul din Tars) a fost chemat ulterior, după înălțarea lui Isus.",
+      "refs": ["Mat. 10:2", "Fapte 9:3-6"]
+    },
+    {
+      "id": "ro-easy-003",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "places",
+      "items": ["Betleem", "Nazaret", "Babilon"],
+      "oddIndex": 2,
+      "hint": "Două dintre ele sunt în Țara Sfântă și sunt legate de începutul vieții lui Isus.",
+      "commonTrait": "Cetăți din Israel legate direct de nașterea și copilăria lui Isus",
+      "explanation": "Isus S-a născut în Betleem și a crescut în Nazaret, ambele în Israel; Babilonul era capitala imperiului babilonian, în Mesopotamia.",
+      "refs": ["Mat. 2:1", "Mat. 2:23", "Dan. 1:1"]
+    },
+    {
+      "id": "ro-easy-004",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "books",
+      "items": ["Matei", "Faptele Apostolilor", "Marcu"],
+      "oddIndex": 1,
+      "hint": "Uită-te la genul și conținutul cărților din Noul Testament.",
+      "commonTrait": "Evanghelii care relatează viața și lucrarea pământească a lui Isus",
+      "explanation": "Matei și Marcu sunt Evanghelii, în timp ce Faptele Apostolilor relatează istoria Bisericii primare după înălțarea Domnului Isus.",
+      "refs": ["Mat. 1:1", "Marcu 1:1", "Fapte 1:1-2"]
+    },
+    {
+      "id": "ro-easy-005",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "people",
+      "items": ["Avraam", "Isaac", "Moise"],
+      "oddIndex": 2,
+      "hint": "Doi dintre ei sunt tată și fiu din cartea Geneza.",
+      "commonTrait": "Patriarhi din cartea Geneza, tată și fiu",
+      "explanation": "Avraam și Isaac sunt patriarhi din Geneza (tată și fiu), pe când Moise s-a născut cu multe veacuri mai târziu, în Egipt, fiind conducătorul Exodului.",
+      "refs": ["Gen. 21:3", "Exod. 2:1-10"]
+    },
+    {
+      "id": "ro-easy-006",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "events",
+      "items": ["Cincizecimea", "Potopul", "Trecerea Mării Roșii"],
+      "oddIndex": 0,
+      "hint": "Gândește-te la Testamentul în care au avut loc și la rolul apelor.",
+      "commonTrait": "Evenimente din Vechiul Testament în care Dumnezeu a intervenit prin ape",
+      "explanation": "Potopul (în vremea lui Noe) și Trecerea Mării Roșii (în vremea lui Moise) sunt evenimente din Vechiul Testament; Cincizecimea (pogorârea Duhului Sfânt) are loc în Noul Testament.",
+      "refs": ["Gen. 7:17", "Exod. 14:21-22", "Fapte 2:1-4"]
+    },
+    {
+      "id": "ro-easy-007",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "objects",
+      "items": ["Corabia lui Noe", "Praștia lui David", "Chivotul legământului"],
+      "oddIndex": 1,
+      "hint": "Două dintre ele au fost construite după planul și măsurile date de Dumnezeu.",
+      "commonTrait": "Construcții din lemn poruncite direct de Dumnezeu cu dimensiuni exacte",
+      "explanation": "Atât corabia lui Noe, cât și chivotul legământului au fost construite din lemn după instrucțiunile și dimensiunile precise date de Dumnezeu; praștia lui David era o armă simplă de păstor.",
+      "refs": ["Gen. 6:14-15", "Exod. 25:10", "1 Sam. 17:40"]
+    },
+    {
+      "id": "ro-easy-008",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "people",
+      "items": ["Ilie", "Saul", "David"],
+      "oddIndex": 0,
+      "hint": "Doi dintre ei au purtat coroană peste tot Israelul.",
+      "commonTrait": "Împărați ai Israelului unit",
+      "explanation": "Saul și David au fost împărați peste Israelul unit, în timp ce Ilie a fost proroc (nu împărat) în timpul lui Ahab.",
+      "refs": ["1 Sam. 11:15", "2 Sam. 5:3", "1 Împ. 17:1"]
+    },
+    {
+      "id": "ro-easy-009",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "places",
+      "items": ["Sodoma", "Gomora", "Ierusalim"],
+      "oddIndex": 2,
+      "hint": "Două dintre ele au împărtășit aceeași judecată în vremea lui Lot.",
+      "commonTrait": "Cetăți nimicite de Dumnezeu cu pucioasă și foc",
+      "explanation": "Sodoma și Gomora au fost cetățile din câmpie nimicite cu pucioasă și foc din cer în zilele lui Lot; Ierusalimul a fost cetatea aleasă de Dumnezeu pentru Templu.",
+      "refs": ["Gen. 19:24", "1 Împ. 11:36"]
+    },
+    {
+      "id": "ro-easy-010",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "objects",
+      "items": ["Mana", "Pâinea și peștii înmulțiți", "Apa din stâncă"],
+      "oddIndex": 1,
+      "hint": "Uită-te la perioada și locul în care s-au întâmplat aceste minuni de hrănire.",
+      "commonTrait": "Hrană și băutură oferite în mod minunat israeliților în pustie în vremea lui Moise",
+      "explanation": "Mana și apa din stâncă au fost date de Dumnezeu poporului Israel în pustie, în vremea lui Moise, pe când înmulțirea pâinilor și a peștilor a fost o minune săvârșită de Domnul Isus în Noul Testament.",
+      "refs": ["Exod. 16:15", "Exod. 17:6", "Mat. 14:19-20"]
+    },
+    {
+      "id": "ro-med-001",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "people",
+      "items": ["Estera", "Rut", "Rahav"],
+      "oddIndex": 0,
+      "hint": "Caută în prima pagină a Noului Testament.",
+      "commonTrait": "Femei dintre neamuri incluse în genealogia Domnului Isus din Matei 1",
+      "explanation": "Rahav (din Ierihon) și Rut (moabita) apar în genealogia lui Isus Hristos din Matei 1:5; Estera, deși are o carte cu numele ei, nu apare în această genealogie.",
+      "refs": ["Mat. 1:5", "Est. 2:7"]
+    },
+    {
+      "id": "ro-med-002",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "books",
+      "items": ["Obadia", "Filipeni", "Iona"],
+      "oddIndex": 1,
+      "hint": "Două fac parte dintr-o colecție de doisprezece proroci.",
+      "commonTrait": "Cărți ale prorocilor mici din Vechiul Testament",
+      "explanation": "Obadia și Iona sunt cărți ale prorocilor mici din Vechiul Testament, în timp ce Filipeni este o epistolă a apostolului Pavel din Noul Testament.",
+      "refs": ["Obad. 1:1", "Iona 1:1", "Fil. 1:1"]
+    },
+    {
+      "id": "ro-med-003",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "places",
+      "items": ["Muntele Sinai", "Muntele Carmel", "Muntele Măslinilor"],
+      "oddIndex": 2,
+      "hint": "Gândește-te la felul în care S-a arătat Dumnezeu pe acești munți în Vechiul Testament.",
+      "commonTrait": "Munți din Vechiul Testament unde Dumnezeu S-a descoperit prin foc",
+      "explanation": "Pe Muntele Sinai Dumnezeu S-a coborât în foc la darea Legii, iar pe Muntele Carmel a trimis foc din cer la rugăciunea lui Ilie; Muntele Măslinilor este lângă Ierusalim, locul rugăciunii și înălțării lui Isus.",
+      "refs": ["Exod. 19:18", "1 Împ. 18:38", "Fapte 1:12"]
+    },
+    {
+      "id": "ro-med-004",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "people",
+      "items": ["Iosua", "Aaron", "Miriam"],
+      "oddIndex": 0,
+      "hint": "Legătura este de familie, nu doar de slujire.",
+      "commonTrait": "Frați de sânge cu Moise",
+      "explanation": "Aaron și Miriam erau fratele și sora lui Moise (copiii lui Amram și Iochebed), pe când Iosua era fiul lui Nun, din seminția lui Efraim, slujitorul și urmașul lui Moise.",
+      "refs": ["Num. 26:59", "Ios. 1:1"]
+    },
+    {
+      "id": "ro-med-005",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "events",
+      "items": ["Căderea zidurilor Ierihonului", "Înfrângerea lui Goliat", "Oprirea soarelui la Gabaon"],
+      "oddIndex": 1,
+      "hint": "Două dintre ele au avut loc în timpul cuceririi Canaanului.",
+      "commonTrait": "Biruințe minunate ale lui Israel sub conducerea lui Iosua",
+      "explanation": "Căderea zidurilor Ierihonului și oprirea soarelui la Gabaon s-au petrecut sub conducerea lui Iosua; înfrângerea lui Goliat a fost săvârșită de David în vremea împăratului Saul.",
+      "refs": ["Ios. 6:20", "Ios. 10:12-13", "1 Sam. 17:49"]
+    },
+    {
+      "id": "ro-med-006",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "people",
+      "items": ["Daniel", "Ezechiel", "Amos"],
+      "oddIndex": 2,
+      "hint": "Unde și când au prorocit acești oameni ai lui Dumnezeu?",
+      "commonTrait": "Proroci care au slujit în robia babiloniană",
+      "explanation": "Daniel și Ezechiel au prorocit în Babilon, în timpul robiei, în timp ce Amos a fost un păstor din Tecoa care a prorocit împotriva lui Israel cu mult înainte de robia babiloniană.",
+      "refs": ["Dan. 1:6", "Ezec. 1:1-3", "Amos 1:1"]
+    },
+    {
+      "id": "ro-med-007",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "objects",
+      "items": ["Sfeșnicul cu șapte brațe", "Toiagul lui Aaron care a înflorit", "Tablele Legii"],
+      "oddIndex": 0,
+      "hint": "Ce se afla chiar în interiorul chivotului?",
+      "commonTrait": "Obiecte păstrate înăuntrul chivotului legământului",
+      "explanation": "Potrivit Evrei 9:4, în chivotul legământului se aflau năstrapa cu mană, toiagul lui Aaron care înflorise și tablele legământului; sfeșnicul cu șapte brațe stătea în Locul Sfânt, în afara chivotului.",
+      "refs": ["Evr. 9:4", "Exod. 25:31", "Exod. 26:35"]
+    },
+    {
+      "id": "ro-med-008",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "books",
+      "items": ["1 Tesaloniceni", "Evrei", "2 Tesaloniceni"],
+      "oddIndex": 1,
+      "hint": "Verifică primul verset al fiecărei epistole.",
+      "commonTrait": "Epistole care Îl numesc explicit pe Pavel ca autor în versetul de deschidere",
+      "explanation": "Atât 1 Tesaloniceni, cât și 2 Tesaloniceni încep cu salutul explicit al lui Pavel, Silvan și Timotei; Epistola către Evrei nu menționează numele autorului în text.",
+      "refs": ["1 Tes. 1:1", "2 Tes. 1:1", "Evr. 1:1"]
+    },
+    {
+      "id": "ro-med-009",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "places",
+      "items": ["Capernaum", "Betsaida", "Damasc"],
+      "oddIndex": 2,
+      "hint": "Isus a rostit un «Vai!» asupra a două dintre ele.",
+      "commonTrait": "Cetăți din Galileea mustrate de Domnul Isus pentru nepocăință",
+      "explanation": "Domnul Isus a mustrat cetățile Capernaum și Betsaida (alături de Horazin) pentru că nu s-au pocăit după minunile făcute în ele; Damascul este cetatea din Siria unde s-a convertit Pavel.",
+      "refs": ["Mat. 11:21-23", "Fapte 9:3"]
+    },
+    {
+      "id": "ro-med-010",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "people",
+      "items": ["Ahab", "Iosafat", "Ezechia"],
+      "oddIndex": 0,
+      "hint": "Două dintre domnii au adus reformă și trezire spirituală în regatul de sud.",
+      "commonTrait": "Împărați temători de Dumnezeu ai lui Iuda",
+      "explanation": "Iosafat și Ezechia au fost împărați credincioși ai lui Iuda (regatul de sud), în timp ce Ahab a fost un împărat nelegiuit al lui Israel (regatul de nord).",
+      "refs": ["2 Cron. 17:3-4", "2 Împ. 18:3-5", "1 Împ. 16:30"]
+    },
+    {
+      "id": "ro-hard-001",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "books",
+      "items": ["Daniel", "Neemia", "Ezra"],
+      "oddIndex": 1,
+      "hint": "Gândește-te la limbile în care au fost scrise original aceste cărți.",
+      "commonTrait": "Cărți ale Vechiului Testament care conțin secțiuni întinse scrise în limba aramaică",
+      "explanation": "Atât cartea Daniel (2:4b–7:28), cât și cartea Ezra (4:8–6:18; 7:12–26) conțin pasaje extinse scrise inițial în limba aramaică, pe când Neemia este scrisă în întregime în ebraică.",
+      "refs": ["Dan. 2:4", "Ezra 4:8", "Neem. 1:1"]
+    },
+    {
+      "id": "ro-hard-002",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Mefiboșet", "Iacov", "Samson"],
+      "oddIndex": 2,
+      "hint": "Gândește-te la o infirmitate fizică a picioarelor.",
+      "commonTrait": "Personaje care au rămas șchioape sau ologite de picioare",
+      "explanation": "Mefiboșet a rămas olog de amândouă picioarele după o căzătură în copilărie, iar Iacov a rămas șchiop după lupta de la Peniel; Samson a fost orbit de filisteni, nu ologit de picioare.",
+      "refs": ["2 Sam. 4:4", "Gen. 32:31", "Jud. 16:21"]
+    },
+    {
+      "id": "ro-hard-003",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "places",
+      "items": ["Marea Galileii", "Marea Roșie", "Râul Iordan"],
+      "oddIndex": 0,
+      "hint": "Două dintre ele și-au despărțit apele pentru trecerea pe uscat.",
+      "commonTrait": "Ape despărțite în două de Dumnezeu pentru trecerea pe uscat",
+      "explanation": "Marea Roșie (în vremea lui Moise) și râul Iordan (în vremea lui Iosua, apoi a lui Ilie și Elisei) s-au despărțit pentru a se trece pe uscat; pe Marea Galileii Isus a umblat pe apă și a potolit furtuna, fără să o despartă.",
+      "refs": ["Exod. 14:21", "Ios. 3:16-17", "Mat. 14:25"]
+    },
+    {
+      "id": "ro-hard-004",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Samson", "Solomon", "Ioan Botezătorul"],
+      "oddIndex": 1,
+      "hint": "Doi dintre ei au avut nașterea vestită de un înger unor mame sterpe.",
+      "commonTrait": "Oameni a căror naștere a fost vestită de un înger unor mame sterpe, cu porunca de a nu bea vin",
+      "explanation": "Atât lui Samson, cât și lui Ioan Botezătorul li s-a vestit nașterea prin înger unor mame sterpe, cu oprirea de la vin și băutură tare; nașterea lui Solomon nu a fost vestită în acest fel.",
+      "refs": ["Jud. 13:3-4", "Luca 1:13-15", "2 Sam. 12:24"]
+    },
+    {
+      "id": "ro-hard-005",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "objects",
+      "items": ["Șarpele de aramă", "Vițelul de aur", "Altarul de aramă"],
+      "oddIndex": 2,
+      "hint": "Două dintre ele au fost sfărâmate din pricina idolatriei.",
+      "commonTrait": "Obiecte metalice care au fost distruse pentru că Israel li se închina idolatru",
+      "explanation": "Vițelul de aur a fost ars și măcinat de Moise, iar șarpele de aramă (Nehuștan) a fost sfărâmat de împăratul Ezechia pentru că israeliții îi ardeau tămâie; altarul de aramă a fost folosit legitim la jertfe.",
+      "refs": ["Exod. 32:20", "2 Împ. 18:4", "Exod. 27:1-2"]
+    },
+    {
+      "id": "ro-hard-006",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "events",
+      "items": ["Învierea lui Lazăr", "Învierea fiului văduvei din Sarepta", "Învierea fiului sunamitei"],
+      "oddIndex": 0,
+      "hint": "Uită-te la epoca și la slujitorii prin care au avut loc aceste minuni.",
+      "commonTrait": "Învieri din Vechiul Testament săvârșite prin prorocii Ilie și Elisei",
+      "explanation": "Fiul văduvei din Sarepta a fost înviat prin prorocul Ilie, iar fiul sunamitei prin prorocul Elisei, ambii în Vechiul Testament; Lazăr a fost înviat de Domnul Isus în Noul Testament.",
+      "refs": ["1 Împ. 17:21-22", "2 Împ. 4:34-35", "Ioan 11:43-44"]
+    },
+    {
+      "id": "ro-hard-007",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Anania și Safira", "Acvila și Priscila", "Nadab și Abihu"],
+      "oddIndex": 1,
+      "hint": "Două dintre aceste perechi au murit pe loc din pricina neascultării.",
+      "commonTrait": "Perechi lovite de moarte imediată ca judecată din partea lui Dumnezeu",
+      "explanation": "Nadab și Abihu au murit înaintea Domnului aducând foc străin, iar Anania și Safira au murit pentru că au mințit Duhul Sfânt; Acvila și Priscila au fost soți credincioși, colaboratori ai apostolului Pavel.",
+      "refs": ["Lev. 10:1-2", "Fapte 5:5-10", "Fapte 18:2-3"]
+    },
+    {
+      "id": "ro-hard-008",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "places",
+      "items": ["Patmos", "Malta", "Creta"],
+      "oddIndex": 0,
+      "hint": "Gândește-te la apostolul care a ajuns pe fiecare dintre aceste insule.",
+      "commonTrait": "Insule din Marea Mediterană legate de călătoriile apostolului Pavel",
+      "explanation": "Pavel a naufragiat pe insula Malta și a navigat pe lângă Creta (unde l-a lăsat apoi pe Tit), în timp ce pe insula Patmos a fost exilat apostolul Ioan.",
+      "refs": ["Fapte 27:7", "Fapte 28:1", "Apoc. 1:9"]
+    },
+    {
+      "id": "ro-hard-009",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "objects",
+      "items": ["Măgărița lui Balaam", "Șarpele din Eden", "Peștele cel mare al lui Iona"],
+      "oddIndex": 2,
+      "hint": "Care dintre ele a rostit cuvinte către oameni?",
+      "commonTrait": "Vietăți care au vorbit cu glas omenesc în Scriptură",
+      "explanation": "Șarpele din Eden i-a vorbit Evei, iar măgărița lui Balaam i-a vorbit lui Balaam când Domnul i-a deschis gura; peștele cel mare l-a înghițit pe Iona, dar nu a vorbit.",
+      "refs": ["Gen. 3:1", "Num. 22:28", "Iona 1:17"]
+    },
+    {
+      "id": "ro-hard-010",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Caleb", "Aaron", "Iosua"],
+      "oddIndex": 1,
+      "hint": "Cine a ajuns efectiv în Țara Promisă dintre cei numărați la Sinai?",
+      "commonTrait": "Singurii bărbați din generația ieșită din Egipt cărora li s-a îngăduit să intre în Canaan",
+      "explanation": "Dintre toți bărbații de la douăzeci de ani în sus ieșiți din Egipt, numai Caleb și Iosua au intrat în Canaan; Aaron a murit pe Muntele Hor înainte de intrarea în țară.",
+      "refs": ["Num. 14:30", "Num. 20:28"]
+    },
+    {
+      "id": "ro-vs-001",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Rebeca", "Rahela", "Sara"],
+      "oddIndex": 2,
+      "hint": "Gândește-te la locul unde au fost întâlnite înainte de căsătorie.",
+      "commonTrait": "Mirese ale patriarhilor întâlnite pentru prima dată lângă o fântână",
+      "explanation": "Atât Rebeca (pentru Isaac), cât și Rahela (pentru Iacov) au fost întâlnite la o fântână din Mesopotamia; Sara era deja soția lui Avraam înainte de chemarea lui din Ur.",
+      "refs": ["Gen. 24:15-16", "Gen. 29:9-10", "Gen. 11:29"]
+    },
+    {
+      "id": "ro-vs-002",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "books",
+      "items": ["Ezechiel", "2 Împărați", "Isaia"],
+      "oddIndex": 0,
+      "hint": "Două dintre ele au patru capitole aproape identice despre împăratul Ezechia.",
+      "commonTrait": "Cărți care conțin aproape cuvânt cu cuvânt relatarea asediului lui Sanherib și a rugăciunii lui Ezechia",
+      "explanation": "2 Împărați (cap. 18–20) și Isaia (cap. 36–39) conțin aproape identic relatarea despre asediul lui Sanherib, rugăciunea lui Ezechia și vindecarea lui; Ezechiel a prorocit mai târziu în Babilon.",
+      "refs": ["2 Împ. 18:13", "Isa. 36:1", "Ezec. 1:1"]
+    },
+    {
+      "id": "ro-vs-003",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "places",
+      "items": ["Betel", "Silo", "Dan"],
+      "oddIndex": 1,
+      "hint": "Gândește-te la idolatria introdusă de Ieroboam după dezbinarea regatului.",
+      "commonTrait": "Cetăți unde împăratul Ieroboam a așezat cei doi viței de aur",
+      "explanation": "Împăratul Ieroboam a făcut doi viței de aur și a pus unul în Betel și celălalt în Dan, abătând Israelul de la Templul din Ierusalim; Silo a fost locul unde a stat Cortul Întâlnirii în vremea judecătorilor.",
+      "refs": ["1 Împ. 12:28-29", "Ios. 18:1"]
+    },
+    {
+      "id": "ro-vs-004",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Urie Hetitul", "Nabot", "Ștefan"],
+      "oddIndex": 2,
+      "hint": "Doi dintre ei au căzut victimă lăcomiei unor împărați ai lui Israel.",
+      "commonTrait": "Oameni nevinovați uciși prin uneltirea unui împărat care le-a râvnit ce aveau",
+      "explanation": "Urie Hetitul a fost trimis la moarte de David (care i-a râvnit soția), iar Nabot a fost ucis cu pietre prin uneltirea lui Ahab și a Izabelei (care i-au râvnit via); Ștefan a fost ucis de Sinedriu pentru mărturia sa.",
+      "refs": ["2 Sam. 11:14-15", "1 Împ. 21:8-13", "Fapte 7:59"]
+    },
+    {
+      "id": "ro-vs-005",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "events",
+      "items": ["Învierea lui Isus", "Schimbarea la față", "Botezul lui Isus"],
+      "oddIndex": 0,
+      "hint": "Ascultă cuvintele rostite din cer în fiecare dintre aceste momente.",
+      "commonTrait": "Evenimente în care glasul Tatălui S-a auzit din cer mărturisind: «Acesta este Fiul Meu preaiubit»",
+      "explanation": "Atât la Botezul lui Isus, cât și la Schimbarea la față, Tatăl a rostit din cer: «Acesta este Fiul Meu preaiubit, în care Îmi găsesc plăcerea»; la Înviere au vorbit îngerii la mormânt, nu un glas din cer.",
+      "refs": ["Mat. 3:17", "Mat. 17:5", "Mat. 28:5-6"]
+    },
+    {
+      "id": "ro-vs-006",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Orbul din naștere", "Orbul din Betsaida", "Bartimeu"],
+      "oddIndex": 2,
+      "hint": "Uită-te la modul concret în care i-a atins și i-a vindecat Domnul Isus.",
+      "commonTrait": "Orbi vindecați de Isus folosind scuipat sau tină făcută cu scuipat pe ochi",
+      "explanation": "Pe orbul din Betsaida și pe orbul din naștere (Ioan 9), Domnul Isus i-a vindecat punându-le scuipat sau tină făcută cu scuipat pe ochi; pe Bartimeu l-a vindecat doar prin cuvânt.",
+      "refs": ["Marcu 8:23", "Ioan 9:6", "Marcu 10:52"]
+    },
+    {
+      "id": "ro-vs-007",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "objects",
+      "items": ["Cămașa fără cusătură", "Cununa de spini", "Haina de purpură"],
+      "oddIndex": 0,
+      "hint": "Două dintre ele au fost puse pe Isus de ostași în batjocură.",
+      "commonTrait": "Obiecte puse pe Domnul Isus de ostașii romani pentru a-L batjocori ca împărat",
+      "explanation": "Cununa de spini și haina de purpură au fost puse pe Isus de ostașii romani în batjocură; cămașa fără cusătură era propria Lui haină, pentru care ostașii au tras la sorți.",
+      "refs": ["Mat. 27:28-29", "Ioan 19:23-24"]
+    },
+    {
+      "id": "ro-vs-008",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "books",
+      "items": ["Luca", "Ioan", "Faptele Apostolilor"],
+      "oddIndex": 1,
+      "hint": "Caută numele destinatarului din primele versete.",
+      "commonTrait": "Cărți ale Noului Testament adresate în mod explicit lui Teofil",
+      "explanation": "Atât Evanghelia după Luca, cât și Faptele Apostolilor sunt adresate lui Teofil în primele versete; Evanghelia după Ioan nu are un destinatar numit.",
+      "refs": ["Luca 1:3", "Fapte 1:1", "Ioan 1:1"]
+    },
+    {
+      "id": "ro-vs-009",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "places",
+      "items": ["Siloam", "Betesda", "Iordan"],
+      "oddIndex": 2,
+      "hint": "Două dintre ele se aflau chiar în interiorul sau la marginea Ierusalimului.",
+      "commonTrait": "Scăldători din Ierusalim unde Domnul Isus a săvârșit vindecări",
+      "explanation": "Betesda (unde a fost vindecat ologul de 38 de ani) și Siloam (unde s-a spălat orbul din naștere) erau scăldători din Ierusalim; Iordanul este râul care străbate țara.",
+      "refs": ["Ioan 5:2", "Ioan 9:7", "Mat. 3:13"]
+    },
+    {
+      "id": "ro-vs-010",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Simon din Cirene", "Nicodim", "Iosif din Arimateea"],
+      "oddIndex": 0,
+      "hint": "Doi dintre ei aveau funcții de conducere și s-au ocupat de trupul lui Isus după moarte.",
+      "commonTrait": "Fruntași iudei care s-au îngrijit de îngroparea trupului lui Isus",
+      "explanation": "Nicodim (fruntaș al iudeilor) și Iosif din Arimateea (sfetnic cu vază) au coborât trupul lui Isus de pe cruce și L-au pus în mormânt; Simon din Cirene I-a purtat crucea pe drumul spre Golgota.",
+      "refs": ["Ioan 19:38-40", "Marcu 15:43", "Marcu 15:21"]
+    },
+    {
+      "id": "ro-exp-001",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["Ilie", "Enoh", "Moise"],
+      "hint": "Fiecare dintre cei trei poate fi exclus printr-un criteriu biblic precis: moartea, Schimbarea la față sau o epistolă din Noul Testament.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Luați la cer de vii fără să guste moartea",
+          "explanation": "Ilie și Enoh au fost luați la cer de vii fără să moară, pe când Moise a murit în țara Moabului și a fost îngropat de Domnul.",
+          "refs": ["Gen. 5:24", "2 Împ. 2:11", "Deut. 34:5-6"],
+          "keywords": ["vii", "viu", "moarte", "murit", "cer", "rapit", "răpit", "luat", "moab"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "S-au arătat împreună cu Isus la Schimbarea la față",
+          "explanation": "Moise și Ilie au stat de vorbă cu Domnul Isus pe muntele Schimbării la față, pe când Enoh nu a fost prezent acolo.",
+          "refs": ["Mat. 17:3", "Marcu 9:4"],
+          "keywords": ["schimbarea", "fata", "față", "munte", "isus", "aratat", "arătat"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "Menționați în Epistola lui Iuda",
+          "explanation": "Enoh (cu prorocia lui) și Moise (în disputa arhanghelului Mihail pentru trupul lui) sunt amândoi menționați în Epistola lui Iuda, pe când Ilie nu apare în această epistolă.",
+          "refs": ["Iuda 1:9", "Iuda 1:14"],
+          "keywords": ["iuda", "epistola", "trup", "mihail", "prorocie", "mentionat", "menționat"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândoi au fost împărați ai lui Israel înainte de exil",
+        "Amândoi au scris cărți ale Pentateuhului împreună cu Iosua"
+      ]
+    },
+    {
+      "id": "ro-exp-002",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["Petru", "Ioan", "Iacov"],
+      "hint": "Poți grupa acești trei apostoli după legătura de rudenie, după episoadele din Ierusalim sau după sfârșitul vieții.",
+      "validSolutions": [
+        {
+          "oddIndex": 0,
+          "commonTrait": "Frați de sânge, fiii lui Zebedei",
+          "explanation": "Ioan și Iacov erau frați de sânge, fiii lui Zebedei (numiți și Boanerghes, fiii tunetului), pe când Petru era fiul lui Iona și fratele lui Andrei.",
+          "refs": ["Mat. 4:21", "Marcu 3:17"],
+          "keywords": ["frati", "frați", "zebedei", "boanerghes", "fii", "fiii", "tunetului"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Apostoli care au sfârșit ca martiri",
+          "explanation": "Iacov a fost ucis cu sabia de împăratul Irod, iar Petru a suferit moartea de martir prevestită de Domnul Isus; Ioan a trăit până la bătrânețe și a fost exilat pe insula Patmos.",
+          "refs": ["Fapte 12:2", "Ioan 21:18-19", "Apoc. 1:9"],
+          "keywords": ["martir", "martiri", "ucis", "sabie", "moarte", "patmos", "batranete", "bătrânețe"]
+        },
+        {
+          "oddIndex": 2,
+          "commonTrait": "Au alergat împreună la mormânt și au vindecat ologul de la Poarta Frumoasă",
+          "explanation": "Petru și Ioan au mers împreună la mormântul gol în dimineața Învierii și au vindecat ologul de la Poarta Frumoasă a Templului; Iacov nu a participat la aceste două episoade.",
+          "refs": ["Ioan 20:2-4", "Fapte 3:1-7"],
+          "keywords": ["mormant", "mormânt", "olog", "poarta", "frumoasa", "frumoasă", "inviere", "înviere"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândoi au fost vameși în Capernaum înainte de a-L urma pe Isus",
+        "Amândoi au scris Evanghelii care poartă numele lor"
+      ]
+    },
+    {
+      "id": "ro-exp-003",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "books",
+      "items": ["Geneza", "Psalmii", "Isaia"],
+      "hint": "Gândește-te la numărul autorilor, dar și la genul literar și citările mesianice din Noul Testament.",
+      "validSolutions": [
+        {
+          "oddIndex": 0,
+          "commonTrait": "Cărți poetice sau profetice cu pasaje mesianice citate des la Patimile lui Isus",
+          "explanation": "Psalmii (ex. Ps. 22) și Isaia (ex. Isa. 53) sunt cărți poetice/profetice citate frecvent în Noul Testament cu privire la Patimile lui Hristos, în timp ce Geneza face parte din Pentateuhul istoric și al Legii.",
+          "refs": ["Ps. 22:18", "Isa. 53:5", "Gen. 1:1"],
+          "keywords": ["pentateuh", "moise", "lege", "poetice", "profetice", "mesianice", "patimi"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Cărți atribuite unui singur autor principal",
+          "explanation": "Geneza îi este atribuită lui Moise, iar Isaia prorocului Isaia, pe când cartea Psalmii este o culegere de cântări scrise de mai mulți autori (David, Asaf, fiii lui Core, Moise, Solomon).",
+          "refs": ["Ps. 73:1", "Ps. 90:1", "Isa. 1:1"],
+          "keywords": ["autori", "mai multi", "mai mulți", "david", "asaf", "culegere", "cantari", "cântări"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândouă au fost scrise inițial în limba greacă",
+        "Amândouă au exact același număr de capitole"
+      ]
+    },
+    {
+      "id": "ro-exp-004",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "places",
+      "items": ["Betleem", "Ierusalim", "Nazaret"],
+      "hint": "Privește atât geografia și Vechiul Testament, cât și etapele vieții Domnului Isus.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Cetăți din Iudeea menționate în Vechiul Testament și legate de David",
+          "explanation": "Betleem și Ierusalim sunt cetăți din Iudeea legate de împăratul David și amintite în Vechiul Testament, pe când Nazaretul se află în Galileea și nu este menționat în Vechiul Testament.",
+          "refs": ["1 Sam. 16:1", "2 Sam. 5:5-7", "Mat. 2:23"],
+          "keywords": ["iudeea", "david", "vechiul testament", "galileea", "mentionat", "menționat"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Cetăți ale nașterii și copilăriei lui Isus",
+          "explanation": "Betleemul este locul nașterii lui Isus, iar Nazaretul este cetatea unde a crescut; Ierusalimul a fost locul principal al Patimilor, răstignirii și învierii Sale.",
+          "refs": ["Mat. 2:1", "Luca 2:39-40", "Mat. 27:33"],
+          "keywords": ["copilarie", "copilărie", "nastere", "naștere", "crescut", "rastignire", "răstignire", "patimi"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândouă au fost cetăți-port la Marea Mediterană",
+        "Amândouă au fost distruse complet de potopul din vremea lui Noe"
+      ]
+    },
+    {
+      "id": "ro-exp-005",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["David", "Solomon", "Saul"],
+      "hint": "Analizează cine i-a uns ca împărați, cât au domnit și unde le-a fost capitala.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Au domnit câte 40 de ani cu Ierusalimul drept capitală",
+          "explanation": "David și Solomon au domnit fiecare câte 40 de ani și au avut capitala la Ierusalim, pe când Saul a domnit din Ghibea și dinastia lui nu a continuat.",
+          "refs": ["2 Sam. 5:4-5", "1 Împ. 11:42", "1 Sam. 15:34"],
+          "keywords": ["ierusalim", "capitala", "capitală", "40", "patruzeci", "dinastie", "iuda"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Unși ca împărați de prorocul Samuel",
+          "explanation": "Saul și David au fost unși ca împărați de prorocul Samuel și au dus războaie cu filistenii, pe când Solomon a fost uns de preotul Țadoc și prorocul Natan și a avut o domnie de pace.",
+          "refs": ["1 Sam. 10:1", "1 Sam. 16:13", "1 Împ. 1:39"],
+          "keywords": ["samuel", "uns", "unsi", "unși", "razboi", "război", "pace", "filisteni"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândoi au fost împărați doar peste cele zece seminții de nord",
+        "Amândoi au fost luați robi în Babilon de către Nebucadnețar"
+      ]
+    },
+    {
+      "id": "ro-exp-006",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "events",
+      "items": ["Răstignirea lui Isus", "Înălțarea lui Isus", "Botezul lui Isus"],
+      "hint": "Gândește-te la locul geografic al evenimentelor, dar și la Evangheliile care le consemnează.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Evenimente petrecute la Ierusalim sau în imediata lui apropiere",
+          "explanation": "Răstignirea (pe Golgota) și Înălțarea (de pe Muntele Măslinilor) au avut loc la Ierusalim, pe când Botezul lui Isus a avut loc la râul Iordan.",
+          "refs": ["Ioan 19:17", "Fapte 1:12", "Mat. 3:13"],
+          "keywords": ["ierusalim", "iordan", "golgota", "maslini", "măslini", "loc"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Evenimente consemnate în toate cele patru Evanghelii",
+          "explanation": "Botezul (sau mărturia despre el) și Răstignirea lui Isus apar în toate cele patru Evanghelii, pe când Înălțarea este descrisă de Luca (în Evanghelie și Fapte) și amintită în Marcu, dar lipsește din Matei și Ioan.",
+          "refs": ["Mat. 3:16", "Ioan 1:32", "Luca 24:51"],
+          "keywords": ["evanghelii", "patru", "matei", "ioan", "relatat", "relatate"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândouă au avut loc în pustia Sinai în prezența lui Moise",
+        "Amândouă s-au petrecut noaptea, pe furiș, fără martori"
+      ]
+    },
+    {
+      "id": "ro-exp-007",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "objects",
+      "items": ["Tablele Legii", "Chivotul legământului", "Toiagul lui Moise"],
+      "hint": "Urmărește unde au fost păstrate aceste obiecte și unde au fost primite sau lucrate.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Obiecte așezate în Sfânta Sfintelor din Cort și Templu",
+          "explanation": "Chivotul legământului și Tablele Legii (puse înăuntrul lui) se aflau în Sfânta Sfintelor, pe când toiagul lui Moise nu a fost păstrat în chivot (acolo era toiagul lui Aaron).",
+          "refs": ["Exod. 25:16", "1 Împ. 8:9"],
+          "keywords": ["sfanta sfintelor", "sfânta sfintelor", "cort", "templu", "chivot"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Obiecte legate direct de chemarea lui Moise și darea Legii pe Sinai/Horeb",
+          "explanation": "Toiagul lui Moise (la rugul aprins pe Horeb) și Tablele Legii (scrise pe Muntele Sinai) sunt legate direct de întâlnirea lui Moise cu Dumnezeu pe munte, pe când chivotul a fost construit de Bețaleel la poalele muntelui.",
+          "refs": ["Exod. 4:2-4", "Exod. 31:18", "Exod. 37:1"],
+          "keywords": ["sinai", "horeb", "betaleel", "bețaleel", "construit", "facut"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândouă au fost făcute din argint curat în Babilon",
+        "Amândouă au fost dăruite de regina din Seba împăratului Solomon"
+      ]
+    },
+    {
+      "id": "ro-exp-008",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["Avraam", "Iacov", "Iosif"],
+      "hint": "Gândește-te la schimbarea numelui de către Dumnezeu și la țara în care au murit.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Patriarhi cărora Dumnezeu le-a schimbat numele",
+          "explanation": "Dumnezeu i-a schimbat numele lui Avram în Avraam și lui Iacov în Israel, pe când Iosif a primit un nume egiptean (Țafnat-Paeneah) de la Faraon.",
+          "refs": ["Gen. 17:5", "Gen. 32:28", "Gen. 41:45"],
+          "keywords": ["nume", "schimbat", "avram", "israel", "faraon", "egiptean"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "Au murit în Egipt și trupurile lor au fost duse în Canaan",
+          "explanation": "Iacov și Iosif au murit amândoi în Egipt și au fost duși spre îngropare în Canaan, pe când Avraam a murit în Canaan și a fost îngropat în peștera Macpela.",
+          "refs": ["Gen. 49:33", "Gen. 50:25-26", "Gen. 25:8-9"],
+          "keywords": ["egipt", "murit", "ingropat", "îngropat", "canaan", "oasele", "macpela"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Amândoi au fost preoți ai lui Israel din seminția lui Levi",
+        "Amândoi au domnit ca împărați la Ierusalim"
+      ]
+    }
+  ]
+}

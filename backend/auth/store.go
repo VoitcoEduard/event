@@ -36,7 +36,9 @@ func digest(value string) string {
 func (s Store) UpsertGoogleUser(ctx context.Context, issuer, subject, email, name string) (User, error) {
 	return s.DB.UpsertGoogleUser(ctx, issuer, subject, email, name)
 }
-func (s Store) EnsureDevUser(ctx context.Context) (User, error) { return s.DB.EnsureDevUser(ctx) }
+func (s Store) EnsureDevUser(ctx context.Context, role string) (User, error) {
+	return s.DB.EnsureDevUser(ctx, role)
+}
 func (s Store) NewSession(ctx context.Context, userID string) (string, Session, error) {
 	token, err := randomToken()
 	if err != nil {
@@ -67,7 +69,4 @@ func (s Store) Revoke(ctx context.Context, token string) error {
 		return nil
 	}
 	return s.DB.DeleteAuthSession(ctx, digest(token))
-}
-func (s Store) AuditAction(ctx context.Context, actor, target, action string) error {
-	return s.DB.AuditAuthAction(ctx, actor, target, action)
 }

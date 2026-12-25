@@ -1,4 +1,5 @@
 export const isGame = module => ['quiz', 'wrong_pictures', 'simple_quiz'].includes(module.type)
+export const isEditableGameScore = module => ['quiz', 'wrong_pictures'].includes(module?.type)
 export const manualTarget = module => module?.data?.manualScoreTarget || 'both'
 export const allowsManual = (module, target) => ['both', target].includes(manualTarget(module))
 export const manualID = (eventId, moduleId, target, id) => `manual:${JSON.stringify([eventId, moduleId, target, id])}`
@@ -30,8 +31,15 @@ export function scoreRows(event, participants, teams, scores, target, moduleId =
 }
 
 export function parsePoints(value, integer = false) {
-  if (String(value).trim() === '') throw new Error('Enter points; use 0 to clear a contribution.')
+  if (String(value).trim() === '') {
+    throw Object.assign(new Error('Enter points; use 0 to clear a contribution.'), { code: 'points_required' })
+  }
   const points = Number(value)
-  if (!Number.isFinite(points) || (integer && !Number.isSafeInteger(points))) throw new Error(integer ? 'Game scores must be whole numbers.' : 'Enter a valid number of points.')
+  if (!Number.isFinite(points) || (integer && !Number.isSafeInteger(points))) {
+    if (integer && Number.isFinite(points)) {
+      throw Object.assign(new Error('Game scores must be whole numbers.'), { code: 'points_integer' })
+    }
+    throw Object.assign(new Error('Enter a valid number of points.'), { code: 'points_invalid' })
+  }
   return points
 }

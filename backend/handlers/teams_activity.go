@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/hub"
 	"github.com/user/go-expo-sample/backend/models"
@@ -64,7 +65,6 @@ func (h *Handler) setTeamsModuleActive(ctx context.Context, eventID, moduleID st
 	return nil
 }
 
-// Participants share the same event-scoped identity across all workflows.
 func (h *Handler) teamsParticipants(ctx context.Context, eventID string) ([]models.TeamsEntrant, error) {
 	people, err := h.deps.DB.Participants(ctx, eventID)
 	if err != nil {
@@ -200,15 +200,10 @@ func (h *Handler) GetTeamsActivityAdmin(w http.ResponseWriter, r *http.Request) 
 		teamsFailure(w, err)
 		return
 	}
-	legacy, err := h.deps.Teams.GetByEventID(r.Context(), e)
-	if err != nil {
-		teamsFailure(w, err)
-		return
-	}
 	if a != nil && a.ID == "" {
 		a = nil
 	}
-	writeJSON(w, map[string]any{"activity": a, "module": module, "participants": people, "legacyTeams": legacy})
+	writeJSON(w, map[string]any{"activity": a, "module": module, "participants": people})
 }
 func (h *Handler) JoinTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	if _, err := h.teamsModule(r); err != nil {
@@ -223,7 +218,6 @@ func (h *Handler) JoinTeamsActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e, m := teamsIDs(r)
-	// Validate the activity before creating a live participant.
 	existing, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), e, m)
 	if err != nil {
 		teamsFailure(w, err)
@@ -285,7 +279,6 @@ func (h *Handler) ChooseTeamsActivity(w http.ResponseWriter, r *http.Request) {
 type teamsAction struct {
 	Action        string              `json:"action"`
 	Config        *models.TeamsConfig `json:"config"`
-	ImportLegacy  bool                `json:"importLegacy"`
 	Team          models.ActivityTeam `json:"team"`
 	TeamID        string              `json:"teamId"`
 	ParticipantID string              `json:"participantId"`
@@ -313,7 +306,7 @@ func (h *Handler) TeamsActivityAction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Authentication unavailable", 503)
 		return
 	}
-	_, actor, ok := h.deps.Auth.Authorize(w, r, false)
+	_, actor, ok := h.deps.Auth.AuthorizeRole(w, r, auth.RoleHost)
 	if !ok {
 		return
 	}
@@ -451,30 +444,6 @@ func (h *Handler) initializeTeams(w http.ResponseWriter, r *http.Request, module
 		}
 		a.Teams = append(a.Teams, source.Teams...)
 		a.SourceMembers = append(a.SourceMembers, source.Entrants...)
-	}
-	if input.ImportLegacy {
-		if config.SourceModuleID != "" {
-			http.Error(w, "Choose either reuse or legacy import", 400)
-			return
-		}
-		teams, err := h.deps.Teams.GetByEventID(r.Context(), e)
-		if err != nil {
-			teamsFailure(w, err)
-			return
-		}
-		for _, team := range teams {
-			a.Teams = append(a.Teams, models.ActivityTeam{ID: team.ID, Name: team.Name, Color: team.Color, Capacity: config.Capacity})
-		}
-		people, err := h.teamsParticipants(r.Context(), e)
-		if err != nil {
-			teamsFailure(w, err)
-			return
-		}
-		for _, p := range people {
-			if p.TeamID != "" && services.TeamIndex(a, p.TeamID) >= 0 {
-				a.SourceMembers = append(a.SourceMembers, p)
-			}
-		}
 	}
 	if err = repo.Create(r.Context(), a); err != nil {
 		if errors.Is(err, database.ErrConflict) {

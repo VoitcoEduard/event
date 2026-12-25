@@ -6,11 +6,11 @@ import (
 	"strings"
 
 	"errors"
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/models"
 )
 
-// JoinEvent handles POST /events/{id}/participants/join
 func (h *Handler) JoinEvent(w http.ResponseWriter, r *http.Request) {
 	eventID := r.PathValue("eventID")
 	if eventID == "" {
@@ -59,7 +59,6 @@ func (h *Handler) JoinEvent(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(participant)
 }
 
-// GetParticipants handles GET /events/{id}/participants
 func (h *Handler) GetParticipants(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
@@ -80,7 +79,6 @@ func (h *Handler) GetParticipants(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(participants)
 }
 
-// UpdateParticipantName handles POST /events/{id}/participants/{userId}/name
 func (h *Handler) UpdateParticipantName(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
@@ -109,11 +107,11 @@ func (h *Handler) UpdateParticipantName(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !hasProof || !valid {
-		if !h.isAdmin(r) {
+		if !h.canManageEventByID(r, eventID) {
 			http.Error(w, "Invalid participant credentials", http.StatusForbidden)
 			return
 		}
-		if _, _, ok := h.deps.Auth.Authorize(w, r, false); !ok {
+		if _, _, ok := h.deps.Auth.AuthorizeRole(w, r, auth.RoleHost); !ok {
 			return
 		}
 	}

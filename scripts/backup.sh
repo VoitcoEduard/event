@@ -1,5 +1,4 @@
 #!/bin/sh
-# COMPOSE_FILE selects the stack; run this on the Docker host.
 set -eu
 umask 077
 if [ "$#" -ne 1 ]; then
@@ -29,7 +28,7 @@ if [ "$was_running" = true ]; then docker compose stop app >&2; fi
 docker compose exec -T postgres sh -c \
   'exec pg_dump -U "$POSTGRES_USER" -d "$APP_DB_NAME" --format=custom' > "$backup_dir/database.dump"
 docker compose exec -T postgres sh -c \
-  'exec psql -U "$POSTGRES_USER" -d "$APP_DB_NAME" -Atc "SELECT version_id FROM goose_db_version WHERE is_applied ORDER BY id DESC LIMIT 1"' > "$backup_dir/schema-version.txt"
+  'exec psql -U "$POSTGRES_USER" -d "$APP_DB_NAME" -Atc "SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1"' > "$backup_dir/schema-version.txt"
 docker compose run --rm --no-deps -T --entrypoint tar app \
   -C /app/data/media -cf - . > "$backup_dir/media.tar"
 printf 'Backup saved to %s\n' "$backup_dir"

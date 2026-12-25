@@ -87,7 +87,6 @@ func TestReconnectDoesNotDuplicateHistory(t *testing.T) {
 func TestChangingRoleRevokesQuizPlayerBinding(t *testing.T) {
 	for _, join := range []string{
 		`{"type":"projector:join","payload":{"moduleId":"m","eventId":"e"}}`,
-		`{"type":"participant:join","payload":{"eventId":"e","userId":"p"}}`,
 		`{"type":"simple:player_join","payload":{"moduleId":"m","playerId":"p"}}`,
 	} {
 		h := NewQuizHub(Dependencies{})

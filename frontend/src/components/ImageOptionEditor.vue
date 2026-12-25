@@ -18,6 +18,7 @@
         :key="option.id"
         class="image-option-card"
         :class="{ 'is-correct': correctIndex === idx }"
+        @paste="(event) => handleOptionPaste(idx, event)"
       >
         <div class="option-header">
           <span class="option-number">{{ idx + 1 }}</span>
@@ -35,14 +36,15 @@
             type="button"
             @click="removeOption(idx)"
             class="remove-btn"
-            title="Remove option"
-            aria-label="Remove option"
+            :title="$t('image_options_editor.remove_option')"
+            :aria-label="$t('image_options_editor.remove_option')"
           >
             <AppIcon name="close" :size="16" aria-hidden="true" />
           </button>
         </div>
         
         <ImageUploader
+          :ref="(el) => setOptionUploaderRef(idx, el)"
           v-model="option.imageId"
           :event-id="eventId"
           :module-id="moduleId"
@@ -80,6 +82,20 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'update:correctIndex'])
 
+const optionUploaderRefs = new Map()
+const setOptionUploaderRef = (idx, el) => {
+  if (el) {
+    optionUploaderRefs.set(idx, el)
+  } else {
+    optionUploaderRefs.delete(idx)
+  }
+}
+
+const handleOptionPaste = (idx, event) => {
+  if (event?.defaultPrevented) return
+  optionUploaderRefs.get(idx)?.handleClipboardPasteEvent?.(event)
+}
+
 const imageOptions = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value)
@@ -91,11 +107,10 @@ const updateCorrectIndex = (idx) => {
 
 const addOption = () => {
   const newOption = {
-    id: Date.now().toString(), // Simple unique ID
+    id: Date.now().toString(),
     imageId: '',
     label: ''
   }
-  // Create a new array to ensure reactivity
   const newOptions = [...props.modelValue, newOption]
   emit('update:modelValue', newOptions)
 }
@@ -105,7 +120,6 @@ const removeOption = (idx) => {
   newOptions.splice(idx, 1)
   emit('update:modelValue', newOptions)
   
-  // Adjust correct index if needed
   if (props.correctIndex === idx) {
     emit('update:correctIndex', 0)
   } else if (props.correctIndex > idx) {

@@ -28,7 +28,6 @@ type simpleQuizUndoEntry struct {
 	By             string    `json:"by"`
 }
 
-// GenerateJudgeToken creates an unguessable token for secret judge links.
 func GenerateJudgeToken() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
@@ -54,7 +53,6 @@ func copySimple(s *models.SimpleQuizSession) (*models.SimpleQuizSession, error) 
 	return &out, nil
 }
 
-// Call only with the per-module lock held. Stored snapshots are immutable.
 func (h *QuizHub) readSimpleLocked(ctx context.Context, moduleID string) (*models.SimpleQuizSession, error) {
 	h.mu.RLock()
 	s := h.simpleQuizSessions[moduleID]
@@ -95,12 +93,28 @@ func (h *QuizHub) GetSimpleQuiz(moduleID string) *models.SimpleQuizSession {
 	return out
 }
 
-// TrySetSimpleQuiz commits the initial snapshot before making it visible.
 func (h *QuizHub) TrySetSimpleQuiz(s *models.SimpleQuizSession) error {
+	return h.trySetSimpleQuiz(s, false)
+}
+
+func (h *QuizHub) TryCreateSimpleQuiz(s *models.SimpleQuizSession) error {
+	return h.trySetSimpleQuiz(s, true)
+}
+
+func (h *QuizHub) trySetSimpleQuiz(s *models.SimpleQuizSession, requireAbsent bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	lock := h.simpleLock(s.ModuleID)
 	lock.Lock()
+	if requireAbsent {
+		if _, existingErr := h.readSimpleLocked(ctx, s.ModuleID); existingErr == nil {
+			lock.Unlock()
+			return postgres.ErrConflict
+		} else if !errors.Is(existingErr, postgres.ErrNotFound) {
+			lock.Unlock()
+			return existingErr
+		}
+	}
 	next, err := copySimple(s)
 	if err == nil && h.db != nil {
 		err = h.db.SaveSimpleQuiz(ctx, nil, next)
@@ -144,7 +158,6 @@ func (h *QuizHub) tryUpdateSimpleLocked(ctx context.Context, moduleID string, fn
 	return copySimple(next)
 }
 
-// TryUpdateSimpleQuizExpected rejects a transition based on an obsolete snapshot.
 func (h *QuizHub) TryUpdateSimpleQuizExpected(moduleID string, expected *models.SimpleQuizSession, fn func(*models.SimpleQuizSession)) (*models.SimpleQuizSession, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -181,43 +194,15 @@ func (h *QuizHub) UpdateSimpleQuiz(moduleID string, fn func(*models.SimpleQuizSe
 	return s
 }
 
-// BroadcastSimpleQuiz sends counts-only state to all clients of the module.
 func (h *QuizHub) BroadcastSimpleQuiz(moduleID string) {
 	s := h.GetSimpleQuiz(moduleID)
 	if s == nil {
 		return
 	}
-	answered := 0
-	for _, a := range s.Answers {
-		if a.QuestionIndex == s.CurrentIndex {
-			answered++
-		}
-	}
-	progress := s.ProgressFor(s.CurrentIndex)
 	h.BroadcastToSession(moduleID, ServerMessage{
-		Type: "simple:state",
-		Payload: map[string]interface{}{
-			"status":           s.Status,
-			"currentIndex":     s.CurrentIndex,
-			"total":            len(s.Questions),
-			"players":          len(s.Players),
-			"answeredCount":    answered,
-			"progress":         progress,
-			"revealed":         s.Revealed,
-			"deadlineUnix":     s.DeadlineUnix,
-			"publishedVersion": s.PublishedVer,
-			"updatedAt":        s.UpdatedAt,
-		},
+		Type:    "simple:state",
+		Payload: simpleStatePayload(s),
 	})
-}
-
-func (h *QuizHub) scheduleSimpleQuizAutoLock(moduleID string, deadlineUnix int64) {
-	h.mu.RLock()
-	s := h.simpleQuizSessions[moduleID]
-	h.mu.RUnlock()
-	if s != nil {
-		h.reconcileSimpleQuizTimer(s)
-	}
 }
 
 func (h *QuizHub) reconcileSimpleQuizTimer(s *models.SimpleQuizSession) {
@@ -256,11 +241,11 @@ func (h *QuizHub) cancelSimpleQuizTimer(moduleID string) {
 func (h *QuizHub) autoLockSimpleQuiz(moduleID string, generation uint64, created, opened time.Time, index int, deadline int64) {
 	lock := h.simpleLock(moduleID)
 	lock.Lock()
-	defer lock.Unlock()
 	h.mu.RLock()
 	closed := h.closed || h.simpleQuizTimerGeneration[moduleID] != generation
 	h.mu.RUnlock()
 	if closed {
+		lock.Unlock()
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -273,16 +258,17 @@ func (h *QuizHub) autoLockSimpleQuiz(moduleID string, generation uint64, created
 		s.DeadlineUnix = 0
 		return nil
 	})
+	lock.Unlock()
 	if err == nil {
-		go h.BroadcastSimpleQuiz(moduleID)
+		h.BroadcastSimpleQuiz(moduleID)
+		return
 	}
-	if err != nil && !errors.Is(err, postgres.ErrNotFound) && !errors.Is(err, errNoSimpleChange) {
+	if !errors.Is(err, postgres.ErrNotFound) && !errors.Is(err, errNoSimpleChange) {
 		slog.Error("simple quiz auto-lock failed", "module", moduleID, "error", err)
 		time.AfterFunc(time.Second, func() { h.autoLockSimpleQuiz(moduleID, generation, created, opened, index, deadline) })
 	}
 }
 
-// SimpleQuizTemplate loads snapshot questions + reveal/token settings.
 func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, error) {
 	if h.eventByModule == nil {
 		return nil, false, "", "", errSimpleNoLookup()
@@ -308,7 +294,6 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 			if q.Type != "" && q.Type != models.QuestionTypeSimpleText {
 				continue
 			}
-			// Require text or image; skip empty placeholders.
 			if q.Text == "" && (q.ImageID == nil || *q.ImageID == "") {
 				continue
 			}
@@ -326,7 +311,6 @@ func (e simpleErr) Error() string { return string(e) }
 func errSimpleNoLookup() error { return simpleErr("event lookup unavailable") }
 func errSimpleNotFound() error { return simpleErr("module not found in event") }
 
-// ValidateSimpleJudgeToken checks the secret judge link token.
 func (h *QuizHub) ValidateSimpleJudgeToken(ctx context.Context, moduleID, token string) bool {
 	if token == "" || h.eventByModule == nil {
 		return false
@@ -345,21 +329,11 @@ func (h *QuizHub) ValidateSimpleJudgeToken(ctx context.Context, moduleID, token 
 		if qd.JudgeToken == "" {
 			return false
 		}
-		if len(qd.JudgeToken) != len(token) {
-			return false
-		}
-		match := true
-		for i := 0; i < len(token); i++ {
-			if qd.JudgeToken[i] != token[i] {
-				match = false
-			}
-		}
-		return match
+		return subtle.ConstantTimeCompare([]byte(qd.JudgeToken), []byte(token)) == 1
 	}
 	return false
 }
 
-// EnsureSimpleJudgeToken generates and persists a token if missing.
 func (h *QuizHub) EnsureSimpleJudgeToken(ctx context.Context, eventID, moduleID string) string {
 	if h.eventByModule == nil || h.db == nil {
 		return ""
@@ -391,9 +365,6 @@ func (h *QuizHub) EnsureSimpleJudgeToken(ctx context.Context, eventID, moduleID 
 	return ""
 }
 
-// --- WebSocket joins for Simple Quiz (counts + live updates, no secrets leaked) ---
-
-// simpleJoinModule verifies module type before assigning a WebSocket role.
 func (h *QuizHub) simpleJoinModule(moduleID string) bool {
 	if h.db == nil {
 		return true
@@ -420,7 +391,6 @@ func (h *QuizHub) processSimpleHostJoin(client *Client, msg ClientMessage) {
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsHost = true
 	client.IsProjector = false
 	client.PlayerID = ""
@@ -446,7 +416,6 @@ func (h *QuizHub) processSimplePlayerJoin(client *Client, msg ClientMessage) {
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsHost = false
 	client.IsProjector = false
 	client.PlayerID = playerID
@@ -462,7 +431,6 @@ func (h *QuizHub) processSimpleProjectorJoin(client *Client, msg ClientMessage) 
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsProjector = true
 	client.IsHost = false
 	client.PlayerID = ""
@@ -488,7 +456,6 @@ func (h *QuizHub) processSimpleJudgeJoin(client *Client, msg ClientMessage) {
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsHost = false
 	client.IsProjector = false
 	client.PlayerID = ""
@@ -517,5 +484,6 @@ func simpleStatePayload(s *models.SimpleQuizSession) map[string]interface{} {
 		"revealed":         s.Revealed,
 		"deadlineUnix":     s.DeadlineUnix,
 		"publishedVersion": s.PublishedVer,
+		"updatedAt":        s.UpdatedAt,
 	}
 }

@@ -1,11 +1,9 @@
-// Package filestore persists uploaded media in a dedicated filesystem volume.
 package filestore
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,9 +13,19 @@ import (
 	"github.com/user/go-expo-sample/backend/postgres"
 )
 
+type mediaStore interface {
+	CreateMedia(ctx context.Context, m postgres.MediaRecord, screen *postgres.ScreensaverRecord, track *postgres.TrackRecord) error
+	Media(ctx context.Context, id string) (postgres.MediaRecord, error)
+	MediaStorageKeyExists(ctx context.Context, key string) (bool, error)
+	PendingMediaDeletion(ctx context.Context) ([]postgres.MediaRecord, error)
+	ForgetDeletedMedia(ctx context.Context, id string) error
+	MarkMediaDeleted(ctx context.Context, id string) error
+	DeleteLibraryMedia(ctx context.Context, library, id string) (string, error)
+}
+
 type Store struct {
 	root string
-	db   *postgres.Store
+	db   mediaStore
 }
 type Upload struct {
 	OriginalName string
@@ -28,9 +36,8 @@ type Upload struct {
 	Width        int
 	Height       int
 	Data         []byte
-	// Kind is empty for event media, or "track"/"screensaver" for a library item.
-	Kind string
-	Name string
+	Kind         string
+	Name         string
 }
 type Result struct {
 	Media  postgres.MediaRecord
@@ -124,8 +131,6 @@ func (s *Store) Save(ctx context.Context, in Upload) (Result, error) {
 		out.Screen = &postgres.ScreensaverRecord{ID: uuid.NewString(), Name: in.Name, MediaID: id, ThumbnailURL: "/media/" + id + "/file", CreatedAt: now, UpdatedAt: now}
 	}
 	if err = s.db.CreateMedia(ctx, out.Media, out.Screen, out.Track); err != nil {
-		// A failed commit can be ambiguous. Remove only when the database can
-		// confirm no metadata exists; otherwise reconciliation handles orphans.
 		checkCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		exists, checkErr := s.db.MediaStorageKeyExists(checkCtx, id)
 		cancel()
@@ -156,8 +161,6 @@ func (s *Store) DeleteLibrary(ctx context.Context, kind, id string) (string, err
 	return s.db.DeleteLibraryMedia(ctx, kind, id)
 }
 
-// Reconcile retries committed deletions and removes unreferenced files after a
-// grace period, allowing interrupted writes and uncertain commits to settle.
 func (s *Store) Reconcile(ctx context.Context, now time.Time) error {
 	pending, err := s.db.PendingMediaDeletion(ctx)
 	if err != nil {
@@ -189,13 +192,16 @@ func (s *Store) Reconcile(ctx context.Context, now time.Time) error {
 		}
 		info, err := entry.Info()
 		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
 			return err
 		}
 		if !info.Mode().IsRegular() || now.Sub(info.ModTime()) < 24*time.Hour {
 			continue
 		}
 		name := entry.Name()
-		if strings.HasPrefix(name, ".upload-") {
+		if strings.HasPrefix(name, ".upload-") || strings.HasPrefix(name, ".probe-") {
 			if err = os.Remove(filepath.Join(s.root, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
@@ -217,18 +223,3 @@ func (s *Store) Reconcile(ctx context.Context, now time.Time) error {
 	}
 	return nil
 }
-func (s *Store) OpenFile(ctx context.Context, id string) (postgres.MediaRecord, *os.File, error) {
-	m, err := s.db.Media(ctx, id)
-	if err != nil {
-		return m, nil, err
-	}
-	path, err := s.path(m.StorageKey)
-	if err != nil {
-		return m, nil, err
-	}
-	f, err := os.Open(path)
-	return m, f, err
-}
-
-// DrainAndClose is useful when a client disconnects while receiving media.
-func DrainAndClose(r io.ReadCloser) { _, _ = io.Copy(io.Discard, r); _ = r.Close() }

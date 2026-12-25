@@ -2,9 +2,9 @@
   <div class="form-module">
     <div v-if="completed" class="completed-view">
       <AppIcon class="success-icon" name="check" :size="34" />
-      <h2 class="completed-title">{{ $t('form_module.completed_title') }}</h2>
-      <p class="completed-text">{{ $t('form_module.completed_text') }}</p>
-      <p class="completed-sub">{{ $t('form_module.completed_sub') }}</p>
+      <h2 class="completed-title">{{ isOnboarding ? $t('form_module.welcome_completed_title') : $t('form_module.completed_title') }}</h2>
+      <p class="completed-text">{{ isOnboarding ? $t('form_module.welcome_completed_text') : $t('form_module.completed_text') }}</p>
+      <p v-if="!isOnboarding" class="completed-sub">{{ $t('form_module.completed_sub') }}</p>
     </div>
 
     <template v-else-if="currentStep">
@@ -22,7 +22,6 @@
         <div v-else class="field-card">
           <p class="field-label">{{ currentStep.data.label }}</p>
           
-          <!-- Text field -->
           <textarea
             v-if="currentStep.data.fieldType === 'text'"
             :value="answers[currentStep.id] || ''"
@@ -31,7 +30,6 @@
             class="field-input text-area"
           ></textarea>
           
-          <!-- Number field -->
           <input
             v-else-if="currentStep.data.fieldType === 'number'"
             type="number"
@@ -41,7 +39,6 @@
             class="field-input"
           />
           
-          <!-- Date field -->
           <input
             v-else-if="currentStep.data.fieldType === 'date'"
             type="date"
@@ -50,7 +47,6 @@
             class="field-input"
           />
           
-          <!-- Radio buttons -->
           <div v-else-if="currentStep.data.fieldType === 'radio'" class="selection-options">
             <div
               v-for="option in currentStep.data.predefinedAnswers"
@@ -83,7 +79,6 @@
             />
           </div>
           
-          <!-- Checkboxes -->
           <div v-else-if="currentStep.data.fieldType === 'checkbox'" class="selection-options">
             <div
               v-for="option in currentStep.data.predefinedAnswers"
@@ -116,7 +111,6 @@
             />
           </div>
           
-          <!-- Dropdown -->
           <div v-else-if="currentStep.data.fieldType === 'dropdown'" class="dropdown-wrapper">
             <select
               :value="answers[currentStep.id] || ''"
@@ -143,7 +137,6 @@
             />
           </div>
           
-          <!-- Default text input for unknown types -->
           <input
             v-else
             type="text"
@@ -173,62 +166,27 @@
           <span v-else>{{ isLastStep ? $t('form_module.submit') : $t('form_module.next') }}</span>
         </button>
       </div>
-
-      <button class="template-button" @click="showTemplateModal = true">
-        {{ $t('form_module.load_template') }}
-      </button>
     </template>
 
     <div v-if="!currentStep" class="empty-view">
       <p>{{ $t('form_module.empty_config') }}</p>
     </div>
-
-    <div v-if="showTemplateModal" class="modal-overlay" @click.self="showTemplateModal = false">
-      <div class="dialog">
-        <h3 class="dialog-title">{{ $t('quiz_config.load_library') }}</h3>
-        <div class="template-list">
-          <div v-if="loadingTemplates" class="loading-templates">
-            <div class="loading-spinner-small"></div>
-          </div>
-          <template v-else>
-            <div 
-              v-for="template in templates" 
-              :key="template.id" 
-              class="template-item-wrapper"
-            >
-              <div class="template-item" @click="loadTemplate(template)">
-                <p class="template-item-name">{{ template.name }}</p>
-                <p class="template-item-desc">{{ template.description }}</p>
-              </div>
-              <button class="delete-template-btn" @click.stop="deleteTemplate(template.id, template.name)">
-                <AppIcon name="trash" :size="16" />
-              </button>
-            </div>
-            <p v-if="templates.length === 0" class="no-templates">
-              {{ $t('quiz_config.no_templates') }}
-            </p>
-          </template>
-        </div>
-        <button class="dialog-close-btn" @click="showTemplateModal = false">
-          {{ $t('common.cancel') }}
-        </button>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
-import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { API_BASE_URL } from '../utils'
 import { useToast } from '../composables/useToast'
 
 const { t } = useI18n()
 const props = defineProps({
   module: { type: Object, required: true },
   eventId: { type: String, required: true },
-  userId: { type: String, required: true }
+  userId: { type: String, required: true },
+  isOnboarding: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['complete'])
@@ -239,34 +197,12 @@ const answers = ref({})
 const otherAnswers = ref({})
 const submitting = ref(false)
 const completed = ref(false)
-const templates = ref([])
-const showTemplateModal = ref(false)
-const loadingTemplates = ref(false)
 
 const currentStep = computed(() => timeline.value[currentStepIndex.value])
 const isLastStep = computed(() => currentStepIndex.value === timeline.value.length - 1)
 const progressWidth = computed(() => ((currentStepIndex.value + 1) / timeline.value.length) * 100)
 
-const { success, error, info } = useToast()
-
-const fetchTemplates = async () => {
-  loadingTemplates.value = true
-  try {
-    const response = await fetch(`${API_BASE_URL}/templates`)
-    if (response.ok) {
-      const data = await response.json()
-      templates.value = data || []
-    }
-  } catch (error) {
-    console.error('Error fetching templates:', error)
-  } finally {
-    loadingTemplates.value = false
-  }
-}
-
-onMounted(() => {
-  fetchTemplates()
-})
+const { error, info } = useToast()
 
 const updateAnswer = (e) => {
   const value = e.target.value
@@ -283,25 +219,20 @@ const selectRadioOption = (stepId, value) => {
 }
 
 const toggleCheckboxOption = (stepId, value) => {
+  const step = timeline.value.find(s => s.id === stepId) || currentStep.value
+  const allowMultiple = Boolean(step?.data?.allowMultiple)
   const currentValues = answers.value[stepId] || []
   const newValues = Array.isArray(currentValues) ? [...currentValues] : []
-  
-  if (value === '__other__') {
-    const otherIndex = newValues.indexOf('__other__')
-    if (otherIndex >= 0) {
-      newValues.splice(otherIndex, 1)
-    } else {
-      newValues.push('__other__')
-    }
+
+  const existingIndex = newValues.indexOf(value)
+  if (existingIndex >= 0) {
+    newValues.splice(existingIndex, 1)
+  } else if (allowMultiple) {
+    newValues.push(value)
   } else {
-    const optionIndex = newValues.indexOf(value)
-    if (optionIndex >= 0) {
-      newValues.splice(optionIndex, 1)
-    } else {
-      newValues.push(value)
-    }
+    newValues.splice(0, newValues.length, value)
   }
-  
+
   answers.value = { ...answers.value, [stepId]: newValues }
 }
 
@@ -313,33 +244,6 @@ const isCheckboxSelected = (stepId, value) => {
 const updateDropdownAnswer = (e) => {
   const value = e.target.value
   answers.value = { ...answers.value, [currentStep.value.id]: value }
-}
-
-const loadTemplate = (template) => {
-  if (template.data?.answers) {
-    answers.value = { ...answers.value, ...template.data.answers }
-  }
-  if (template.data?.otherAnswers) {
-    otherAnswers.value = { ...otherAnswers.value, ...template.data.otherAnswers }
-  }
-  showTemplateModal.value = false
-  success(t('quiz_config.loaded_template', { name: template.name }))
-}
-
-const deleteTemplate = async (id, name) => {
-  if (!confirm(t('library.actions.delete_confirm', { name: name }))) return
-  
-  try {
-    const response = await fetch(`${API_BASE_URL}/templates/${id}`, { method: 'DELETE', headers: getAuthHeaders() })
-    if (response.ok) {
-      fetchTemplates()
-    } else {
-      error(t('quiz_config.save_failed')) // Reusing save_failed as generic error or add new key
-    }
-  } catch (err) {
-    console.error(err)
-    error(t('quiz_config.save_failed'))
-  }
 }
 
 const handleBack = () => {
@@ -366,14 +270,15 @@ const handleNext = async () => {
     const answer = answers.value[stepId]
     
     if (isSelectionType(fieldType)) {
-      // For selection types, check if at least one option is selected
       if (!hasSelection(stepId)) {
         info(t('form_module.validation.select_option'))
         return
       }
       
-      // For checkbox with allowOther, the __other__ value should have text
-      if (fieldType === 'checkbox' && Array.isArray(answer) && answer.includes('__other__')) {
+      const isOtherSelected = Array.isArray(answer)
+        ? answer.includes('__other__')
+        : answer === '__other__'
+      if (isOtherSelected) {
         const otherValue = otherAnswers.value[stepId]
         if (!otherValue || !otherValue.trim()) {
           info(t('form_module.validation.specify_other'))
@@ -381,7 +286,6 @@ const handleNext = async () => {
         }
       }
     } else {
-      // For text, number, date types
       if (!answer || (typeof answer === 'string' && !answer.trim())) {
         info(t('form_module.validation.provide_answer'))
         return
@@ -396,22 +300,41 @@ const handleNext = async () => {
   }
 }
 
+const buildSubmittedAnswers = () => {
+  const resolved = {}
+  for (const [stepId, value] of Object.entries(answers.value)) {
+    const customText = typeof otherAnswers.value[stepId] === 'string'
+      ? otherAnswers.value[stepId].trim()
+      : ''
+
+    if (value === '__other__') {
+      resolved[stepId] = customText || value
+    } else if (Array.isArray(value)) {
+      resolved[stepId] = value.map(item => (item === '__other__' && customText ? customText : item))
+    } else {
+      resolved[stepId] = value
+    }
+  }
+  return resolved
+}
+
 const handleSubmit = async () => {
   submitting.value = true
   try {
+    const submittedData = buildSubmittedAnswers()
     const response = await fetch(`${API_BASE_URL}/events/${props.eventId}/modules/${props.module.id}/response`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: props.userId,
-        data: answers.value,
+        data: submittedData,
         otherAnswers: otherAnswers.value
       })
     })
 
     if (response.ok) {
       completed.value = true
-      emit('complete', answers.value)
+      emit('complete', submittedData)
     } else {
       error(t('form_module.error_submit'))
     }
@@ -429,7 +352,6 @@ const handleSubmit = async () => {
 
 * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
 
-/* ── Shell ── */
 .form-module {
   width: 100%;
   height: 100%;
@@ -442,7 +364,6 @@ const handleSubmit = async () => {
   background: #0d0d0f;
 }
 
-/* ── Progress bar ── */
 .progress-bar {
   width: 100%;
   height: 4px;
@@ -457,7 +378,6 @@ const handleSubmit = async () => {
   border-radius: 0 2px 2px 0;
 }
 
-/* ── Scrollable area ── */
 .scroll-content {
   width: 100%;
   display: flex;
@@ -473,9 +393,8 @@ const handleSubmit = async () => {
 .scroll-content::-webkit-scrollbar-track { background: transparent; }
 .scroll-content::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
 
-/* ── Step counter ── */
 .step-counter {
-  color: #444;
+  color: #a8a8be;
   margin-bottom: 20px;
   font-size: 11px;
   font-weight: 700;
@@ -484,7 +403,6 @@ const handleSubmit = async () => {
   align-self: flex-start;
 }
 
-/* ── Message card ── */
 .message-card {
   background: #161619;
   border-radius: 20px;
@@ -504,7 +422,6 @@ const handleSubmit = async () => {
   font-weight: 500;
 }
 
-/* ── Field card ── */
 .field-card {
   background: #161619;
   border-radius: 20px;
@@ -521,7 +438,6 @@ const handleSubmit = async () => {
   line-height: 1.4;
 }
 
-/* ── Text / Number / Date inputs ── */
 .field-input {
   background: #0d0d0f;
   border-radius: 14px;
@@ -547,9 +463,8 @@ const handleSubmit = async () => {
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
-.field-input::placeholder { color: #363640; }
+.field-input::placeholder { color: #9494ab; opacity: 1; }
 
-/* ── Selection options (radio + checkbox) ── */
 .selection-options {
   display: flex;
   flex-direction: column;
@@ -573,7 +488,6 @@ const handleSubmit = async () => {
   background: #111115;
 }
 
-/* selected state: full border highlight */
 .selection-option:has(.selection-indicator.selected) {
   border-color: var(--ops-blue);
   background: rgba(99, 102, 241, 0.05);
@@ -624,7 +538,6 @@ const handleSubmit = async () => {
   margin-top: 12px;
 }
 
-/* ── Dropdown ── */
 .dropdown-select {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236366f1' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
@@ -639,7 +552,6 @@ const handleSubmit = async () => {
   color: #f0f0f8;
 }
 
-/* ── Footer ── */
 .footer {
   position: absolute;
   bottom: 0;
@@ -695,31 +607,6 @@ const handleSubmit = async () => {
 .next-button:active:not(:disabled) { transform: translateY(0); }
 .next-button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* ── Template button ── */
-.template-button {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  padding: 7px 12px;
-  background: #1a1a2a;
-  border: 1px solid #2a2a45;
-  border-radius: 10px;
-  color: #2d8cff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
-  font-family: 'Inter', sans-serif;
-}
-
-.template-button:hover {
-  background: #1e1e35;
-  border-color: var(--ops-blue);
-}
-
-/* ── Completed view ── */
 .completed-view {
   display: flex;
   flex-direction: column;
@@ -760,143 +647,26 @@ const handleSubmit = async () => {
 
 .completed-text {
   font-size: 16px;
-  color: #888;
+  color: #c7c7d8;
   margin-bottom: 6px;
   line-height: 1.5;
 }
 
 .completed-sub {
   font-size: 13px;
-  color: #444;
+  color: #a1a1b5;
   font-style: italic;
 }
 
-/* ── Empty view ── */
 .empty-view {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 1;
-  color: #444;
+  color: #a8a8be;
   font-size: 14px;
 }
 
-/* ── Modal overlay ── */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 100;
-  backdrop-filter: blur(4px);
-}
-
-.dialog {
-  background: #161619;
-  border-radius: 22px;
-  padding: 26px 24px;
-  width: 88%;
-  max-width: 400px;
-  border: 1px solid #2a2a35;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
-}
-
-.dialog-title {
-  font-size: 18px;
-  font-weight: 800;
-  color: #fff;
-  margin-bottom: 18px;
-  text-align: center;
-  letter-spacing: -0.3px;
-}
-
-.template-list {
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.template-list::-webkit-scrollbar { width: 4px; }
-.template-list::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
-
-.loading-templates {
-  display: flex;
-  justify-content: center;
-  padding: 20px;
-}
-
-.template-item-wrapper {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-  gap: 8px;
-}
-
-.template-item {
-  flex: 1;
-  background: #0d0d0f;
-  border: 1px solid #2a2a35;
-  border-radius: 14px;
-  padding: 14px 16px;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
-}
-
-.template-item:hover {
-  background: #111115;
-  border-color: var(--ops-blue);
-}
-
-.template-item-name {
-  font-size: 15px;
-  font-weight: 700;
-  color: #f0f0f8;
-  margin-bottom: 2px;
-}
-
-.template-item-desc {
-  font-size: 13px;
-  color: #555;
-  line-height: 1.4;
-}
-
-.delete-template-btn {
-  padding: 8px;
-  background: none;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  opacity: 0.6;
-  transition: opacity 0.2s;
-  flex-shrink: 0;
-}
-.delete-template-btn:hover { opacity: 1; }
-
-.no-templates {
-  color: #444;
-  text-align: center;
-  padding: 24px;
-  font-size: 14px;
-}
-
-.dialog-close-btn {
-  margin-top: 16px;
-  padding: 14px;
-  background: #1e1e26;
-  border: 1px solid #2a2a35;
-  border-radius: 14px;
-  width: 100%;
-  color: #aaa;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-  font-family: 'Inter', sans-serif;
-}
-.dialog-close-btn:hover { background: #252530; color: #fff; }
-
-/* ── Spinner ── */
 .loading-spinner-small {
   width: 20px;
   height: 20px;

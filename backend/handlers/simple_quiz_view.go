@@ -1,16 +1,32 @@
 package handlers
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/user/go-expo-sample/backend/models"
 )
 
-// publicSimpleQuizState filters the session per role.
-// host: full except player secrets/answer texts? Host sees counts + progress + questions without notes.
-// player: current question (no notes; correct answer only if revealed+allowed), own submitted flag, published leaderboard.
-// judge: never called here (queue endpoint is separate); state gives progress only.
-// projector: lobby/question/counts/revealed/published leaderboard.
+func simpleQuizCurrentPublicQuestion(s *models.SimpleQuizSession) map[string]any {
+	if s.Status != models.SimpleQuizStateQuestionOpen && s.Status != models.SimpleQuizStateAnswersLocked {
+		return nil
+	}
+	if s.CurrentIndex < 0 || s.CurrentIndex >= len(s.Questions) {
+		return nil
+	}
+	q := s.Questions[s.CurrentIndex]
+	cq := map[string]any{
+		"text": q.Text, "imageId": q.ImageID, "imageAlt": q.ImageAlt,
+		"points": q.Points, "timeLimit": q.TimeLimit,
+		"revealed": s.Revealed[s.CurrentIndex],
+	}
+	if s.AllowReveal && s.Revealed[s.CurrentIndex] && strings.TrimSpace(q.CorrectAnswerText) != "" {
+		cq["correctAnswer"] = q.CorrectAnswerText
+	}
+	return cq
+}
+
 func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) map[string]any {
 	if s == nil {
 		return map[string]any{"status": "inactive"}
@@ -47,39 +63,43 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 	case "host":
 		qs := make([]map[string]any, 0, len(s.Questions))
 		for i, q := range s.Questions {
-			qs = append(qs, map[string]any{
+			item := map[string]any{
 				"id": i, "questionId": q.ID, "text": q.Text,
 				"imageId": q.ImageID, "imageAlt": q.ImageAlt,
 				"points": q.Points, "timeLimit": q.TimeLimit,
 				"hasCorrectAnswer": strings.TrimSpace(q.CorrectAnswerText) != "",
 				"revealed":         s.Revealed[i],
-			})
+			}
+			if s.AllowReveal && s.Revealed[i] && strings.TrimSpace(q.CorrectAnswerText) != "" {
+				item["correctAnswer"] = q.CorrectAnswerText
+			}
+			qs = append(qs, item)
 		}
 		base["questions"] = qs
 		names := make([]map[string]any, 0, len(s.Players))
 		for _, p := range s.Players {
 			names = append(names, map[string]any{"playerId": p.ID, "nickname": p.Nickname, "participantId": p.ParticipantID})
 		}
+		slices.SortFunc(names, func(a, b map[string]any) int {
+			na, _ := a["nickname"].(string)
+			nb, _ := b["nickname"].(string)
+			if c := cmp.Compare(strings.ToLower(na), strings.ToLower(nb)); c != 0 {
+				return c
+			}
+			pa, _ := a["playerId"].(string)
+			pb, _ := b["playerId"].(string)
+			return cmp.Compare(pa, pb)
+		})
 		base["playerList"] = names
 		base["gradingComplete"] = s.GradingComplete()
 		base["working"] = s.ComputeWorkingResults()
 		return base
 	case "player":
-		// Current question without notes/correct answer unless revealed.
-		var cur any
-		if s.CurrentIndex >= 0 && s.CurrentIndex < len(s.Questions) {
-			q := s.Questions[s.CurrentIndex]
-			cq := map[string]any{
-				"text": q.Text, "imageId": q.ImageID, "imageAlt": q.ImageAlt,
-				"points": q.Points, "timeLimit": q.TimeLimit,
-				"revealed": s.Revealed[s.CurrentIndex],
-			}
-			if s.AllowReveal && s.Revealed[s.CurrentIndex] && strings.TrimSpace(q.CorrectAnswerText) != "" {
-				cq["correctAnswer"] = q.CorrectAnswerText
-			}
-			cur = cq
+		if cur := simpleQuizCurrentPublicQuestion(s); cur != nil {
+			base["question"] = cur
+		} else {
+			base["question"] = nil
 		}
-		base["question"] = cur
 		if playerID != "" {
 			submitted := false
 			for _, a := range s.Answers {
@@ -90,22 +110,13 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 			}
 			base["submitted"] = submitted
 		}
-		// Published personal + leaderboard is delivered via results endpoint;
-		// include leaderboard here for convenience once published.
 		return base
-	default: // projector, judge-state, anonymous
-		qs := make([]map[string]any, 0, len(s.Questions))
-		for i, q := range s.Questions {
-			item := map[string]any{
-				"text": q.Text, "imageId": q.ImageID, "imageAlt": q.ImageAlt,
-				"points": q.Points, "timeLimit": q.TimeLimit, "revealed": s.Revealed[i],
-			}
-			if s.AllowReveal && s.Revealed[i] && strings.TrimSpace(q.CorrectAnswerText) != "" {
-				item["correctAnswer"] = q.CorrectAnswerText
-			}
-			qs = append(qs, item)
+	default:
+		if cur := simpleQuizCurrentPublicQuestion(s); cur != nil {
+			base["question"] = cur
+		} else {
+			base["question"] = nil
 		}
-		base["questions"] = qs
 		return base
 	}
 }

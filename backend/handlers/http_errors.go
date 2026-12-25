@@ -26,6 +26,19 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	return nil
 }
 
+func decodeOptionalJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	if r.Body == nil || r.Body == http.NoBody {
+		return nil
+	}
+	if err := decodeJSON(w, r, dst); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		return err
+	}
+	return nil
+}
+
 func writeRequestError(w http.ResponseWriter, err error, status int) {
 	if errors.Is(err, postgres.ErrInvalidValue) {
 		http.Error(w, "Points must be finite", http.StatusBadRequest)
@@ -39,19 +52,27 @@ func writeRequestError(w http.ResponseWriter, err error, status int) {
 		http.Error(w, "Conflict", http.StatusConflict)
 		return
 	}
+	if errors.Is(err, postgres.ErrUnauthorized) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 	if errors.Is(err, postgres.ErrNotFound) {
 		http.Error(w, "Not found", http.StatusNotFound)
 		return
 	}
-	slog.Error("request failed", "status", status, "error", err)
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
+		slog.Debug("request body too large", "error", err)
 		http.Error(w, "Request body too large", http.StatusRequestEntityTooLarge)
 		return
 	}
 	if status == http.StatusBadRequest {
+		slog.Debug("bad request", "error", err)
 		http.Error(w, "Invalid request", status)
 		return
+	}
+	if status >= http.StatusInternalServerError {
+		slog.Error("request failed", "status", status, "error", err)
 	}
 	http.Error(w, "Internal server error", status)
 }

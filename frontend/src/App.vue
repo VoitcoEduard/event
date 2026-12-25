@@ -1,30 +1,27 @@
 <template>
   <div class="app-container" :class="{ 'admin-app-container': adminAppearanceActive }">
     <router-view />
-    <AdminThemeToggle v-if="adminAppearanceActive" />
     <Toast />
+    <AppDialogHost />
   </div>
 </template>
 
 <script setup>
 import { onMounted } from 'vue'
 import { API_BASE_URL, getUserId } from './utils'
+import { safeSessionGet, safeSessionSet } from './utils/storage'
 import Toast from './components/Toast.vue'
-import AdminThemeToggle from './components/AdminThemeToggle.vue'
+import AppDialogHost from './components/AppDialogHost.vue'
 import { useAdminTheme } from './composables/useAdminTheme'
 
 const { adminAppearanceActive } = useAdminTheme()
 
 onMounted(() => {
-  if (!sessionStorage.getItem('currentScreen')) {
-    sessionStorage.setItem('currentScreen', 'main')
+  if (!safeSessionGet('currentScreen')) {
+    safeSessionSet('currentScreen', 'main')
   }
 
-  let uid = localStorage.getItem('userId')
-  if (!uid) {
-    uid = 'user_' + Math.random().toString(36).substr(2, 9)
-    localStorage.setItem('userId', uid)
-  }
+  getUserId()
 })
 
 defineExpose({ getUserId })

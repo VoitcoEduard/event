@@ -1,0 +1,990 @@
+{
+  "lang": "ro",
+  "translation": "Cornilescu",
+  "items": [
+    {
+      "id": "ro-easy-001",
+      "name": "Mefiboșet",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Fiul lui Ionatan, olog de amândouă picioarele, pe care împăratul David l-a primit la masa lui.",
+      "refs": [
+        "2 Sam 4:4",
+        "2 Sam 9:6-7"
+      ]
+    },
+    {
+      "id": "ro-easy-002",
+      "name": "Zacheu",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Mai-marele vameșilor din Ierihon, mic de statură, care s-a suit într-un dud ca să-L vadă pe Isus.",
+      "refs": [
+        "Luca 19:2-5"
+      ]
+    },
+    {
+      "id": "ro-easy-003",
+      "name": "Bartimeu",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Cerșetorul orb din Ierihon, fiul lui Timeu, pe care Isus l-a vindecat pe drum.",
+      "refs": [
+        "Marc 10:46-52"
+      ]
+    },
+    {
+      "id": "ro-easy-004",
+      "name": "Nebucadnețar",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Împăratul Babilonului care a cucerit Ierusalimul și a înălțat un chip de aur în valea Dura.",
+      "refs": [
+        "2 Împ 24:1",
+        "Dan 3:1"
+      ]
+    },
+    {
+      "id": "ro-easy-005",
+      "name": "Melchisedec",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Împăratul Salemului și preot al Dumnezeului Preaînalt, care l-a binecuvântat pe Avram.",
+      "refs": [
+        "Gen 14:18-19",
+        "Evr 7:1"
+      ]
+    },
+    {
+      "id": "ro-easy-006",
+      "name": "Gomora",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Cetate din câmpia Iordanului nimicită de Dumnezeu cu foc și pucioasă împreună cu Sodoma.",
+      "refs": [
+        "Gen 19:24"
+      ]
+    },
+    {
+      "id": "ro-easy-007",
+      "name": "Betleem",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Cetatea lui David din Iudeea unde s-a născut Domnul Isus Hristos.",
+      "refs": [
+        "Mica 5:2",
+        "Mat 2:1"
+      ]
+    },
+    {
+      "id": "ro-easy-008",
+      "name": "Golgota",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Locul numit „Locul Căpățânii”, unde a fost răstignit Isus în afara Ierusalimului.",
+      "refs": [
+        "Mat 27:33",
+        "Ioan 19:17"
+      ]
+    },
+    {
+      "id": "ro-easy-009",
+      "name": "Mană",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "Hrana albă, ca o sămânță de coriandru, cu care Dumnezeu i-a hrănit pe israeliți în pustie timp de patruzeci de ani.",
+      "refs": [
+        "Exod 16:31",
+        "Exod 16:35"
+      ]
+    },
+    {
+      "id": "ro-easy-010",
+      "name": "Urim și Tumim",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "Obiecte sfinte așezate în pieptarul de judecată al marelui preot pentru a cere sfatul lui Dumnezeu.",
+      "refs": [
+        "Exod 28:30",
+        "Num 27:21"
+      ]
+    },
+    {
+      "id": "ro-easy-011",
+      "name": "Aurelius",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: împărat și filosof roman stoic (Marc Aureliu), care nu apare nicăieri în traducerea Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-012",
+      "name": "Tiberiu-Cezarion",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: combinație inventată între împăratul Tiberiu și Ptolemeu Cezarion, absentă din Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-013",
+      "name": "Tobit",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: personaj principal al unei cărți apocrife (deuterocanonice) care nu face parte din canonul Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-014",
+      "name": "Macabeu",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: supranumele lui Iuda Macabeul din cărțile apocrife ale Macabeilor, neincluse în Biblia Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-015",
+      "name": "Valhalla",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Nume fals: tărâm mitologic nordic al războinicilor căzuți, fără nicio legătură cu geografia biblică.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-016",
+      "name": "Atlantida",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Nume fals: insulă legendară descrisă de Platon, care nu există în textul biblic.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-017",
+      "name": "El Dorado",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Nume fals: cetate legendară de aur din America de Sud, străină de textul Scripturii.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-018",
+      "name": "Excalibur",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "Nume fals: sabia mitică a regelui Arthur din legendele britanice, absentă din Biblie.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-019",
+      "name": "Ambrosia",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "Nume fals: hrana zeilor din mitologia greacă, adesea confundată cu mana biblică, dar inexistentă în Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-020",
+      "name": "Golem",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "other",
+      "summary": "Nume fals: făptură de lut din folclorul medieval evreiesc, nu un termen sau obiect din Biblia Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-001",
+      "name": "Cloe",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Femeie creștină din Corint ale cărei rude i-au dat de știre apostolului Pavel despre dezbinările din biserică.",
+      "refs": [
+        "1 Cor 1:11"
+      ]
+    },
+    {
+      "id": "ro-medium-002",
+      "name": "Linus",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Credincios din Roma care îi trimite salutări lui Timotei prin a doua epistolă a lui Pavel.",
+      "refs": [
+        "2 Tim 4:21"
+      ]
+    },
+    {
+      "id": "ro-medium-003",
+      "name": "Claudia",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Creștină din Roma menționată de apostolul Pavel alături de Eubul, Pudent și Linus la finalul epistolei către Timotei.",
+      "refs": [
+        "2 Tim 4:21"
+      ]
+    },
+    {
+      "id": "ro-medium-004",
+      "name": "Iason",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Credincios din Tesalonic care i-a găzduit pe Pavel și pe Sila și a fost târât înaintea dregătorilor cetății.",
+      "refs": [
+        "Fapte 17:5-9",
+        "Rom 16:21"
+      ]
+    },
+    {
+      "id": "ro-medium-005",
+      "name": "Ruf",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Fiul lui Simon din Cirene și credincios ales în Domnul, salutat de Pavel în Epistola către Romani.",
+      "refs": [
+        "Marc 15:21",
+        "Rom 16:13"
+      ]
+    },
+    {
+      "id": "ro-medium-006",
+      "name": "Felix",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Guvernatorul roman al Iudeii înaintea căruia a fost adus apostolul Pavel pentru a fi judecat la Cezareea.",
+      "refs": [
+        "Fapte 23:24",
+        "Fapte 24:24-25"
+      ]
+    },
+    {
+      "id": "ro-medium-007",
+      "name": "Gomer",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Fiica lui Diblaim, luată de soție de prorocul Osea ca semn profetic pentru Israel.",
+      "refs": [
+        "Osea 1:3"
+      ]
+    },
+    {
+      "id": "ro-medium-008",
+      "name": "Tiglat-Pileser",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Împărat al Asiriei care a cucerit mai multe cetăți ale lui Israel în zilele lui Pecah și a primit daruri de la Ahaz.",
+      "refs": [
+        "2 Împ 15:29",
+        "2 Împ 16:7"
+      ]
+    },
+    {
+      "id": "ro-medium-009",
+      "name": "Nehuștan",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Numele dat de împăratul Ezechia șarpelui de aramă făcut de Moise, pe care l-a sfărâmat fiindcă israeliții îi ardeau tămâie.",
+      "refs": [
+        "2 Împ 18:4"
+      ]
+    },
+    {
+      "id": "ro-medium-010",
+      "name": "Betfaghe",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Sat de lângă Muntele Măslinilor, aproape de Ierusalim, de unde ucenicii au adus măgărița și mânzul pentru Isus.",
+      "refs": [
+        "Mat 21:1",
+        "Marc 11:1"
+      ]
+    },
+    {
+      "id": "ro-medium-011",
+      "name": "Pliniu",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: scriitor și guvernator roman (Pliniu cel Tânăr) care a scris despre creștini, dar nu apare în Biblie.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-012",
+      "name": "Seneca",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: filosof stoic roman, fratele lui Galion din Fapte 18, însă Seneca însuși nu este menționat în Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-013",
+      "name": "Tacit",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: istoric roman care a consemnat răstignirea lui Hristos, dar nu figurează în textul Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-014",
+      "name": "Hammurabi",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: rege celebru al Babilonului antic și autor al unui cod de legi, absent din Biblia Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-015",
+      "name": "Gilgameș",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: erou al epopeii mesopotamiene despre potop, nu un personaj din cartea Genezei sau din Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-016",
+      "name": "Zoroastru",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: întemeietorul religiei zoroastriene din Persia antică, nemenționat nicăieri în Biblie.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-017",
+      "name": "Bet-Șalomon",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Nume fals: toponim inventat prin alăturarea prefixului ebraic „Bet-” (casa) și a numelui „Șalomon”; nu există în Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-018",
+      "name": "En-Gomora",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Nume fals: combinație fictivă între „En-” (izvor, ca în En-Ghedi) și cetatea Gomora, absentă din Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-019",
+      "name": "Merodac-Nabu",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: alăturare inventată a două zeități babiloniene (Merodac și Nabu), inexistentă în Biblia Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-020",
+      "name": "Șalman-Pileser",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: hibrid fictiv între numele împăraților asirieni Salmanasar și Tiglat-Pileser, absent din textul biblic.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-001",
+      "name": "Maher-Șalal-Haș-Baz",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fiul prorocului Isaia, al cărui nume lung înseamnă „Grăbește-te de prădează, aruncă-te asupra prăzii”.",
+      "refs": [
+        "Is 8:1-3"
+      ]
+    },
+    {
+      "id": "ro-hard-002",
+      "name": "Țafnat-Paeneah",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Numele egiptean dat lui Iosif de către Faraon după ce i-a tălmăcit visele.",
+      "refs": [
+        "Gen 41:45"
+      ]
+    },
+    {
+      "id": "ro-hard-003",
+      "name": "Cușan-Rișataim",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Împăratul Mesopotamiei care i-a asuprit pe israeliți opt ani, până când Domnul l-a ridicat pe Otniel să-i izbăvească.",
+      "refs": [
+        "Jud 3:8-10"
+      ]
+    },
+    {
+      "id": "ro-hard-004",
+      "name": "Cheren-Hapuc",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Cea de-a treia fiică născută lui Iov după încercarea lui, vestită alături de surorile ei pentru frumusețea ei.",
+      "refs": [
+        "Iov 42:14-15"
+      ]
+    },
+    {
+      "id": "ro-hard-005",
+      "name": "Șear-Iașub",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Fiul prorocului Isaia, al cărui nume înseamnă „O rămășiță se va întoarce”, care l-a însoțit la întâlnirea cu Ahaz.",
+      "refs": [
+        "Is 7:3"
+      ]
+    },
+    {
+      "id": "ro-hard-006",
+      "name": "Iulia",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Femeie creștină din Roma salutată de apostolul Pavel împreună cu Filolog în Epistola către Romani.",
+      "refs": [
+        "Rom 16:15"
+      ]
+    },
+    {
+      "id": "ro-hard-007",
+      "name": "Sargon",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Împărat al Asiriei care l-a trimis pe Tartan să bată Asdodul și să-l ia, menționat o singură dată în Vechiul Testament.",
+      "refs": [
+        "Is 20:1"
+      ]
+    },
+    {
+      "id": "ro-hard-008",
+      "name": "Marcu",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Ucenic și colaborator apropiat al lui Pavel și Petru, numit și Ioan Marcu, autorul celei de-a doua Evanghelii.",
+      "refs": [
+        "Fapte 12:12",
+        "2 Tim 4:11",
+        "1 Pet 5:13"
+      ]
+    },
+    {
+      "id": "ro-hard-009",
+      "name": "Chedorlaomer",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Împăratul Elamului care a purtat război împotriva cetăților din câmpia Iordanului și l-a luat rob pe Lot.",
+      "refs": [
+        "Gen 14:1-12"
+      ]
+    },
+    {
+      "id": "ro-hard-010",
+      "name": "Merodac-Baladan",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Împăratul Babilonului, fiul lui Baladan, care i-a trimis o scrisoare și un dar împăratului Ezechia după vindecarea acestuia.",
+      "refs": [
+        "Is 39:1"
+      ]
+    },
+    {
+      "id": "ro-hard-011",
+      "name": "Așurbanipal",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: ultimul mare împărat al Imperiului Asirian, celebru pentru biblioteca sa din Ninive, dar nemenționat cu acest nume în Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-012",
+      "name": "Nabopolasar",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: tatăl lui Nebucadnețar și întemeietorul Imperiului Neobabilonian, absent din textul Bibliei Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-013",
+      "name": "Nabonid",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: ultimul rege al Babilonului (tatăl istoric al lui Belșațar), care nu apare cu acest nume în Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-014",
+      "name": "Șalman-Rișataim",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: combinație inventată din numele „Salmanasar” și „Cușan-Rișataim”, inexistentă în Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-015",
+      "name": "Maher-Iașub",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: amestec fictiv între numele celor doi fii ai lui Isaia („Maher-Șalal-Haș-Baz” și „Șear-Iașub”), absent din Biblie.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-016",
+      "name": "Cheren-Paeneah",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: hibrid inventat între numele fiicei lui Iov („Cheren-Hapuc”) și numele egiptean al lui Iosif („Țafnat-Paeneah”).",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-017",
+      "name": "Mefiboșet-Baal",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: combinație artificială între „Mefiboșet” și „Merib-Baal”, care nu apare în Biblia Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-018",
+      "name": "Chedor-Pileser",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: mashup inventat din „Chedorlaomer” și „Tiglat-Pileser”, absent din Vechiul Testament.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-019",
+      "name": "Hazael-Baruch",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: alăturare fictivă a numelui împăratului sirian Hazael cu cel al scribului Baruc, inexistentă în Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-020",
+      "name": "Tartan-Nehuștan",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "Nume fals: combinație inventată între titlul militar asirian „Tartan” și numele șarpelui de aramă „Nehuștan”, fără temei biblic.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-021",
+      "name": "Onisim",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Robul fugar al lui Filimon, pe care apostolul Pavel l-a trimis înapoi ca pe un frate preaiubit.",
+      "refs": [
+        "Filim 1:10",
+        "Col 4:9"
+      ]
+    },
+    {
+      "id": "ro-easy-022",
+      "name": "Eutih",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Tânărul din Troa care a căzut de la etajul al treilea în timpul predicii lui Pavel și a fost înviat.",
+      "refs": [
+        "Fapte 20:9-12"
+      ]
+    },
+    {
+      "id": "ro-easy-023",
+      "name": "Epafrodit",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Colaboratorul lui Pavel trimis de biserica din Filipi să-i slujească în temniță.",
+      "refs": [
+        "Filip 2:25-27"
+      ]
+    },
+    {
+      "id": "ro-easy-024",
+      "name": "Gamaliel",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Învățător al Legii respectat în Sinedriu, la picioarele căruia a fost crescut Pavel.",
+      "refs": [
+        "Fapte 5:34",
+        "Fapte 22:3"
+      ]
+    },
+    {
+      "id": "ro-easy-025",
+      "name": "Nicodim",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Fruntaș al iudeilor și fariseu care a venit noaptea la Isus și I-a adus smirnă la îngropare.",
+      "refs": [
+        "Ioan 3:1-2",
+        "Ioan 19:39"
+      ]
+    },
+    {
+      "id": "ro-easy-026",
+      "name": "Melchior",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: nume din tradiția târzie pentru unul dintre magi; Evangheliile nu le dau numele.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-027",
+      "name": "Baltazar",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: nume din tradiția creștină târzie pentru unul dintre magi; absent din Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-028",
+      "name": "Gaspar",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: nume tradițional atribuit unuia dintre magi, dar inexistent în Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-029",
+      "name": "Veronica",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: personaj din tradiția medievală; nu apare în traducerea Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-030",
+      "name": "Longinus",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: nume dat ulterior sutașului roman de la cruce; în Biblie rămâne nenumit.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-031",
+      "name": "Lilit",
+      "isTrue": false,
+      "difficulty": "easy",
+      "category": "person",
+      "summary": "Nume fals: figură din folclorul extrabiblic; nu există ca nume propriu în Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-easy-032",
+      "name": "Ghetsimani",
+      "isTrue": true,
+      "difficulty": "easy",
+      "category": "place",
+      "summary": "Grădina de la poalele Muntelui Măslinilor unde S-a rugat Isus înainte de arestare.",
+      "refs": [
+        "Mat 26:36",
+        "Marc 14:32"
+      ]
+    },
+    {
+      "id": "ro-medium-021",
+      "name": "Trifena",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Creștină din Roma salutată de apostolul Pavel pentru osteneala ei în Domnul.",
+      "refs": [
+        "Rom 16:12"
+      ]
+    },
+    {
+      "id": "ro-medium-022",
+      "name": "Erast",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Vistiernicul cetății Corint și colaborator al lui Pavel menționat în Epistole.",
+      "refs": [
+        "Rom 16:23",
+        "2 Tim 4:20"
+      ]
+    },
+    {
+      "id": "ro-medium-023",
+      "name": "Asmodeu",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: demon din cartea apocrifă a lui Tobit, absent din canonul Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-024",
+      "name": "Casandru",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "person",
+      "summary": "Nume fals: rege macedonean după Alexandru cel Mare; nu este numit în Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-025",
+      "name": "Armaghedon",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Locul profetic al bătăliei finale menționat în cartea Apocalipsa.",
+      "refs": [
+        "Apoc 16:16"
+      ]
+    },
+    {
+      "id": "ro-medium-026",
+      "name": "En-Ghedi",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Oază din pustia de lângă Marea Moartă unde David s-a ascuns de împăratul Saul.",
+      "refs": [
+        "1 Sam 23:29",
+        "1 Sam 24:1"
+      ]
+    },
+    {
+      "id": "ro-medium-027",
+      "name": "Beelzebul",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Titlu folosit în Evanghelii pentru domnul dracilor.",
+      "refs": [
+        "Mat 12:24",
+        "Luca 11:15"
+      ]
+    },
+    {
+      "id": "ro-medium-028",
+      "name": "Efod",
+      "isTrue": true,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Veșmânt sfânt purtat de marele preot atunci când întreba pe Domnul.",
+      "refs": [
+        "Exod 28:6",
+        "1 Sam 23:9"
+      ]
+    },
+    {
+      "id": "ro-medium-029",
+      "name": "Bet-Elazar",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Nume fals: toponim inventat din prefixul „Bet-” (casa) și „Elazar”; nu există în Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-030",
+      "name": "En-Hașafat",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "place",
+      "summary": "Nume fals: combinație fictivă între „En-” (izvor) și „-șafat”; absent din Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-031",
+      "name": "Corbanot",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Nume fals: formă inventată de plural pentru „Corban” (dar închinat lui Dumnezeu).",
+      "refs": []
+    },
+    {
+      "id": "ro-medium-032",
+      "name": "Melkart",
+      "isTrue": false,
+      "difficulty": "medium",
+      "category": "other",
+      "summary": "Nume fals: zeitate feniciană a Tirului antic, nemenționată pe nume în Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-021",
+      "name": "Ahașveroș-Artaxerxe",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "person",
+      "summary": "Nume fals: combinație inventată între numele a doi împărați perși.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-022",
+      "name": "Chibrot-Hataava",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Tabără din pustie numită „mormintele poftei”, unde Israel a cerut carne.",
+      "refs": [
+        "Num 11:34"
+      ]
+    },
+    {
+      "id": "ro-hard-023",
+      "name": "Iegar-Sahaduta",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Numele aramaic dat de Laban grămezii de pietre de mărturie dintre el și Iacov.",
+      "refs": [
+        "Gen 31:47"
+      ]
+    },
+    {
+      "id": "ro-hard-024",
+      "name": "Maranata",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "Expresie aramaică folosită de Pavel la sfârșitul primei epistole către Corinteni.",
+      "refs": [
+        "1 Cor 16:22"
+      ]
+    },
+    {
+      "id": "ro-hard-025",
+      "name": "Chir-Hareset",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Capitala întărită a Moabului, menționată în cărțile Împăraților și ale lui Isaia.",
+      "refs": [
+        "2 Împ 3:25",
+        "Isa 16:7"
+      ]
+    },
+    {
+      "id": "ro-hard-026",
+      "name": "Chineret",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Numele vechi-testamentar al Mării Galileii și al unei cetăți întărite din Neftali.",
+      "refs": [
+        "Num 34:11",
+        "Ios 19:35"
+      ]
+    },
+    {
+      "id": "ro-hard-027",
+      "name": "Mene",
+      "isTrue": true,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "Primul cuvânt scris de mâna tainică pe zidul palatului lui Belșațar.",
+      "refs": [
+        "Dan 5:25-26"
+      ]
+    },
+    {
+      "id": "ro-hard-028",
+      "name": "Cartagina",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Nume fals: cetate antică din Africa de Nord, nemenționată în traducerea Cornilescu.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-029",
+      "name": "Persepolis",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Nume fals: capitală ceremonială a Imperiului Persan, absentă din Scriptură.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-030",
+      "name": "Chiriat-Baalim",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Nume fals: toponim inventat din „Chiriat-” (cetate) și pluralul „Baalim”.",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-031",
+      "name": "Rabat-Asdod",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "place",
+      "summary": "Nume fals: alăturare inventată între Raba (capitala Amonului) și Asdod (cetate filisteană).",
+      "refs": []
+    },
+    {
+      "id": "ro-hard-032",
+      "name": "Menora-Șearim",
+      "isTrue": false,
+      "difficulty": "hard",
+      "category": "other",
+      "summary": "Nume fals: compus inventat între „menora” (sfeșnic) și „șearim” (porți).",
+      "refs": []
+    }
+  ]
+}

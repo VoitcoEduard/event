@@ -1,15 +1,27 @@
 <template>
   <div class="login-page">
-    <div class="language-switcher">
-      <select v-model="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
-        <option value="en">English</option>
-        <option value="ru">Русский</option>
-        <option value="ro">Română</option>
-      </select>
+    <div class="login-utility-strip">
+      <RouterLink to="/" class="login-home-link">
+        <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
+        <span>{{ $t('solo.hub.home_link') }}</span>
+      </RouterLink>
+
+      <div class="login-utility-right">
+        <AdminThemeToggle variant="inline" />
+
+        <div class="language-switcher">
+          <select :value="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="ro">Română</option>
+          </select>
+          <AppIcon name="chevronDown" :size="14" class="utility-chevron" aria-hidden="true" />
+        </div>
+      </div>
     </div>
     <main class="login-card">
       <div class="login-logo">
-        <img src="/brand-mark.svg" width="48" height="48" alt="Event Operations" />
+        <img src="/brand-mark.svg" width="48" height="48" :alt="$t('admin_shell.brand')" />
       </div>
       <h1 class="login-title">{{ $t('login.title') }}</h1>
       <p class="login-subtitle">{{ mode === 'google' ? $t('auth.googleSubtitle') : $t('login.subtitle') }}</p>
@@ -19,28 +31,42 @@
       <form v-else-if="mode === 'dev'" @submit.prevent="handleLogin" class="login-form">
         <div class="input-group">
           <label for="password">{{ $t('login.password_label') }}</label>
-          <input
-            id="password"
-            v-model="password"
-            :type="showPassword ? 'text' : 'password'"
-            :placeholder="$t('login.password_placeholder')"
-            autocomplete="current-password"
-            :disabled="loading"
-          />
-          <button
-            type="button"
-            class="toggle-pw"
-            @click="showPassword = !showPassword"
-            :aria-label="showPassword ? 'Hide password' : 'Show password'"
-            :aria-pressed="showPassword"
-          >
-            <AppIcon :name="showPassword ? 'eyeOff' : 'eye'" :size="18" aria-hidden="true" />
-          </button>
+          <div class="password-field">
+            <input
+              id="password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              :placeholder="$t('login.password_placeholder')"
+              autocomplete="current-password"
+              :disabled="loading"
+            />
+            <button
+              type="button"
+              class="toggle-pw"
+              @click="showPassword = !showPassword"
+              :aria-label="showPassword ? $t('login.hide_password') : $t('login.show_password')"
+              :aria-pressed="showPassword"
+            >
+              <AppIcon :name="showPassword ? 'eyeOff' : 'eye'" :size="18" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <button type="submit" class="login-btn" :disabled="loading || !password">
-          <span v-if="loading" class="spinner"></span>
-          <span v-else>{{ $t('login.signin_btn') }}</span>
+        <div class="input-group">
+          <label for="dev-role">{{ $t('login.dev_role_label') }}</label>
+          <div class="role-select-wrap">
+            <select id="dev-role" v-model="devRole" :disabled="loading">
+              <option value="owner">{{ $t('auth.roles.owner') }}</option>
+              <option value="admin">{{ $t('auth.roles.admin') }}</option>
+              <option value="host">{{ $t('auth.roles.host') }}</option>
+            </select>
+            <AppIcon name="chevronDown" :size="16" class="role-chevron" aria-hidden="true" />
+          </div>
+        </div>
+
+        <button type="submit" class="login-btn" :class="{ 'is-loading': loading }" :disabled="loading || !password">
+          <span v-if="loading" class="spinner" aria-hidden="true"></span>
+          <span>{{ $t('login.signin_btn') }}</span>
         </button>
       </form>
       <p v-if="!mode && !error" class="loading-msg">{{ $t('auth.loading') }}</p>
@@ -52,27 +78,31 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import { API_BASE_URL } from '../utils/index.js'
+import { safeLocalRemove, safeLocalSet } from '../utils/storage.js'
 import { loadAuthMode, loadSession } from '../session.js'
 import AppIcon from '../components/AppIcon.vue'
+import AdminThemeToggle from '../components/AdminThemeToggle.vue'
 
 const { t, locale } = useI18n()
 const router = useRouter()
 const password = ref('')
+const devRole = ref('owner')
 const error = ref('')
 const loading = ref(false)
 const showPassword = ref(false)
 const mode = ref(null)
 
 onMounted(async () => {
-	localStorage.removeItem('adminToken')
+	safeLocalRemove('adminToken')
 	if (new URLSearchParams(window.location.search).get('error') === 'disabled') error.value = t('auth.disabled')
 	if (new URLSearchParams(window.location.search).get('error') === 'cancelled') error.value = t('auth.cancelled')
 	try { mode.value = await loadAuthMode() } catch { error.value = t('login.errors.failed') }
 })
 
-const changeLanguage = () => {
-  localStorage.setItem('userLanguage', locale.value)
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
 async function handleLogin() {
@@ -82,14 +112,14 @@ async function handleLogin() {
     const res = await fetch(`${API_BASE_URL}/auth/dev/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: password.value })
+      body: JSON.stringify({ password: password.value, role: devRole.value })
     })
     if (!res.ok) {
       error.value = t('login.errors.incorrect')
       return
     }
 		await loadSession(true)
-    router.push('/admin')
+    router.push('/games')
   } catch (e) {
     error.value = t('login.errors.failed')
   } finally {
@@ -111,41 +141,114 @@ async function handleLogin() {
            max(84px, calc(76px + env(safe-area-inset-bottom, 0px)))
            max(16px, env(safe-area-inset-left, 0px));
   box-sizing: border-box;
-  background: #0f0f13;
-  background-image: radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.12) 0%, transparent 60%),
-                    radial-gradient(ellipse at 80% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
-  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--app-hero-bg);
+  font-family: var(--app-font);
   position: relative;
 }
 
-.language-switcher {
+.login-utility-strip {
   position: absolute;
   top: max(16px, env(safe-area-inset-top, 0px));
   right: max(16px, env(safe-area-inset-right, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px));
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.login-home-link {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: border-color 0.16s, background-color 0.16s;
+}
+
+.login-home-link:hover {
+  border-color: var(--app-accent-border);
+  background: var(--admin-surface-subtle, var(--app-surface));
+}
+
+.login-utility-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.login-utility-right :deep(.admin-theme-control) {
+  height: 36px;
+  padding: 3px;
+  border-radius: 10px;
+  border-color: var(--admin-border-strong, var(--app-border-strong));
+}
+
+.login-utility-right :deep(.admin-theme-option) {
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.language-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .language-switcher select {
-  background: rgba(255, 255, 255, 0.06);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 8px 12px;
-  border-radius: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  height: 36px;
+  padding: 0 28px 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   outline: none;
-  min-block-size: 36px;
+  transition: border-color 0.16s;
+}
+
+.utility-chevron {
+  position: absolute;
+  right: 9px;
+  color: var(--admin-text-muted, var(--app-muted));
+  pointer-events: none;
+}
+
+.language-switcher select:hover,
+.language-switcher select:focus-visible,
+.login-home-link:focus-visible {
+  border-color: var(--app-accent);
+  outline: 2px solid color-mix(in srgb, var(--app-accent) 45%, transparent);
+  outline-offset: 2px;
 }
 
 .login-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  padding: clamp(24px, 6vw, 44px) clamp(20px, 5vw, 36px);
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: 10px;
+  padding: clamp(24px, 6vw, 40px) clamp(20px, 5vw, 32px);
   width: 100%;
   max-width: 400px;
   box-sizing: border-box;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
-  animation: fadeUp 0.4s ease;
+  box-shadow: var(--app-shadow-lift);
+  animation: fadeUp 0.3s ease;
 }
 
 @keyframes fadeUp {
@@ -160,20 +263,20 @@ async function handleLogin() {
 }
 
 .login-title {
-  color: #fff;
+  color: var(--admin-text, var(--app-ink));
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 800;
   text-align: center;
   margin: 0 0 8px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 .login-subtitle {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--admin-text-muted, var(--app-muted));
   text-align: center;
-  font-size: 0.9rem;
-  margin: 0 0 28px;
+  font-size: 0.92rem;
+  margin: 0 0 26px;
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -185,65 +288,103 @@ async function handleLogin() {
 }
 
 .input-group {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .input-group label {
-  color: rgba(255,255,255,0.6);
-  font-size: 0.8rem;
-  font-weight: 500;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 0.75rem;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
-.input-group input {
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.1);
+.password-field,
+.role-select-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.input-group input,
+.input-group select {
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
   border-radius: 10px;
-  color: #fff;
-  font-size: 1rem;
-  line-height: 1.25;
-  padding: 12px 44px 12px 16px;
+  color: var(--admin-text, var(--app-ink));
+  font-size: 0.98rem;
+  height: 48px;
   outline: none;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.18s, background-color 0.18s, box-shadow 0.18s;
   width: 100%;
   box-sizing: border-box;
 }
 
-.input-group input:focus {
-  border-color: rgba(20, 127, 245, 0.7);
-  background: rgba(255,255,255,0.08);
+.input-group input {
+  padding: 0 46px 0 14px;
+}
+
+.input-group select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 40px 0 14px;
+  cursor: pointer;
+}
+
+.role-chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--admin-text-muted, var(--app-muted));
+  pointer-events: none;
+}
+
+.input-group input:focus,
+.input-group select:focus {
+  border-color: var(--app-accent);
+  background: var(--app-input-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 20%, transparent);
 }
 
 .input-group input::placeholder {
-  color: rgba(255,255,255,0.25);
+  color: var(--app-placeholder);
+}
+
+.input-group select:disabled,
+.input-group input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .toggle-pw {
   position: absolute;
-  right: 6px;
-  bottom: 5px;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 36px;
-  min-inline-size: 36px;
+  width: 38px;
+  height: 38px;
   background: transparent;
   border: none;
   border-radius: 8px;
-  color: var(--admin-text-muted, rgba(255, 255, 255, 0.75));
+  color: var(--admin-text-muted, var(--app-muted));
   cursor: pointer;
-  font-size: 1rem;
   padding: 0;
   line-height: 1;
-  transition: color 0.2s, opacity 0.2s;
+  transition: color 0.16s, background-color 0.16s;
 }
 
 .toggle-pw:hover {
-  color: var(--admin-text, #fff);
+  color: var(--admin-text, var(--app-ink));
+}
+
+.toggle-pw:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
 }
 
 :global(html[data-admin-appearance="true"] .login-page .toggle-pw) {
@@ -276,19 +417,20 @@ async function handleLogin() {
 
 .login-btn {
   width: 100%;
+  height: 48px;
   box-sizing: border-box;
-  background: linear-gradient(135deg, #2d8cff, #0a6cf5);
-  border: none;
+  background: #2563eb;
+  border: 1px solid transparent;
   border-radius: 10px;
-  color: #fff;
+  color: #ffffff;
   text-decoration: none;
   text-align: center;
   justify-content: center;
   cursor: pointer;
   font-size: 1rem;
-  font-weight: 600;
-  padding: 14px;
-  transition: opacity 0.2s, transform 0.15s;
+  font-weight: 700;
+  padding: 0 16px;
+  transition: background-color 0.16s, transform 0.15s, border-color 0.16s, color 0.16s;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -296,13 +438,25 @@ async function handleLogin() {
 }
 
 .login-btn:hover:not(:disabled) {
-  opacity: 0.9;
+  background: #1d4ed8;
   transform: translateY(-1px);
 }
 
-.login-btn:disabled {
-  opacity: 0.5;
+.login-btn:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.login-btn:disabled:not(.is-loading) {
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border-color: var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text-muted, var(--app-muted));
   cursor: not-allowed;
+}
+
+.login-btn.is-loading {
+  opacity: 0.88;
+  cursor: wait;
 }
 
 .spinner {
@@ -319,26 +473,31 @@ async function handleLogin() {
   to { transform: rotate(360deg); }
 }
 
-@media (pointer: coarse) {
-  .language-switcher select {
-    min-block-size: 44px;
-    min-inline-size: 44px;
+@media (max-width: 768px), (pointer: coarse) {
+  .login-page {
+    padding-top: max(68px, calc(56px + env(safe-area-inset-top, 0px)));
+    padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
   }
 
-  .input-group input {
-    min-block-size: 44px;
-    padding: 13px 48px 13px 16px;
+  .login-utility-right :deep(.admin-theme-option) {
+    min-block-size: 0;
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .login-utility-right :deep(.admin-theme-option span) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .toggle-pw {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    right: 2px;
-    bottom: 2px;
-  }
-
-  .login-btn {
-    min-block-size: 44px;
+    width: 40px;
+    height: 40px;
+    right: 4px;
   }
 }
 </style>

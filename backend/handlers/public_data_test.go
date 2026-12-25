@@ -16,12 +16,18 @@ func TestPublicEventFiltersQuizSecretsWithoutChangingOriginal(t *testing.T) {
 	regular := models.Module{Type: models.ModuleTypeQuiz, Data: map[string]any{
 		"judgeToken": "other-token", "questions": []models.QuizQuestion{{Text: "regular", CorrectIndex: 2, JudgeNotes: "private note", CorrectAnswerText: "private answer"}},
 	}}
-	event := models.Event{Modules: []models.Module{quiz, regular}}
+	event := models.Event{
+		ID:               "evt-1",
+		Pin:              "123456",
+		OwnerUserID:      "secret-owner-id",
+		SourceTemplateID: "secret-template-id",
+		Modules:          []models.Module{quiz, regular},
+	}
 	public, err := json.Marshal(publicEvent(event))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, secret := range []string{"private-token", "other-token", "secret question", "private note", "private answer"} {
+	for _, secret := range []string{"private-token", "other-token", "secret question", "private note", "private answer", "secret-owner-id", "secret-template-id"} {
 		if strings.Contains(string(public), secret) {
 			t.Fatalf("public event contains %q: %s", secret, public)
 		}

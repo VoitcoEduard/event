@@ -111,9 +111,8 @@ control.
 - Redeploy one application and confirm other applications remain reachable.
 - Recreate the quiz container and confirm its media and database persist.
 
-The NAS stack is `docker-compose.asustor.yml`. The older generic
-`docker-compose.prod.yml` includes a project-local connector/network; do not
-deploy it alongside this shared infrastructure setup.
+The NAS stack is `docker-compose.asustor.yml`, which connects to the shared
+`edge` network managed by `docker-compose.infrastructure.yml`.
 
 References:
 - https://docs.docker.com/compose/how-tos/networking/

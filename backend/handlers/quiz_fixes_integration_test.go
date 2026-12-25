@@ -35,7 +35,7 @@ func TestQuizStateAuthorizationAndEventCacheKeys(t *testing.T) {
 		s.PlayerSignals = []models.PlayerSignal{{PlayerID: "private-id", AnswerValue: 12345}}
 	})
 	store := auth.Store{DB: db}
-	owner, err := store.EnsureDevUser(ctx)
+	owner, err := store.EnsureDevUser(ctx, "owner")
 	if err != nil {
 		t.Fatal(err)
 	}

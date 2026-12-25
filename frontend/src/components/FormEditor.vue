@@ -1,5 +1,5 @@
 <template>
-  <div class="form-editor">
+  <div class="form-editor" :class="{ 'form-editor--page-flow': pageFlow }">
     <div class="scroll-content">
       <div v-if="localTimeline.length === 0" class="empty-state">
         <AppIcon class="empty-icon" name="edit" :size="42" aria-hidden="true" />
@@ -19,7 +19,8 @@
                 class="action-icon"
                 @click="moveStep(index, 'up')"
                 :disabled="index === 0"
-                aria-label="Move step up"
+                :title="$t('form_editor.move_up')"
+                :aria-label="$t('form_editor.move_up')"
               >
                 <AppIcon name="chevronUp" :size="16" aria-hidden="true" />
               </button>
@@ -28,7 +29,8 @@
                 class="action-icon"
                 @click="moveStep(index, 'down')"
                 :disabled="index === localTimeline.length - 1"
-                aria-label="Move step down"
+                :title="$t('form_editor.move_down')"
+                :aria-label="$t('form_editor.move_down')"
               >
                 <AppIcon name="chevronDown" :size="16" aria-hidden="true" />
               </button>
@@ -36,7 +38,8 @@
                 type="button"
                 class="action-icon delete-btn"
                 @click="removeStep(step.id)"
-                aria-label="Delete step"
+                :title="$t('form_editor.delete_step')"
+                :aria-label="$t('form_editor.delete_step')"
               >
                 <AppIcon name="trash" :size="16" aria-hidden="true" />
               </button>
@@ -69,7 +72,6 @@
                 </button>
               </div>
 
-              <!-- Predefined Answers Section for Selection Types -->
               <template v-if="['radio', 'checkbox', 'dropdown'].includes(step.data.fieldType)">
                 <div class="predefined-answers-section">
                   <p class="label">{{ $t('form_editor.predefined_answers') }}</p>
@@ -98,7 +100,7 @@
                         type="button"
                         class="remove-answer-btn"
                         @click="removeAnswer(step.id, answerIndex)"
-                        aria-label="Remove answer"
+                        :aria-label="$t('form_editor.remove_answer')"
                       >
                         <AppIcon name="close" :size="14" aria-hidden="true" />
                       </button>
@@ -109,7 +111,6 @@
                     {{ $t('form_editor.add_answer') }}
                   </button>
 
-                  <!-- Allow Multiple Selections (Checkbox only) -->
                   <div v-if="step.data.fieldType === 'checkbox'" class="option-toggle">
                     <label class="toggle-label">
                       <input
@@ -121,7 +122,6 @@
                     </label>
                   </div>
 
-                  <!-- Allow 'Other' Option -->
                   <div class="option-toggle">
                     <label class="toggle-label">
                       <input
@@ -133,7 +133,6 @@
                     </label>
                   </div>
 
-                  <!-- Other Option Placeholder -->
                   <div v-if="step.data.allowOther" class="other-option-section">
                     <p class="label">{{ $t('form_editor.other_placeholder_label') }}</p>
                     <input
@@ -161,7 +160,7 @@
           </div>
         </div>
       </div>
-      <div style="height: 100px;"></div>
+      <div class="modal-bottom-spacer"></div>
     </div>
 
     <div class="action-bar">
@@ -181,31 +180,30 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { extractLabel } from '../utils/labelExtractor'
+import { useDialog } from '../composables/useDialog'
 import AppIcon from './AppIcon.vue'
 
 const { t } = useI18n()
+const { confirm: confirmDialog } = useDialog()
 const props = defineProps({
-  timeline: { type: Array, default: () => [] }
+  timeline: { type: Array, default: () => [] },
+  pageFlow: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:timeline'])
 
 const localTimeline = ref([])
 
-// Only sync from props when the array reference itself changes (e.g. loading a
-// template or opening the modal). Deep-watching props and also emitting deep
-// changes back would create an infinite reactive loop.
 watch(() => props.timeline, (newVal) => {
-  localTimeline.value = JSON.parse(JSON.stringify(newVal))
+  if (newVal === localTimeline.value) return
+  localTimeline.value = JSON.parse(JSON.stringify(newVal || []))
 }, { immediate: true })
 
-// Helper: emit the current localTimeline to the parent after each mutation.
 const emitTimeline = () => {
   emit('update:timeline', localTimeline.value)
 }
 
 const addStep = (type) => {
-  // For fields, generate a default label based on type
   const defaultLabels = {
     text: t('form_module.type_answer'),
     number: t('form_module.type_number'),
@@ -224,7 +222,6 @@ const addStep = (type) => {
       : { content: t('form_editor.welcome_msg') }
   }
   
-  // Auto-generate compact label for the field
   if (type === 'field') {
     newStep.data.compactLabel = extractLabel(defaultQuestion)
   }
@@ -238,7 +235,6 @@ const updateStep = (id, key, value) => {
     if (step.id === id) {
       const updates = { [key]: value }
       
-      // Auto-generate compact label when question/label changes
       if (key === 'label' && value) {
         updates.compactLabel = extractLabel(value)
       }
@@ -294,8 +290,15 @@ const removeAnswer = (stepId, answerIndex) => {
   emitTimeline()
 }
 
-const removeStep = (id) => {
-  if (!confirm(t('library.actions.discard_confirm'))) return
+const removeStep = async (id) => {
+  const confirmed = await confirmDialog({
+    title: t('form_editor.delete_step_title'),
+    message: t('form_editor.delete_step_confirm'),
+    confirmLabel: t('form_editor.delete_step_btn'),
+    cancelLabel: t('common.cancel'),
+    destructive: true
+  })
+  if (!confirmed) return
   localTimeline.value = localTimeline.value.filter(step => step.id !== id)
   emitTimeline()
 }
@@ -335,10 +338,24 @@ const moveStep = (index, direction) => {
 .scroll-content {
   flex: 1;
   min-height: 0;
+  overflow-y: visible;
+  padding: 0 0 24px;
+}
+
+.modal-bottom-spacer {
+  display: none;
+}
+
+.form-editor:not(.form-editor--page-flow) .scroll-content {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 20px;
   padding-bottom: 80px;
+}
+
+.form-editor:not(.form-editor--page-flow) .modal-bottom-spacer {
+  display: block;
+  height: 100px;
 }
 
 .empty-state {
@@ -535,8 +552,25 @@ const moveStep = (index, direction) => {
 .add-question { background-color: rgba(0, 122, 255, 0.1); color: #007AFF; }
 .add-message { background-color: rgba(255, 159, 10, 0.1); color: #FF9F0A; }
 
+:global(html[data-admin-appearance="true"] .form-editor .action-bar) {
+  background: var(--admin-surface) !important;
+  border-color: var(--admin-border) !important;
+}
+
+:global(html[data-admin-appearance="true"] .form-editor .add-btn.add-question) {
+  background: var(--admin-primary-solid) !important;
+  border-color: var(--admin-primary-solid) !important;
+  color: #fff !important;
+}
+
+:global(html[data-admin-appearance="true"] .form-editor .add-btn.add-message) {
+  background: var(--admin-warning-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--admin-warning) 35%, var(--admin-border)) !important;
+  color: var(--admin-warning) !important;
+}
+
 @container form-editor (inline-size <= 540px) {
-  .scroll-content {
+  .form-editor:not(.form-editor--page-flow) .scroll-content {
     padding: 12px;
     padding-bottom: 84px;
   }

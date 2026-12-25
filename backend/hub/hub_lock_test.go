@@ -66,41 +66,9 @@ func TestHostStartQuizRejectsMissingQuestions(t *testing.T) {
 	}
 }
 
-func TestHostEndTeamsSavesAndBroadcastsWithoutDeadlock(t *testing.T) {
-	h := NewQuizHub(Dependencies{})
-	h.saveTeams = func(eventID, moduleID, moduleName string) (*models.TeamResult, error) {
-		assertHubUnlocked(t, h)
-		return &models.TeamResult{EventID: eventID, ModuleID: moduleID}, nil
-	}
-	admin := &Client{EventID: "event-1", IsTeamsAdmin: true, send: make(chan []byte, 1)}
-	h.Register(admin)
-	h.processHostEndTeams(&Client{IsHost: true}, ClientMessage{Payload: map[string]any{
-		"eventId": "event-1", "moduleId": "module-1", "moduleName": "Teams",
-	}})
-	assertMessageType(t, admin.send, "teams:ended")
-}
-
-func TestParticipantJoinLoadsTeamsAndBroadcastsWithoutDeadlock(t *testing.T) {
-	h := NewQuizHub(Dependencies{})
-	h.teamsByEvent = func(_ context.Context, eventID string) ([]models.Team, error) {
-		assertHubUnlocked(t, h)
-		return []models.Team{{ID: "team-1"}}, nil
-	}
-	admin := &Client{EventID: "event-1", IsTeamsAdmin: true, send: make(chan []byte, 1)}
-	h.Register(admin)
-	participant := &Client{send: make(chan []byte, 1)}
-	h.ProcessMessage(participant, []byte(`{"type":"participant:join","payload":{"eventId":"event-1","userId":"user-1","displayName":"Alex"}}`))
-	assertMessageType(t, participant.send, "teams:available")
-	assertMessageType(t, admin.send, "participant:joined")
-}
-
-// A panic inside a message handler must not crash the server (readPump runs
-// ProcessMessage in a bare goroutine) and must not leave the hub lock held.
 func TestProcessMessageRecoversFromHandlerPanic(t *testing.T) {
 	h := NewQuizHub(Dependencies{})
 	h.mu.Lock()
-	// Partially-initialized session: Players is nil, so player:join panics on
-	// map assignment — the class of runtime bug recovery must contain.
 	h.sessions["module-1"] = &models.QuizSession{ModuleID: "module-1", State: "lobby"}
 	h.mu.Unlock()
 
@@ -110,8 +78,6 @@ func TestProcessMessageRecoversFromHandlerPanic(t *testing.T) {
 	assertHubUnlocked(t, h)
 }
 
-// A join greeting to a client whose send buffer is full must not block while
-// holding the hub lock: the stalled client is evicted and the hub stays usable.
 func TestJoinToStalledClientDoesNotHoldHubLock(t *testing.T) {
 	h := NewQuizHub(Dependencies{})
 	victim := &Client{send: make(chan []byte, 1)}
@@ -122,7 +88,6 @@ func TestJoinToStalledClientDoesNotHoldHubLock(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		// Mirrors ProcessMessage, which holds h.mu across the join handlers.
 		h.mu.Lock()
 		defer h.mu.Unlock()
 		defer close(done)
@@ -150,8 +115,6 @@ func TestJoinToStalledClientDoesNotHoldHubLock(t *testing.T) {
 	assertMessageType(t, healthy.send, "ping")
 }
 
-// A simple-quiz join greeting to a stalled client must not block readPump.
-// The stalled client is evicted and the hub stays usable.
 func TestSimpleJoinToStalledClientDoesNotBlock(t *testing.T) {
 	h := NewQuizHub(Dependencies{})
 	h.simpleQuizSessions["module-1"] = &models.SimpleQuizSession{
@@ -168,7 +131,6 @@ func TestSimpleJoinToStalledClientDoesNotBlock(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		// Called from readPump without holding h.mu.
 		h.processSimpleHostJoin(victim, ClientMessage{Payload: map[string]any{"moduleId": "module-1"}})
 	}()
 	select {
@@ -190,8 +152,6 @@ func TestSimpleJoinToStalledClientDoesNotBlock(t *testing.T) {
 	}
 }
 
-// A simple-quiz join greeting must not panic when cleanup concurrently closes
-// the client's send channel.
 func TestSimpleJoinDoesNotRaceWithConcurrentUnregister(t *testing.T) {
 	h := NewQuizHub(Dependencies{})
 	h.simpleQuizSessions["module-1"] = &models.SimpleQuizSession{
@@ -207,8 +167,6 @@ func TestSimpleJoinDoesNotRaceWithConcurrentUnregister(t *testing.T) {
 		h.Unregister(client)
 	}()
 
-	// This used to panic with "send on closed channel" when the blocking send
-	// in the simple join handler raced with Unregister or broadcast eviction.
 	h.processSimpleHostJoin(client, ClientMessage{Payload: map[string]any{"moduleId": "module-1"}})
 }
 
@@ -246,4 +204,46 @@ func TestBroadcastMarshalsOutsideHubLock(t *testing.T) {
 	h.Register(client)
 	h.BroadcastToSession("m", lockCheckingMessage{hub: h})
 	assertMessageType(t, client.send, "ping")
+}
+
+func TestSendToUnregisteredAndStalledPlayerJoinDoesNotPanic(t *testing.T) {
+	h := NewQuizHub(Dependencies{})
+	h.CreateSession("m", "e")
+	h.UpdateSession("m", func(s *models.QuizSession) {
+		s.State = "results"
+		s.CurrentIndex = 0
+		s.Questions = []models.QuizQuestion{{ID: "q0", Text: "Q0", Type: "classic", Answers: []string{"A", "B"}, CorrectIndex: 0}}
+		s.Batches = CalculateBatches(s.Questions)
+	})
+
+	disconnected := &Client{send: make(chan []byte, 1)}
+	h.Register(disconnected)
+	h.Unregister(disconnected)
+
+	h.mu.Lock()
+	if h.sendToClientLocked(disconnected, []byte(`{"type":"ping"}`)) {
+		h.mu.Unlock()
+		t.Fatal("sendToClientLocked succeeded for unregistered client")
+	}
+	h.processPlayerJoin(disconnected, ClientMessage{
+		Type:    "player:join",
+		Payload: map[string]interface{}{"moduleId": "m", "userId": "p-gone", "nickname": "Gone"},
+	})
+	h.mu.Unlock()
+
+	stalled := &Client{send: make(chan []byte, 1)}
+	stalled.send <- []byte(`full`)
+	h.Register(stalled)
+
+	h.mu.Lock()
+	h.processPlayerJoin(stalled, ClientMessage{
+		Type:    "player:join",
+		Payload: map[string]interface{}{"moduleId": "m", "userId": "p-slow", "nickname": "Slow"},
+	})
+	_, stillRegistered := h.clients[stalled]
+	h.mu.Unlock()
+
+	if stillRegistered {
+		t.Fatal("stalled client was not evicted during processPlayerJoin")
+	}
 }

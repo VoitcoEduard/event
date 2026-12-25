@@ -2,6 +2,7 @@ package hub
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"strings"
 	"time"
@@ -92,12 +93,7 @@ func (h *QuizHub) TryApplySimpleGrade(moduleID, judgeToken, by, answerID, verdic
 	}
 	return next, err
 }
-func (h *QuizHub) ApplySimpleGrade(moduleID, judgeToken, by, answerID, verdict string) *models.SimpleQuizSession {
-	s, _ := h.TryApplySimpleGrade(moduleID, judgeToken, by, answerID, verdict)
-	return s
-}
 
-// UndoSimpleGrade persists the reverted grade before removing the undo entry.
 func (h *QuizHub) UndoSimpleGrade(moduleID, judgeToken, by string) (string, string, *models.SimpleQuizSession, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -163,7 +159,7 @@ func (h *QuizHub) SubmitSimpleQuizAnswer(moduleID, playerID, secret, answerID st
 	id := answerID
 	_, err := h.tryUpdateSimpleLocked(ctx, moduleID, func(s *models.SimpleQuizSession) error {
 		p, ok := s.Players[playerID]
-		if !ok || p.Secret != secret {
+		if !ok || p.Secret == "" || subtle.ConstantTimeCompare([]byte(p.Secret), []byte(secret)) != 1 {
 			code = SimpleQuizSubmitUnknownPlayer
 			return errNoSimpleChange
 		}
@@ -217,11 +213,12 @@ func (h *QuizHub) SubmitSimpleQuizAnswer(moduleID, playerID, secret, answerID st
 }
 
 const (
-	SimpleQuizJoinOK           = "ok"
-	SimpleQuizJoinNoSession    = "no_session"
-	SimpleQuizJoinClosed       = "closed"
-	SimpleQuizJoinTaken        = "taken"
-	SimpleQuizJoinStorageError = "storage_error"
+	SimpleQuizJoinOK               = "ok"
+	SimpleQuizJoinNoSession        = "no_session"
+	SimpleQuizJoinClosed           = "closed"
+	SimpleQuizJoinTaken            = "taken"
+	SimpleQuizJoinParticipantTaken = "participant_taken"
+	SimpleQuizJoinStorageError     = "storage_error"
 )
 
 func (h *QuizHub) JoinSimpleQuiz(moduleID, nick, providedSecret, newID, newSecret string, now time.Time) (models.SimpleQuizPlayer, bool, string) {
@@ -246,7 +243,7 @@ func (h *QuizHub) JoinSimpleQuizWithParticipant(moduleID, nick, providedSecret, 
 		}
 		if providedSecret != "" {
 			for _, p := range s.Players {
-				if p.Secret == providedSecret && strings.EqualFold(p.Nickname, nick) {
+				if p.Secret != "" && subtle.ConstantTimeCompare([]byte(p.Secret), []byte(providedSecret)) == 1 && strings.EqualFold(p.Nickname, nick) {
 					p.Connected = true
 					out = *p
 					reconnected = true
@@ -258,6 +255,14 @@ func (h *QuizHub) JoinSimpleQuizWithParticipant(moduleID, nick, providedSecret, 
 			if strings.EqualFold(p.Nickname, nick) {
 				code = SimpleQuizJoinTaken
 				return errNoSimpleChange
+			}
+		}
+		if participantID != "" {
+			for _, p := range s.Players {
+				if p.ParticipantID == participantID {
+					code = SimpleQuizJoinParticipantTaken
+					return errNoSimpleChange
+				}
 			}
 		}
 		if s.Players == nil {

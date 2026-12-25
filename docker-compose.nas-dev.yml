@@ -1,7 +1,7 @@
 # NAS development is isolated from the production database and media folders.
 services:
   postgres:
-    image: postgres:18.6
+    image: postgres:18.7
     platform: linux/amd64
     restart: unless-stopped
     environment:
@@ -28,12 +28,19 @@ services:
     platform: linux/amd64
     restart: unless-stopped
     environment:
+      PORT: "8080"
       APP_ENV: development
-      AUTH_MODE: dev
-      PUBLIC_BASE_URL: ${DEV_PUBLIC_BASE_URL:?Set the development public origin}
-      DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:?Set a development password}
+      AUTH_MODE: google
+      PUBLIC_BASE_URL: ${DEV_PUBLIC_BASE_URL:?Set the HTTPS development public origin}
+      GOOGLE_CLIENT_ID: ${DEV_GOOGLE_CLIENT_ID:?Set development Google OAuth client ID}
+      GOOGLE_CLIENT_SECRET: ${DEV_GOOGLE_CLIENT_SECRET:?Set development Google OAuth client secret}
       DATABASE_URL: ${DEV_DATABASE_URL:?Set the development PostgreSQL URL}
       MEDIA_ROOT: /app/data/media
+      ML_JUDGE_PROVIDER: ${ML_JUDGE_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_DECISION_MODEL: ${GEMINI_DECISION_MODEL:-gemini-decision-1}
+      GEMINI_ESCALATION_MODEL: ${GEMINI_ESCALATION_MODEL:-gemini-4-hydrogen}
+      ACCESS_REQUEST_WEBHOOK_URL: ${ACCESS_REQUEST_WEBHOOK_URL:-}
     volumes:
       - /volume1/Docker/quiz-dev/media:/app/data/media
     ports:

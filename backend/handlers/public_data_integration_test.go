@@ -30,7 +30,7 @@ func TestPublicQuizResponsesAndAdminCacheIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := auth.Store{DB: db}
-	owner, err := store.EnsureDevUser(ctx)
+	owner, err := store.EnsureDevUser(ctx, "owner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,5 +75,11 @@ func TestPublicQuizResponsesAndAdminCacheIsolation(t *testing.T) {
 	assertPublic(request("GET", "/events/"+eventID, "", false))
 	assertPublic(request("GET", "/events/"+eventID+"/modules/"+moduleID, "", false))
 	assertPublic(request("POST", "/events/connect", `{"pin":"123456"}`, false))
-	assertPublic(request("GET", "/templates", "", false))
+	r := httptest.NewRequest("GET", "/templates", nil)
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("GET /templates unauthenticated: %d %s, want 401", w.Code, w.Body.String())
+	}
+	assertPublic(w.Body.String())
 }

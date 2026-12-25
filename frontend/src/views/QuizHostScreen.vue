@@ -1,28 +1,50 @@
 <template>
   <div class="quiz-host-screen">
     <div class="bg-layer"></div>
+
+    <header class="host-topbar">
+      <div class="host-topbar-left">
+        <a :href="backUrl" class="host-back-link" @click="goBack">
+          <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
+          <span>{{ quickGameMode ? $t('games_hub.back_to_games') : $t('host.back_to_event') }}</span>
+        </a>
+        <span v-if="hostContextLabel" class="host-topbar-context">{{ hostContextLabel }}</span>
+      </div>
+      <AdminThemeToggle variant="inline" />
+    </header>
     
-    <!-- LOBBY STATE -->
-    <div v-if="gameState === 'lobby'" class="state-container lobby-container">
+    <main v-if="gameState === 'lobby'" class="state-container lobby-container">
       <div class="lobby-header">
         <h1 class="game-title">{{ $t('quiz.host.join_title') }}</h1>
         <div class="pin-display">
           <span class="pin-label">{{ $t('quiz.host.game_pin') }}</span>
-          <span class="pin-code">{{ pinCode }}</span>
+          <span class="pin-code">{{ pinCode || '—' }}</span>
         </div>
-        <div class="qr-container">
-           <div class="qr-placeholder">{{ $t('quiz.host.qr_placeholder') }}</div>
+        <div v-if="pinCode" class="qr-container">
+          <QRCodeVue
+            :value="qrCodeUrl"
+            :size="150"
+            level="H"
+            render-as="svg"
+            role="img"
+            :aria-label="$t('host.qr_alt', { pin: pinCode })"
+          />
         </div>
         <div class="lobby-actions">
             <button type="button" class="copy-link-btn" @click="copyProjectorLink">
-                {{ $t('quiz.host.copy_link') }}
+                <AppIcon name="link" :size="16" aria-hidden="true" />
+                <span>{{ $t('quiz.host.copy_link') }}</span>
+            </button>
+            <button type="button" class="copy-link-btn copy-join-link-btn" :disabled="!pinCode" @click="copyJoinLink">
+                <AppIcon name="link" :size="16" aria-hidden="true" />
+                <span>{{ $t('games_hub.copy_join_link') }}</span>
             </button>
         </div>
       </div>
       
       <div class="players-area">
-        <div class="players-count">
-          <span><AppIcon name="teams" :size="18" aria-hidden="true" /> {{ players.length }}</span> {{ $t('quiz.host.players') }}
+        <div class="players-count" aria-live="polite">
+          <span><AppIcon name="teams" :size="18" aria-hidden="true" /> {{ players.length }}</span> {{ $t('quiz.host.players', players.length) }}
         </div>
         <div class="players-grid">
           <div v-for="player in players" :key="player.id" class="player-chip">
@@ -35,10 +57,12 @@
         <button type="button" class="start-btn" @click="startQuiz" :disabled="players.length === 0">
           {{ $t('quiz.host.start_btn') }}
         </button>
+        <p v-if="players.length === 0" class="lobby-start-hint">
+          {{ $t('host.waiting_for_players') }}
+        </p>
       </div>
-    </div>
+    </main>
 
-    <!-- GET READY STATE -->
     <div v-else-if="gameState === 'get-ready'" class="state-container get-ready-container">
       <div class="loading-content">
         <h1>{{ $t('quiz.player.get_ready') }}</h1>
@@ -46,19 +70,23 @@
       </div>
     </div>
 
-    <!-- QUESTION STATE (Active & Presenting) -->
     <div v-else-if="gameState === 'question-active' || gameState === 'question-presenting'" class="state-container question-container">
       <div class="question-header">
         <div class="timer" :class="{ 'timer-low': timeRemaining <= 5 }" v-if="gameState === 'question-active'">
           {{ timeRemaining }}
         </div>
         <div class="timer" v-else-if="gameState === 'question-presenting'" :style="explainTimeRemaining > 0 ? '' : 'font-size: 1.5rem'">
-          {{ explainTimeRemaining > 0 ? explainTimeRemaining : ($t('quiz.player.get_ready') || 'Ready!') }}
+          {{ explainTimeRemaining > 0 ? explainTimeRemaining : $t('quiz.player.get_ready') }}
         </div>
-        <div class="question-counter">{{ currentQuestionIndex + 1 }} / {{ totalQuestions }}</div>
+        <div class="question-header-right">
+          <div class="answer-counter-widget">
+            <div class="counter-value">{{ totalAnswered }}</div>
+            <div class="counter-label">{{ $t('quiz.host.answers_label') }}</div>
+          </div>
+          <div class="question-counter">{{ currentQuestionIndex + 1 }} / {{ totalQuestions }}</div>
+        </div>
       </div>
 
-      <!-- New Two-Column Layout -->
       <div v-if="isCorrectPicture" class="correct-picture-host-layout">
           <div class="cp-host-grid">
                <div 
@@ -75,7 +103,6 @@
           </div>
       </div>
 
-      <!-- WRONG PICTURES HOST LAYOUT -->
       <div v-else-if="isWrongPictures" class="wrong-picture-host-layout">
           <div class="wp-host-header">
               <h1 class="wp-host-title">{{ $t('quiz.host.wrong_picture_title') }}</h1>
@@ -87,17 +114,14 @@
       </div>
 
       <div v-else class="question-main-content">
-        <!-- LEFT COLUMN: Question Card with Optional Image -->
         <div class="question-column">
           <div class="question-card" :class="{ 'has-image': !!questionImageUrl }">
             
-            <!-- Image Background (if exists) -->
             <div v-if="questionImageUrl" class="question-image-container">
-               <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image" decoding="async" loading="eager" />
+               <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('quiz.host.question_image_alt')" class="question-image" decoding="async" loading="eager" />
                <div class="image-overlay-gradient"></div>
             </div>
 
-            <!-- Question Text Overlay -->
             <div class="question-text-overlay">
                <h2 class="question-text" :style="{ fontSize: questionFontSize }">{{ currentQuestion?.text }}</h2>
             </div>
@@ -105,11 +129,10 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: Stacked Answer Cards -->
         <div class="answers-column">
           <div v-if="isRange" class="range-projector-view">
             <div class="sbs-label sbs-label-max">
-              {{ formatNumber(currentQuestion?.rangeConfig?.maxValue) }}{{ currentQuestion?.rangeConfig?.unit }}
+              {{ formatWithUnit(currentQuestion?.rangeConfig?.maxValue, currentQuestion?.rangeConfig?.unit) }}
             </div>
             <div class="sbs-track">
               <div class="sbs-track-fill sbs-fill-anim"></div>
@@ -118,9 +141,9 @@
               </div>
             </div>
             <div class="sbs-label sbs-label-min">
-              {{ formatNumber(currentQuestion?.rangeConfig?.minValue) }}{{ currentQuestion?.rangeConfig?.unit }}
+              {{ formatWithUnit(currentQuestion?.rangeConfig?.minValue, currentQuestion?.rangeConfig?.unit) }}
             </div>
-            <div class="sbs-hint">↕ Scroll to select</div>
+            <div class="sbs-hint">↕ {{ $t('quiz.host.range_to_answer') }}</div>
           </div>
           <template v-else-if="isNumber">
             <div class="number-host-view">
@@ -137,35 +160,25 @@
                 v-show="!isTrueFalse || idx < 2"
             >
                 <AppIcon class="answer-icon" :name="getShapeIcon(idx)" :size="28" aria-hidden="true" />
-                <div class="answer-text" :style="{ fontSize: getAnswerFontSize(answer) }">{{ answer }}</div>
+                <div class="answer-text" :style="{ fontSize: getAnswerFontSize(answer) }">{{ isTrueFalse ? (idx === 0 ? $t('quiz.player.true') : $t('quiz.player.false')) : answer }}</div>
             </div>
           </template>
         </div>
       </div>
       
-      <!-- Small Answer Counter in Corner -->
-      <div class="answer-counter-widget">
-          <div class="counter-value">{{ totalAnswered }}</div>
-          <div class="counter-label">Answers</div>
-      </div>
-      
       <div class="host-controls">
-         <button v-if="timeRemaining > 0" type="button" class="control-btn" @click="endQuestionEarly">Skip Timer</button>
-         <button v-else type="button" class="control-btn primary" @click="goToResults">Go to Results</button>
+         <button v-if="timeRemaining > 0" type="button" class="control-btn" @click="endQuestionEarly">{{ $t('quiz.host.skip_timer') }}</button>
+         <button v-else type="button" class="control-btn primary" @click="goToResults">{{ $t('quiz.host.go_to_results') }}</button>
       </div>
     </div>
 
-    <!-- RESULTS STATE (no leaderboard) -->
     <div v-else-if="gameState === 'results'" class="state-container results-container-new">
        <div class="results-content-wrapper">
          <div class="question-header" style="margin-bottom: 1rem;">
-             <div class="results-mode-title">Question {{ currentQuestionIndex + 1 }} Results</div>
-             <!-- <div class="question-counter">{{ currentQuestionIndex + 1 }} / {{ totalQuestions }}</div> -->
+             <div class="results-mode-title">{{ $t('quiz.host.results_title', { num: currentQuestionIndex + 1 }) }}</div>
          </div>
 
-         <!-- CORRECT PICTURE RESULTS -->
          <div v-if="isCorrectPicture" class="correct-picture-results-host">
-           <!-- Correct image hero -->
            <div class="cp-host-correct-hero">
              <div v-for="(option, idx) in currentQuestion.imageOptions" :key="idx">
                <div v-if="isAnswerCorrect(idx)" class="cp-host-hero-frame">
@@ -176,7 +189,6 @@
                </div>
              </div>
            </div>
-           <!-- Wrong images as small thumbnails -->
            <div class="cp-host-wrong-thumbs">
              <template v-for="(option, idx) in currentQuestion.imageOptions" :key="idx">
                <div v-if="!isAnswerCorrect(idx)" class="cp-host-thumb-card">
@@ -187,10 +199,8 @@
            </div>
          </div>
 
-          <!-- WRONG PICTURES RESULTS HOST (Magnified) -->
           <div v-else-if="isWrongPictures" class="wrong-picture-results-magnified">
              <div class="wp-magnified-results-grid">
-                <!-- Left Column: Magnified Crops (70% space) -->
                 <div class="wp-magnified-column">
                     <div 
                       v-for="(target, idx) in currentQuestion.wrongPictureConfig?.targets" 
@@ -205,7 +215,6 @@
                     </div>
                 </div>
 
-                <!-- Right Column: Answer Labels (30% space) -->
                 <div class="wp-labels-column">
                     <div 
                       v-for="(target, idx) in currentQuestion.wrongPictureConfig?.targets" 
@@ -219,12 +228,11 @@
              </div>
           </div>
 
-         <!-- SLIDER RESULTS -->
           <div v-else-if="isRange" class="range-results-new">
             <div class="question-column">
               <div class="question-card" :class="{ 'has-image': !!questionImageUrl }">
                 <div v-if="questionImageUrl" class="question-image-container">
-                  <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image" decoding="async" loading="eager" />
+                  <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('quiz.host.question_image_alt')" class="question-image" decoding="async" loading="eager" />
                   <div class="image-overlay-gradient"></div>
                 </div>
                 <div class="question-text-overlay">
@@ -236,27 +244,26 @@
               <div class="range-result-timeline">
                 <div class="srt-correct-badge" :class="{ 'srt-reveal': revealCorrect }">
                   <AppIcon class="srt-check" name="check" :size="18" aria-hidden="true" />
-                  <span class="srt-value">{{ formatNumber(currentQuestion?.correctValue) }}{{ currentQuestion?.rangeConfig?.unit }}</span>
+                  <span class="srt-value">{{ formatWithUnit(currentQuestion?.correctValue, currentQuestion?.rangeConfig?.unit) }}</span>
                 </div>
-                <div class="srt-label srt-label-max">{{ formatNumber(currentQuestion?.rangeConfig?.maxValue) }}{{ currentQuestion?.rangeConfig?.unit }}</div>
+                <div class="srt-label srt-label-max">{{ formatWithUnit(currentQuestion?.rangeConfig?.maxValue, currentQuestion?.rangeConfig?.unit) }}</div>
                 <div class="srt-track">
                   <div class="srt-fill" :style="{ height: revealCorrect ? correctMarkerPercentage + '%' : '0%' }"></div>
                   <div class="srt-marker" :class="{ 'srt-marker-reveal': revealCorrect }" :style="{ bottom: correctMarkerPercentage + '%' }">
                     <div class="srt-marker-line"></div>
-                    <div class="srt-marker-bubble">{{ formatNumber(currentQuestion?.correctValue) }}{{ currentQuestion?.rangeConfig?.unit }}</div>
+                    <div class="srt-marker-bubble">{{ formatWithUnit(currentQuestion?.correctValue, currentQuestion?.rangeConfig?.unit) }}</div>
                   </div>
                 </div>
-                <div class="srt-label srt-label-min">{{ formatNumber(currentQuestion?.rangeConfig?.minValue) }}{{ currentQuestion?.rangeConfig?.unit }}</div>
+                <div class="srt-label srt-label-min">{{ formatWithUnit(currentQuestion?.rangeConfig?.minValue, currentQuestion?.rangeConfig?.unit) }}</div>
               </div>
             </div>
           </div>
 
-          <!-- NUMBER RESULTS -->
           <div v-else-if="isNumber" class="number-results-host">
             <div class="question-column">
               <div class="question-card" :class="{ 'has-image': !!questionImageUrl }">
                 <div v-if="questionImageUrl" class="question-image-container">
-                  <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image" decoding="async" loading="eager" />
+                  <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('quiz.host.question_image_alt')" class="question-image" decoding="async" loading="eager" />
                   <div class="image-overlay-gradient"></div>
                 </div>
                 <div class="question-text-overlay">
@@ -273,35 +280,32 @@
             </div>
           </div>
 
-          <!-- STANDARD QUESTION RESULTS (REDESIGNED) -->
           <div v-else class="question-main-content">
-            <!-- Left Column: Image + Distribution Overlay -->
             <div class="question-column">
-              <div class="question-card" :class="{ 'has-image': !!questionImageUrl }">
+              <div class="question-card has-distribution" :class="{ 'has-image': !!questionImageUrl }">
                 <div v-if="questionImageUrl" class="question-image-container">
-                  <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || 'Question image'" class="question-image dimmed-image" decoding="async" loading="eager" />
+                  <img :src="questionImageUrl" :alt="currentQuestion?.imageAlt || $t('quiz.host.question_image_alt')" class="question-image dimmed-image" decoding="async" loading="eager" />
                   <div class="image-overlay-gradient"></div>
-                  
-                  <!-- DISTRIBUTION OVERLAY -->
-                  <div class="distribution-overlay-container">
-                      <div class="dist-chart">
-                          <div 
-                              v-for="(count, idx) in (isTrueFalse ? 2 : 4)"
-                              :key="idx"
-                              class="dist-bar-col"
-                          >
-                              <div class="dist-bar-track">
-                                  <div 
-                                      class="dist-bar-fill"
-                                      :class="getAnswerColorClass(idx)"
-                                      :style="{ height: getBarHeight(idx) + '%' }"
-                                  ></div>
-                              </div>
-                              <div class="dist-count">{{ answerCounts[idx] || 0 }}</div>
-                              <AppIcon class="dist-icon" :name="getShapeIcon(idx)" :size="20" aria-hidden="true" />
-                          </div>
-                      </div>
-                  </div>
+                </div>
+
+                <div class="distribution-overlay-container">
+                    <div class="dist-chart">
+                        <div 
+                            v-for="(count, idx) in (isTrueFalse ? 2 : 4)"
+                            :key="idx"
+                            class="dist-bar-col"
+                        >
+                            <div class="dist-bar-track">
+                                <div 
+                                    class="dist-bar-fill"
+                                    :class="getAnswerColorClass(idx)"
+                                    :style="{ height: getBarHeight(idx) + '%' }"
+                                ></div>
+                            </div>
+                            <div class="dist-count">{{ answerCounts[idx] || 0 }}</div>
+                            <AppIcon class="dist-icon" :name="getShapeIcon(idx)" :size="20" aria-hidden="true" />
+                        </div>
+                    </div>
                 </div>
                 
                 <div class="question-text-overlay">
@@ -310,7 +314,6 @@
               </div>
             </div>
 
-            <!-- Right Column: Results Answer Cards -->
             <div class="answers-column">
                <div 
                   v-for="(answer, idx) in currentQuestion?.answers" 
@@ -323,7 +326,7 @@
                   v-show="!isTrueFalse || idx < 2"
                 >
                   <AppIcon class="answer-icon" :name="getShapeIcon(idx)" :size="28" aria-hidden="true" />
-                  <div class="answer-text" :style="{ fontSize: getAnswerFontSize(answer) }">{{ answer }}</div>
+                  <div class="answer-text" :style="{ fontSize: getAnswerFontSize(answer) }">{{ isTrueFalse ? (idx === 0 ? $t('quiz.player.true') : $t('quiz.player.false')) : answer }}</div>
                   <AppIcon v-if="isAnswerCorrect(idx)" class="result-check-icon" name="check" :size="18" aria-hidden="true" />
                 </div>
             </div>
@@ -337,7 +340,6 @@
        </div>
     </div>
 
-    <!-- LEADERBOARD STATE (beautiful animated) -->
     <div v-else-if="gameState === 'leaderboard'" class="state-container leaderboard-container" :key="leaderboardAnimKey">
       <div class="lb-bg-glow"></div>
       <div class="lb-header">
@@ -380,9 +382,7 @@
       </div>
     </div>
     
-    <!-- FINISHED STATE (final leaderboard with confetti) -->
     <div v-else-if="gameState === 'finished'" class="state-container final-container" :key="finalAnimKey">
-       <!-- Confetti particles -->
        <div class="confetti-wrap">
          <div v-for="i in 20" :key="i" class="confetti-particle" :style="getConfettiStyle(i)"></div>
        </div>
@@ -393,7 +393,6 @@
          <p class="final-subtitle">{{ $t('quiz.host.final_standings') }}</p>
        </div>
 
-       <!-- Top 3 Podium -->
        <div class="final-podium">
           <div class="final-podium-place fp-second" v-if="topPlayers[1]">
             <AppIcon class="fp-avatar" name="medal" :size="32" aria-hidden="true" />
@@ -416,7 +415,6 @@
           </div>
        </div>
 
-       <!-- Ranks 4-6 -->
        <div class="final-rest" v-if="topPlayers.length > 3">
          <div 
            v-for="(player, idx) in topPlayers.slice(3)" 
@@ -430,15 +428,22 @@
          </div>
        </div>
 
-       <button type="button" class="control-btn" @click="exitQuiz" style="margin-top: 20px; z-index: 1;">{{ $t('quiz.host.end_quiz') }}</button>
+       <div v-if="quickGameMode" class="host-controls" style="margin-top: 20px; z-index: 1;">
+         <button type="button" class="control-btn primary" @click="playAgain">
+           {{ $t('games_hub.play_again_btn') }}
+         </button>
+         <button type="button" class="control-btn" @click="finishQuickGame">
+           {{ $t('games_hub.finish_and_exit_btn') }}
+         </button>
+       </div>
+       <button v-else type="button" class="control-btn" @click="exitQuiz" style="margin-top: 20px; z-index: 1;">{{ $t('quiz.host.end_quiz') }}</button>
     </div>
 
-    <!-- Audio Player -->
     <audio ref="bgMusicPlayer" :src="fullMusicUrl" loop id="bg-music-player"></audio>
     
     <div v-if="showUnmuteButton" class="unmute-overlay">
         <button type="button" @click="enableAudio" class="unmute-btn">
-            🔊 Enable Sound
+            {{ $t('quiz.host.enable_sound') }}
         </button>
     </div>
 
@@ -448,29 +453,59 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import QRCodeVue from 'qrcode.vue'
 import { quizWS } from '../services/websocket'
 import { API_BASE_URL } from '../utils'
 import { getImageUrl } from '../services/media'
 import { useToast } from '../composables/useToast'
 import { useI18n } from 'vue-i18n'
 import { preloader } from '../utils/imagePreload'
+import { copyTextToClipboard } from '../utils/clipboard'
 import WrongPictureTargetCrop from '../components/WrongPictureTargetCrop.vue'
 import AppIcon from '../components/AppIcon.vue'
+import AdminThemeToggle from '../components/AdminThemeToggle.vue'
+import { session, isHostOrAbove } from '../session'
+import { endQuickGame } from '../services/quickGames'
+
+const props = defineProps({
+  eventName: { type: String, default: '' },
+  moduleName: { type: String, default: '' },
+  pin: { type: String, default: '' },
+  isQuickGame: { type: Boolean, default: false }
+})
 
 const route = useRoute()
 const router = useRouter()
 const eventId = route.params.eventId
 const moduleId = route.params.moduleId
+const detectedQuickGame = ref(false)
+const quickGameMode = computed(() => Boolean(props.isQuickGame || detectedQuickGame.value || route?.meta?.quickGame))
+const backToEventUrl = `/admin/events/${eventId}`
+const backUrl = computed(() => quickGameMode.value ? '/games' : backToEventUrl)
+const hostContextLabel = computed(() => (
+  quickGameMode.value
+    ? (props.moduleName || props.eventName || '')
+    : [props.eventName, props.moduleName].filter(Boolean).join(' / ')
+))
+const goBack = (event) => {
+  event?.preventDefault?.()
+  router.push(backUrl.value)
+}
 
-// State
 const gameState = ref('lobby') 
-const pinCode = ref(eventId)
+const pinCode = ref(props.pin || '')
+const qrCodeUrl = computed(() => {
+    if (!pinCode.value) return ''
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    return `${origin}/?pin=${pinCode.value}`
+})
 const players = ref([])
 const questions = ref([])
 const currentQuestionIndex = ref(0)
 const timeRemaining = ref(20)
+const explainTimeRemaining = ref(0)
 const answerCounts = ref({ 0: 0, 1: 0, 2: 0, 3: 0 }) 
-const playerSignals = ref([]) // Store signals for slider histogram
+const playerSignals = ref([])
 const realTimeAnsweredCount = ref(0)
 const totalAnswered = computed(() => {
     return realTimeAnsweredCount.value
@@ -496,21 +531,18 @@ const stopLeaderboardFrames = () => {
     leaderboardFrames.clear()
 }
 
-// Preload questions whenever loaded
 watch(questions, (newQuestions) => {
     if (Array.isArray(newQuestions) && newQuestions.length > 0) {
         preloader.preloadQuestions(newQuestions)
     }
 }, { immediate: true })
 
-// Lookahead: Preload next question immediately upon index change
 watch(currentQuestionIndex, (newIdx) => {
     if (questions.value && questions.value[newIdx + 1]) {
         preloader.preloadQuestion(questions.value[newIdx + 1])
     }
 })
 
-// Watch gameState to trigger animation
 watch(gameState, (newVal) => {
     clearTimeout(revealTimer)
     revealTimer = null
@@ -571,13 +603,11 @@ const questionImageUrl = computed(() => {
     return imageId ? getImageUrl(imageId) : null
 })
 
-// Adaptive font size calculation for question text - use all available space
 const questionFontSize = computed(() => {
     const text = currentQuestion.value?.text || ''
     const hasImage = !!questionImageUrl.value
 
     if (!hasImage) {
-        // No image - massive text centered
         if (text.length < 30) {
             return 'clamp(1.5rem, 0.9rem + 4.5vw, 3.5rem)'
         } else if (text.length < 60) {
@@ -588,7 +618,6 @@ const questionFontSize = computed(() => {
             return 'clamp(1rem, 0.65rem + 2.0vw, 2.1rem)'
         }
     } else {
-        // With image - text at bottom
         if (text.length < 30) {
             return 'clamp(1.25rem, 0.75rem + 3.5vw, 2.8rem)'
         } else if (text.length < 60) {
@@ -601,7 +630,6 @@ const questionFontSize = computed(() => {
     }
 })
 
-// Calculate individual font size for each answer card
 const getAnswerFontSize = (answerText) => {
     const text = answerText || ''
     const length = text.length
@@ -624,6 +652,14 @@ const getAnswerFontSize = (answerText) => {
 const formatNumber = (num, decimals = 0) => {
     if (num === undefined || num === null) return ''
     return Number(num).toFixed(decimals).replace(/\.0+$/, '')
+}
+
+const formatWithUnit = (num, unit, decimals = 0) => {
+    const formatted = formatNumber(num, decimals)
+    if (!formatted) return ''
+    const cleanUnit = typeof unit === 'string' ? unit.trim() : ''
+    if (!cleanUnit) return formatted
+    return /^[%°'"′″]/.test(cleanUnit) ? `${formatted}${cleanUnit}` : `${formatted} ${cleanUnit}`
 }
 
 const topPlayers = computed(() => {
@@ -674,7 +710,6 @@ const histogramBuckets = computed(() => {
 
     playerSignals.value.forEach(sig => {
         if (sig.questionIndex !== currentQuestionIndex.value) return
-        // assuming sig has answerValue
         const val = sig.answerValue !== undefined ? sig.answerValue : (sig.payload?.answerValue || 0)
         let bucketIdx = Math.floor(((val - min) / range) * bucketCount)
         if (bucketIdx < 0) bucketIdx = 0
@@ -692,17 +727,14 @@ const getHistogramBarHeight = (count) => {
 const correctMarkerPercentage = computed(() => {
     if (!isRange.value) return 0
     const q = currentQuestion.value
-    const min = q?.rangeConfig?.minValue || 0
-    const max = q?.rangeConfig?.maxValue || 100
+    const min = q?.rangeConfig?.minValue ?? 0
+    const max = q?.rangeConfig?.maxValue ?? 100
     const range = max - min
     if (range === 0) return 0
     return ((q.correctValue - min) / range) * 100
 })
 
 const isBucketCorrect = (bucketIdx) => {
-    // Highlight bucket containing correct answer?
-    // Determine which bucket correctValue falls into
-    // Re-use logic or duplicate lightly simple math
     const q = currentQuestion.value
     const min = q.rangeConfig.minValue
     const max = q.rangeConfig.maxValue
@@ -740,7 +772,6 @@ const isAnswerCorrect = (idx) => {
   return q.correctIndex === idx
 }
 
-// Timer logic
 let timerInterval
 let explainTimerInterval
 
@@ -748,14 +779,12 @@ const startLocalTimer = (duration) => {
     clearInterval(timerInterval)
     timeRemaining.value = duration
     const deadline = Date.now() + duration * 1000
-    // Only start countdown if state is active
     if (gameState.value !== 'question-active') return
     
     timerInterval = setInterval(() => {
         timeRemaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
         if (timeRemaining.value === 0) {
             clearInterval(timerInterval)
-            // Auto-transition to Results when timer hits 0
             if (gameState.value === 'question-active') {
                 goToResults()
             }
@@ -776,14 +805,11 @@ const startExplainTimer = (duration) => {
     }, 1000)
 }
 
-// Actions
 const startQuiz = () => {
     quizWS.send('host:start_quiz', { moduleId })
 }
 
 const endQuestionEarly = () => {
-    // This is a host-side visual skip, ideally backend handles text_question
-    // But for now, we can just jump to results if we want
     quizWS.send('host:show_results', { moduleId })
 }
 
@@ -793,11 +819,9 @@ const goToResults = () => {
 
 const nextState = () => {
     if (gameState.value === 'results') {
-        // Transition to Leaderboard
         quizWS.send('host:show_leaderboard', { moduleId })
     } else if (gameState.value === 'leaderboard') {
         if (isLastQuestion.value) {
-            // End quiz
             quizWS.send('host:end_quiz', { moduleId })
         } else {
             quizWS.send('host:next_question', { moduleId })
@@ -805,17 +829,32 @@ const nextState = () => {
     }
 }
 
-const exitQuiz = async () => {
-    // Reset the quiz session before exiting
+const playAgain = () => {
     quizWS.send('host:reset_quiz', { moduleId })
-    
-    // Wait a bit to ensure message is sent before disconnecting
-    await new Promise(resolve => setTimeout(resolve, 300))
-    router.push({ name: 'admin-event-details', params: { id: eventId } })
-    // Note: disconnect is handled by onUnmounted, don't call it here to avoid double-disconnect
 }
 
-// Audio State
+const endingQuickGame = ref(false)
+const finishQuickGame = async () => {
+    if (endingQuickGame.value) return
+    endingQuickGame.value = true
+    try {
+        await endQuickGame(eventId)
+        router.push('/games')
+    } catch {
+        showError(t('games_hub.end_error'))
+    } finally {
+        endingQuickGame.value = false
+    }
+}
+
+const exitQuiz = async () => {
+    if (isHostOrAbove(session.user)) {
+        quizWS.send('host:reset_quiz', { moduleId })
+        await new Promise(resolve => setTimeout(resolve, 300))
+    }
+    router.push(backToEventUrl)
+}
+
 const bgMusicPlayer = ref(null)
 const backgroundMusicUrl = ref('')
 const audioOutput = ref('projector')
@@ -827,9 +866,7 @@ const fullMusicUrl = computed(() => {
     return `${API_BASE_URL}${backgroundMusicUrl.value}`
 })
 
-// Manage Audio
 const manageAudioPlayback = async () => {
-    // Only play if output includes 'admin'
     const shouldPlay = 
         backgroundMusicUrl.value && 
         (audioOutput.value === 'admin' || audioOutput.value === 'both') &&
@@ -870,74 +907,95 @@ const enableAudio = () => {
 const { success, error: showError } = useToast()
 const { t } = useI18n()
 
-const copyProjectorLink = () => {
+const copyJoinLink = async () => {
+    if (!qrCodeUrl.value) return
+    const copied = await copyTextToClipboard(qrCodeUrl.value)
+    if (copied) {
+        success(t('games_hub.join_link_copied'))
+    } else {
+        showError(t('host.copy_link_failed'))
+    }
+}
+
+const copyProjectorLink = async () => {
     const url = `${window.location.origin}/projector/${eventId}`
-    navigator.clipboard.writeText(url)
-    success(t('quiz.host.toast.link_copied'))
+    const copied = await copyTextToClipboard(url)
+    if (copied) {
+        success(t('quiz.host.toast.link_copied'))
+    } else {
+        showError(t('host.copy_link_failed'))
+    }
 }
 
 watch(gameState, () => {
     manageAudioPlayback()
 })
 
-// WebSocket & Data Loading
 let stopped = false
 onMounted(async () => {
-    // 1. Fetch Questions & Module Config
     try {
-        const res = await fetch(`${API_BASE_URL}/events/${eventId}`)
+        const res = await fetch(`${API_BASE_URL}/events/${eventId}`, { credentials: 'include' })
         if (stopped) return
+        if (!res.ok) {
+            showError(t('games_hub.load_error'))
+            return
+        }
         const data = await res.json()
         if (stopped) return
-        pinCode.value = data.pin || eventId
+        pinCode.value = data.pin || props.pin || ''
+        if (data.kind === 'quick_game') {
+            detectedQuickGame.value = true
+        }
         const mod = data.modules?.find(m => m.id === moduleId)
         if (mod && mod.data) {
             if (mod.data.questions) {
                 questions.value = mod.data.questions
             }
-            // Music Config
             backgroundMusicUrl.value = mod.data.backgroundMusicUrl || ''
             audioOutput.value = mod.data.audioOutput || 'projector'
             manageAudioPlayback()
         }
     } catch (e) {
         console.error('Failed to load questions', e)
+        if (!stopped) showError(t('games_hub.load_error'))
     }
 
-    // Navigation during the fetch already ran onUnmounted. Registering or
-    // connecting now would undo that disconnect on the shared socket.
     if (stopped) return
 
-    // 2. Register handlers BEFORE connecting (server sends messages immediately)
     quizWS.on('cmd:error', (payload) => {
-        if (payload?.code === 'save_failed' || payload?.code === 'invalid_image_metadata') showError(payload.message)
+        if (payload?.code === 'service_busy') {
+            showError(t('common.service_busy'))
+            return
+        }
+        if (['save_failed', 'invalid_image_metadata', 'quiz_finishing', 'start_failed'].includes(payload?.code) && payload?.message) {
+            showError(payload.message)
+        }
     })
 
     quizWS.on('cmd:state', (payload) => {
-        // Handle state transitions from server
         const prevState = gameState.value
+        const prevIndex = currentQuestionIndex.value
         gameState.value = payload.state
         
         if (payload.currentIndex !== undefined) {
             currentQuestionIndex.value = payload.currentIndex
         }
         
-        // Handle transitions
         if (payload.state === 'question-active') {
-            // Restart timer when entering question state
-            if (prevState !== 'question-active' || payload.currentIndex !== currentQuestionIndex.value) {
+            if (prevState !== 'question-active' || (payload.currentIndex !== undefined && payload.currentIndex !== prevIndex)) {
                 startLocalTimer(currentQuestion.value?.timeLimit || 20)
             }
         } else if (payload.state === 'question-presenting') {
-            // Set time remaining to question time without starting timer
-            if (currentQuestion.value?.timeLimit) {
-                timeRemaining.value = currentQuestion.value.timeLimit
+            clearInterval(timerInterval)
+            if (currentQuestionIndex.value === 0) {
+                displayedScores.value = {}
             }
-            startExplainTimer(payload.timeLimit || 5) // note: payload.timeLimit in cmd:state is the ExplainTime
-            realTimeAnsweredCount.value = 0 // Reset for new question
-            answerCounts.value = { 0: 0, 1: 0, 2: 0, 3: 0 } // Reset counts to zero
-            playerSignals.value = [] // Reset slider player signals
-        } else if (payload.state === 'results') {
+            timeRemaining.value = currentQuestion.value?.timeLimit || 20
+            startExplainTimer(payload.timeLimit || 5)
+            realTimeAnsweredCount.value = 0
+            answerCounts.value = { 0: 0, 1: 0, 2: 0, 3: 0 }
+            playerSignals.value = []
+        } else {
             clearInterval(timerInterval)
             clearInterval(explainTimerInterval)
         }
@@ -953,14 +1011,10 @@ onMounted(async () => {
         manageAudioPlayback()
     })
 
-    // Listen for minimal sync updates (answer counts, player info)
     quizWS.on('sync:minimal', (payload) => {
-        // Ignore stats for an old question arriving during a new question's explain delay
         if (payload.questionIndex !== undefined && payload.questionIndex !== currentQuestionIndex.value) return;
         
-        // Update answer counts if provided
         if (payload.answerCounts) {
-            // Convert string keys from JSON to numeric keys for proper reactivity
             answerCounts.value = {
                 0: payload.answerCounts["0"] || 0,
                 1: payload.answerCounts["1"] || 0,
@@ -973,9 +1027,7 @@ onMounted(async () => {
         }
     })
 
-    // Listen for full state updates (legacy support - includes players)
     quizWS.on('state:update', (session) => {
-        // Update players
         if (session.Players || session.players) {
             const playersMap = session.Players || session.players
             players.value = Object.values(playersMap)
@@ -987,14 +1039,12 @@ onMounted(async () => {
             })
         }
         
-        // Update Player Signals (for histogram)
         if (session.PlayerSignals || session.playerSignals) {
              const signals = session.PlayerSignals || session.playerSignals
              playerSignals.value = signals.filter(s => s.questionIndex === currentQuestionIndex.value)
              realTimeAnsweredCount.value = playerSignals.value.length
         }
 
-        // Update Answer Counts
         if (session.AnswerCounts || session.answerCounts) {
              const counts = session.AnswerCounts || session.answerCounts
              answerCounts.value = {
@@ -1006,7 +1056,6 @@ onMounted(async () => {
         }
     })
 
-    // 3. Connect WS (after handlers are registered)
     quizWS.connect(moduleId, '', true)
  })
 
@@ -1016,8 +1065,6 @@ onUnmounted(() => {
     stopped = true
     clearInterval(timerInterval)
     clearInterval(explainTimerInterval)
-    // Release preloaded image references so they don't accumulate across
-    // quizzes for the lifetime of the SPA session (mirrors ProjectorView).
     preloader.clear()
     quizWS.disconnect()
     quizWS.clearHandlers()

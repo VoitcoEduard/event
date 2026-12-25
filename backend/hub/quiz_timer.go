@@ -21,7 +21,6 @@ func windowDeadlineMillis(windows []models.QuestionWindow, index int) int64 {
 	return windows[index].EndTime * 1000
 }
 
-// All timer-map changes use h.mu, including callbacks already queued by Stop.
 func (h *QuizHub) cancelQuizTransitionLocked(moduleID string) {
 	if pending := h.quizTimers[moduleID]; pending != nil {
 		pending.timer.Stop()
@@ -50,7 +49,6 @@ func (h *QuizHub) activateQuizQuestion(moduleID string, pending *quizTransition)
 	}()
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	// Identity also rejects callbacks from a replaced timer for the same question.
 	if h.closed || h.quizTimers[moduleID] != pending {
 		return
 	}
@@ -73,7 +71,7 @@ func (h *QuizHub) activateQuizQuestion(moduleID string, pending *quizTransition)
 	h.broadcastToSessionLocked(moduleID, ServerMessage{
 		Type: "cmd:state",
 		Payload: map[string]interface{}{
-			"state": "question-active", "currentIndex": idx, "timeLimit": limit, "runId": session.RunID, "serverNow": time.Now().UnixMilli(), "deadline": windowDeadlineMillis(session.QuestionWindows, idx),
+			"state": "question-active", "currentIndex": idx, "totalQuestions": len(session.Questions), "timeLimit": limit, "runId": session.RunID, "serverNow": time.Now().UnixMilli(), "deadline": windowDeadlineMillis(session.QuestionWindows, idx),
 		},
 	})
 }

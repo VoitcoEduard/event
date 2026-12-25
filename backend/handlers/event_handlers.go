@@ -3,8 +3,11 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/models"
+	"github.com/user/go-expo-sample/backend/postgres"
 	"github.com/user/go-expo-sample/backend/utils"
 )
 
@@ -14,6 +17,16 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusBadRequest)
 		return
 	}
+
+	var userID string
+	if user, ok := h.currentUser(r); ok {
+		event.OwnerUserID = user.ID
+		userID = user.ID
+	}
+	if !enforceUserCreationRateLimit(w, r, userID, "event_create", 20, time.Minute) {
+		return
+	}
+	event.Kind = models.EventKindEvent
 
 	if err := h.deps.Events.Create(r.Context(), &event); err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
@@ -28,13 +41,27 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetEvents(w http.ResponseWriter, r *http.Request) {
-	if cached, ok := eventsListCache.Get(eventsListCacheKey); ok {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write(cached)
-		return
+	kind := r.URL.Query().Get("kind")
+	if kind == "" {
+		kind = models.EventKindEvent
+	} else if kind == "all" {
+		kind = ""
+	}
+	activeOnly := r.URL.Query().Get("activeOnly") == "true"
+
+	filter := postgres.EventListFilter{
+		Kind:       kind,
+		ActiveOnly: activeOnly,
 	}
 
-	events, err := h.deps.Events.List(r.Context())
+	if user, ok := h.currentUser(r); ok {
+		scope := r.URL.Query().Get("scope")
+		if !auth.HasRole(user.Role, auth.RoleAdmin) || scope == "mine" {
+			filter.OwnerUserID = user.ID
+		}
+	}
+
+	events, err := h.deps.Events.ListFiltered(r.Context(), filter)
 	if err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
@@ -45,9 +72,9 @@ func (h *Handler) GetEvents(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	eventsListCache.Set(eventsListCacheKey, data)
 
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Write(data)
 }
 
@@ -58,20 +85,9 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check for userId in query
 	userID := r.URL.Query().Get("userId")
 	if len(userID) > 120 {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
-		return
-	}
-
-	admin := h.isAdmin(r)
-	cacheResponse := !admin
-	w.Header().Set("Cache-Control", "private, no-store")
-	cacheKey := eventCacheKey(id, userID)
-	if cached, ok := eventResponseCache.Get(cacheKey); ok && !admin {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write(cached)
 		return
 	}
 
@@ -82,10 +98,22 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Only admins or the event's owner receive the full event payload
+	// (questions and secrets included); everyone else gets the public projection.
+	privileged := h.canManageEvent(r, event)
+	cacheResponse := !privileged
+	w.Header().Set("Cache-Control", "private, no-store")
+	cacheKey := eventCacheKey(id, userID)
+	if cached, ok := eventResponseCache.Get(cacheKey); ok && !privileged {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(cached)
+		return
+	}
+
 	response := EventWithStatus{
 		Event: *event,
 	}
-	if !admin {
+	if !privileged {
 		response.Event = publicEvent(*event)
 	}
 
@@ -96,13 +124,8 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 				DisplayName: participant.DisplayName, TotalPoints: points,
 			}
 		} else {
-			// Arbitrary identities must not create entries or churn the cache.
-			// Also avoid caching a missing status after a transient lookup error.
 			cacheResponse = false
 		}
-	}
-	if cards, err := eventService.ActiveCards(r.Context(), id); err == nil {
-		response.DynamicCards = cards
 	}
 
 	data, err := json.Marshal(response)
@@ -129,6 +152,9 @@ func (h *Handler) UpdateEvent(w http.ResponseWriter, r *http.Request) {
 	if err := decodeJSON(w, r, &event); err != nil {
 		writeRequestError(w, err, http.StatusBadRequest)
 		return
+	}
+	if !h.isAdmin(r) {
+		event.OwnerUserID = ""
 	}
 
 	if err := h.deps.Events.Update(r.Context(), id, &event); err != nil {

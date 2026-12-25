@@ -1,10 +1,8 @@
 <template>
   <div class="range-wrapper" ref="wrapperEl">
 
-    <!-- LEFT: Scale + Track -->
     <div class="range-left">
 
-      <!-- Tick labels -->
       <div class="scale-col">
         <div
           v-for="tick in ticks"
@@ -17,20 +15,17 @@
         </div>
       </div>
 
-      <!-- Track -->
       <div class="track-bar" ref="trackEl">
         <div class="track-fill" :style="{ height: fillPercentage + '%' }"></div>
 
-        <!-- Correct answer marker -->
         <div
           v-if="showCorrectMarker && correctValue !== null"
           class="correct-marker"
           :style="{ bottom: correctPercentage + '%' }"
         >
-          <div class="correct-tag">{{ formatNumber(correctValue) }}{{ unit }}</div>
+          <div class="correct-tag">{{ formatWithUnit(correctValue, unit) }}</div>
         </div>
 
-        <!-- Thumb -->
         <div
           class="thumb"
           :style="{ bottom: fillPercentage + '%' }"
@@ -43,13 +38,11 @@
       </div>
     </div>
 
-    <!-- CENTER: Value display -->
     <div class="value-display">
       <span class="value-num">{{ formattedValue }}</span>
       <span v-if="unit" class="value-unit">{{ unit }}</span>
     </div>
 
-    <!-- RIGHT: Scroll wheel zone -->
     <div
       class="scroll-zone"
       :class="{ active: isScrolling, hint: !hasInteracted && !isScrolling }"
@@ -61,7 +54,6 @@
       @mousedown="onMouseDown"
       @wheel.prevent="onWheel"
     >
-      <!-- Idle hint arrows -->
       <div v-if="!hasInteracted && !isScrolling" class="hint-arrows">
         <AppIcon class="arrow arrow-up" name="chevronUp" :size="24" />
         <AppIcon class="arrow arrow-down" name="chevronDown" :size="24" />
@@ -98,14 +90,19 @@ const scrollZoneEl = ref(null)
 const isScrolling  = ref(false)
 const hasInteracted = ref(false)
 
-// ── Number helpers ─────────────────────────────────────────
 const formatNumber = (n) => {
   if (n === null || n === undefined || !Number.isFinite(Number(n))) return ''
   return Number(n).toFixed(props.decimalPlaces)
 }
+const formatWithUnit = (n, unit) => {
+  const formatted = formatNumber(n)
+  if (!formatted) return ''
+  const cleanUnit = typeof unit === 'string' ? unit.trim() : ''
+  if (!cleanUnit) return formatted
+  return /^[%°'"′″]/.test(cleanUnit) ? `${formatted}${cleanUnit}` : `${formatted} ${cleanUnit}`
+}
 const formattedValue = computed(() => formatNumber(props.modelValue))
 
-// ── Percentages ────────────────────────────────────────────
 const range = computed(() => props.max - props.min)
 const interactive = computed(() => !props.readonly && Number.isFinite(props.min) && Number.isFinite(props.max) && Number.isFinite(props.step) && props.max > props.min && props.step > 0)
 
@@ -119,7 +116,6 @@ const correctPercentage = computed(() => {
   return Math.max(0, Math.min(100, ((props.correctValue - props.min) / range.value) * 100))
 })
 
-// ── Tick marks ─────────────────────────────────────────────
 const ticks = computed(() => {
   const result = []
   const r = range.value
@@ -145,11 +141,9 @@ const ticks = computed(() => {
   return result
 })
 
-// ── Haptics ────────────────────────────────────────────────
 let lastHapticValue = null
 const buzz = () => { if (navigator.vibrate) navigator.vibrate(10) }
 
-// ── Core setter ────────────────────────────────────────────
 const applyValue = (raw) => {
   if (!interactive.value || !Number.isFinite(raw)) return
   let v = Math.max(props.min, Math.min(props.max, raw))
@@ -158,6 +152,8 @@ const applyValue = (raw) => {
   }
   const pow = Math.pow(10, props.decimalPlaces)
   v = Math.round(v * pow) / pow
+  v = Math.max(props.min, Math.min(props.max, v))
+  if (Object.is(v, -0)) v = 0
   if (v !== props.modelValue) {
     if (lastHapticValue === null || Math.abs(v - lastHapticValue) >= props.step) {
       buzz()
@@ -167,12 +163,9 @@ const applyValue = (raw) => {
   }
 }
 
-// ── Scroll sensitivity ─────────────────────────────────────
-// How many pixels of drag = full range. Larger = slower/more precise.
-const DRAG_PX_PER_FULL_RANGE = 600   // drag 600px to go 0→max
-const WHEEL_STEPS_PER_TICK = 1       // one step per wheel tick
+const DRAG_PX_PER_FULL_RANGE = 600
+const WHEEL_STEPS_PER_TICK = 1
 
-// ── Touch ──────────────────────────────────────────────────
 let touchStartY   = null
 let touchStartVal = null
 
@@ -187,7 +180,7 @@ const onTouchStart = (e) => {
 
 const onTouchMove = (e) => {
   if (!isScrolling.value || touchStartY === null) return
-  const dy    = touchStartY - e.touches[0].clientY   // up = positive = increase
+  const dy    = touchStartY - e.touches[0].clientY
   const delta = (dy / DRAG_PX_PER_FULL_RANGE) * range.value
   applyValue(touchStartVal + delta)
 }
@@ -199,7 +192,6 @@ const onTouchEnd = () => {
   if (navigator.vibrate) navigator.vibrate([15, 10, 15])
 }
 
-// ── Mouse drag ─────────────────────────────────────────────
 let activeMouseCleanup = null
 const onMouseDown = (e) => {
   if (!interactive.value) return
@@ -228,7 +220,6 @@ const onMouseDown = (e) => {
 }
 onBeforeUnmount(() => { if (activeMouseCleanup) activeMouseCleanup() })
 
-// ── Mouse wheel ────────────────────────────────────────────
 const onWheel = (e) => {
   if (!interactive.value) return
   hasInteracted.value = true
@@ -239,7 +230,6 @@ const onWheel = (e) => {
 </script>
 
 <style scoped>
-/* ── Root ──────────────────────────────────────────────────────── */
 .range-wrapper {
   display: flex;
   flex-direction: row;
@@ -252,7 +242,6 @@ const onWheel = (e) => {
   font-family: -apple-system, 'Inter', sans-serif;
 }
 
-/* ── Left panel ────────────────────────────────────────────────── */
 .range-left {
   flex: 1;
   display: flex;
@@ -262,10 +251,9 @@ const onWheel = (e) => {
   padding: 12px 0;
 }
 
-/* ── Tick scale ────────────────────────────────────────────────── */
 .scale-col {
   position: relative;
-  width: 44px;
+  width: 56px;
 }
 
 .tick-row {
@@ -278,29 +266,28 @@ const onWheel = (e) => {
 }
 
 .tick-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(255,255,255,0.3);
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.8);
   text-align: right;
-  min-width: 28px;
+  min-width: 36px;
   transition: color 0.2s;
 }
-.tick-label.active { color: rgba(255,255,255,0.9); }
+.tick-label.active { color: #ffffff; }
 
 .tick-mark {
-  width: 8px;
+  width: 10px;
   height: 2px;
   border-radius: 1px;
-  background: rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.45);
   transition: background 0.2s;
 }
-.tick-mark.active { background: rgba(255,255,255,0.75); }
+.tick-mark.active { background: #ffffff; }
 
-/* ── Track bar ─────────────────────────────────────────────────── */
 .track-bar {
   position: relative;
   width: 6px;
-  background: rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.24);
   border-radius: 6px;
   flex-shrink: 0;
 }
@@ -315,7 +302,6 @@ const onWheel = (e) => {
   transition: height 0.04s linear;
 }
 
-/* ── Thumb ─────────────────────────────────────────────────────── */
 .thumb {
   position: absolute;
   left: 50%;
@@ -348,7 +334,6 @@ const onWheel = (e) => {
   background: rgba(0,0,0,0.22);
 }
 
-/* ── Value display ─────────────────────────────────────────────── */
 .value-display {
   display: flex;
   flex-direction: column;
@@ -369,11 +354,10 @@ const onWheel = (e) => {
 .value-unit {
   font-size: 16px;
   font-weight: 600;
-  color: rgba(255,255,255,0.55);
+  color: rgba(255,255,255,0.85);
   letter-spacing: 0.03em;
 }
 
-/* ── Correct marker ────────────────────────────────────────────── */
 .correct-marker {
   position: absolute;
   left: 50%;
@@ -398,7 +382,6 @@ const onWheel = (e) => {
   white-space: nowrap;
 }
 
-/* ── Scroll zone ───────────────────────────────────────────────── */
 .scroll-zone {
   width: 64px;
   flex-shrink: 0;
@@ -417,7 +400,6 @@ const onWheel = (e) => {
   gap: 6px;
 }
 
-/* Idle hint: pulsing glow + bright border */
 @keyframes wheel-pulse {
   0%   { box-shadow: 0 0 0 0 rgba(10, 132, 255, 0.0),  0 0 0 0   rgba(10, 132, 255, 0.0); }
   30%  { box-shadow: 0 0 10px 3px rgba(10, 132, 255, 0.55), 0 0 22px 8px rgba(10, 132, 255, 0.2); }
@@ -438,7 +420,6 @@ const onWheel = (e) => {
   box-shadow: none;
 }
 
-/* ── Hint arrows ───────────────────────────────────────────────── */
 .hint-arrows {
   display: flex;
   flex-direction: column;
@@ -472,7 +453,6 @@ const onWheel = (e) => {
 .arrow-up   { animation: arrow-bob-up   1.4s ease-in-out infinite; }
 .arrow-down { animation: arrow-bob-down 1.4s ease-in-out infinite; }
 
-/* ── Notches ───────────────────────────────────────────────────── */
 .notches {
   display: flex;
   flex-direction: column;
@@ -492,7 +472,6 @@ const onWheel = (e) => {
   background: rgba(255,255,255,0.22);
 }
 
-/* The two middle notches are slightly wider/brighter — like a center indent */
 .notch.center {
   width: 42px;
   background: rgba(255,255,255,0.45);

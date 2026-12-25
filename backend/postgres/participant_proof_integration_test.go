@@ -60,3 +60,35 @@ func TestParticipantProofLinksPublishedSimpleQuizOnly(t *testing.T) {
 		t.Fatalf("reset score: %v %v", total, err)
 	}
 }
+
+func TestJoinEventParticipantJoinKeyConflictAndProfileUpdate(t *testing.T) {
+	ctx, db := startDB(t)
+	if err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	eventID := uuid.NewString()
+	if err := db.CreateEvent(ctx, &models.Event{ID: eventID, Pin: "456789", CreatedAt: time.Now().UTC()}); err != nil {
+		t.Fatal(err)
+	}
+	first, err := db.JoinEventParticipant(ctx, eventID, "dev-1", "key-alice", "Alice", map[string]any{"dept": "Eng"}, "")
+	if err != nil || first.JoinSecret == "" {
+		t.Fatalf("first join: %+v %v", first, err)
+	}
+	if _, err := db.JoinEventParticipant(ctx, eventID, "dev-2", "key-alice", "Bob", nil, ""); !errors.Is(err, postgres.ErrConflict) {
+		t.Fatalf("joinKey conflict without secret = %v, want ErrConflict", err)
+	}
+	reconnected, err := db.JoinEventParticipant(ctx, eventID, "dev-2", "key-alice", "Alice Updated", map[string]any{"dept": "Ops"}, first.JoinSecret)
+	if err != nil {
+		t.Fatalf("verified joinKey reconnect failed: %v", err)
+	}
+	if reconnected.ID != first.ID || reconnected.DisplayName != "Alice Updated" || reconnected.Profile["dept"] != "Ops" {
+		t.Fatalf("unexpected reconnected participant: %+v", reconnected)
+	}
+	preserved, err := db.JoinEventParticipant(ctx, eventID, first.ID, "key-alice", "", nil, first.JoinSecret)
+	if err != nil {
+		t.Fatalf("empty reconnect failed: %v", err)
+	}
+	if preserved.DisplayName != "Alice Updated" || preserved.Profile["dept"] != "Ops" {
+		t.Fatalf("reconnect overwrote existing metadata: %+v", preserved)
+	}
+}

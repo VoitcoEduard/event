@@ -1,6 +1,17 @@
 <template>
-  <div class="quiz-host-screen">
+  <div class="quiz-host-screen simple-quiz-host-screen">
     <div class="bg-layer"></div>
+
+    <div class="host-topbar">
+      <div class="host-topbar-left">
+        <a :href="backToEventUrl" class="host-back-link" @click="goBackToEvent">
+          <AppIcon name="arrowLeft" :size="16" aria-hidden="true" />
+          <span>{{ $t('host.back_to_event') }}</span>
+        </a>
+        <span v-if="hostContextLabel" class="host-topbar-context">{{ hostContextLabel }}</span>
+      </div>
+      <AdminThemeToggle variant="inline" />
+    </div>
 
     <div v-if="stateStatus === 'inactive' || !launched || stateStatus === 'lobby'" class="state-container lobby-container">
       <div class="lobby-header">
@@ -16,15 +27,15 @@
         <p v-if="judgeToken" class="judge-url">{{ judgeUrl }}</p>
       </div>
       <div class="players-area">
-        <div class="players-count"><span><AppIcon name="teams" :size="18" aria-hidden="true" /> {{ playersCount }}</span> {{ $t('simple_quiz.host.players') }}</div>
+        <div class="players-count"><span><AppIcon name="teams" :size="18" aria-hidden="true" /> {{ playersCount }}</span> {{ $t('simple_quiz.host.players', playersCount) }}</div>
         <div class="players-grid">
           <div v-for="p in playerList" :key="p.playerId" class="player-chip">{{ p.nickname }}</div>
         </div>
       </div>
       <p v-if="error" class="host-error">{{ error }}</p>
       <div class="lobby-footer" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-        <button v-if="!launched || stateStatus === 'inactive'" type="button" class="start-btn" @click="doLaunch">{{ $t('simple_quiz.host.start') }}</button>
-        <button v-else type="button" class="start-btn" @click="doOpen">{{ $t('simple_quiz.host.open') }} (Q{{ currentIndex + 1 }})</button>
+        <button v-if="!launched || stateStatus === 'inactive'" type="button" class="start-btn" :disabled="actionBusy" @click="doLaunch">{{ $t('simple_quiz.host.start') }}</button>
+        <button v-else type="button" class="start-btn" :disabled="actionBusy" @click="doOpen">{{ $t('simple_quiz.host.open') }} (Q{{ currentIndex + 1 }})</button>
       </div>
     </div>
 
@@ -59,7 +70,7 @@
               <span>Q{{ p.questionIndex + 1 }}</span>
               <span>{{ p.received }} / {{ p.graded }} <AppIcon name="check" :size="14" aria-hidden="true" /> / {{ p.reviewLater }}…</span>
             </div>
-            <p v-if="gradingComplete"><AppIcon name="check" :size="16" aria-hidden="true" /> {{ $t('simple_quiz.host.waiting_grading') }} ready</p>
+            <p v-if="gradingComplete"><AppIcon name="check" :size="16" aria-hidden="true" /> {{ $t('simple_quiz.host.grading_ready') }}</p>
             <p v-else>{{ $t('simple_quiz.host.waiting_grading') }}</p>
           </div>
           <div v-if="leaderboard.length" class="grading-card">
@@ -68,12 +79,12 @@
               <span>{{ i + 1 }}. {{ p.nickname }}</span><span>{{ p.totalScore }}</span>
             </div>
           </div>
-		  <div v-if="playerList.length && participantOptions.length" class="grading-card">
-			<h4>Event identities</h4>
+		  <div v-if="canManageContent && playerList.length && participantOptions.length" class="grading-card">
+			<h4>{{ $t('simple_quiz.host.event_identities') }}</h4>
 			<div v-for="p in playerList" :key="p.playerId" class="prog-row">
 				<span>{{ p.nickname }}</span>
-				<select :value="p.participantId || ''" :aria-label="`Link ${p.nickname} to an event participant`" @change="linkPlayer(p.playerId, $event)">
-					<option value="">Separate score row</option>
+				<select :value="p.participantId || ''" :aria-label="$t('simple_quiz.host.link_participant_aria', { name: p.nickname })" @change="linkPlayer(p.playerId, $event)">
+					<option value="">{{ $t('simple_quiz.host.separate_score_row') }}</option>
 					<option v-for="person in participantOptions" :key="person.id" :value="person.id">{{ person.displayName }} ({{ person.id }})</option>
 				</select>
 			</div>
@@ -85,15 +96,15 @@
       <p class="reveal-hint">{{ $t('simple_quiz.host.reveal_hint') }}</p>
 
       <div class="host-controls">
-        <button type="button" class="control-btn" @click="doOpen">{{ $t('simple_quiz.host.open') }}</button>
-        <button type="button" class="control-btn" @click="doLock">{{ $t('simple_quiz.host.lock') }}</button>
-        <button type="button" class="control-btn" @click="doNext">{{ $t('simple_quiz.host.next') }}</button>
-        <button type="button" class="control-btn" @click="doReveal">{{ $t('simple_quiz.host.reveal') }}</button>
-        <button type="button" class="control-btn" @click="doEnd">{{ $t('simple_quiz.host.end_answering') }}</button>
-        <button type="button" class="control-btn primary" @click="doPublish">{{ $t('simple_quiz.host.publish') }}</button>
-        <button type="button" class="control-btn" @click="doUpdate">{{ $t('simple_quiz.host.update_published') }}</button>
-        <button type="button" class="control-btn" @click="doComplete">{{ $t('simple_quiz.host.complete') }}</button>
-        <button v-if="stateStatus === 'paused'" type="button" class="control-btn primary" @click="doResume">{{ $t('simple_quiz.host.resume') }}</button>
+        <button type="button" class="control-btn" :disabled="actionBusy" @click="doOpen">{{ $t('simple_quiz.host.open') }}</button>
+        <button type="button" class="control-btn" :disabled="actionBusy" @click="doLock">{{ $t('simple_quiz.host.lock') }}</button>
+        <button type="button" class="control-btn" :disabled="actionBusy" @click="doNext">{{ $t('simple_quiz.host.next') }}</button>
+        <button type="button" class="control-btn" :disabled="actionBusy" @click="doReveal">{{ $t('simple_quiz.host.reveal') }}</button>
+        <button type="button" class="control-btn" :disabled="actionBusy" @click="doEnd">{{ $t('simple_quiz.host.end_answering') }}</button>
+        <button type="button" class="control-btn primary" :disabled="actionBusy" @click="doPublish">{{ $t('simple_quiz.host.publish') }}</button>
+        <button type="button" class="control-btn" :disabled="actionBusy" @click="doUpdate">{{ $t('simple_quiz.host.update_published') }}</button>
+        <button type="button" class="control-btn" :disabled="actionBusy" @click="doComplete">{{ $t('simple_quiz.host.complete') }}</button>
+        <button v-if="stateStatus === 'paused'" type="button" class="control-btn primary" :disabled="actionBusy" @click="doResume">{{ $t('simple_quiz.host.resume') }}</button>
       </div>
     </div>
   </div>
@@ -101,21 +112,46 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import * as vueRouter from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '../components/AppIcon.vue'
+import AdminThemeToggle from '../components/AdminThemeToggle.vue'
 import { quizWS } from '../services/websocket'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
 import { simpleQuizApi } from '../services/simpleQuiz'
 import { getImageUrl } from '../services/media'
+import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
+import { useDialog } from '../composables/useDialog'
 
-const route = useRoute()
-const router = useRouter()
+const props = defineProps({
+  eventName: { type: String, default: '' },
+  moduleName: { type: String, default: '' }
+})
+
+const route = vueRouter.useRoute()
+let router = null
+try {
+  router = typeof vueRouter.useRouter === 'function' ? vueRouter.useRouter() : null
+} catch {
+  router = null
+}
 const eventId = route.params.eventId
 const moduleId = route.params.moduleId
+const backToEventUrl = `/admin/events/${eventId}`
+const hostContextLabel = computed(() => [props.eventName, props.moduleName].filter(Boolean).join(' / '))
+const goBackToEvent = (event) => {
+  if (router) {
+    event?.preventDefault?.()
+    router.push(backToEventUrl)
+  }
+}
 const { t } = useI18n()
 const { success } = useToast()
+const { confirm: confirmDialog } = useDialog()
+
+// Linking players to event identities rewrites scores; hosts cannot do it.
+const canManageContent = computed(() => isHostOrAbove(session.user))
 
 const launched = ref(false)
 const stateStatus = ref('inactive')
@@ -136,6 +172,7 @@ const allowReveal = ref(true)
 const judgeToken = ref('')
 const pinCode = ref(eventId)
 const error = ref('')
+const actionBusy = ref(false)
 
 const currentQuestion = computed(() => questions.value[currentIndex.value] || null)
 const currentImage = computed(() => currentQuestion.value?.imageId ? getImageUrl(currentQuestion.value.imageId) : null)
@@ -147,9 +184,10 @@ const revealedAnswer = computed(() => {
 const judgeUrl = computed(() => judgeToken.value ? `${window.location.origin}/simple-quiz/${eventId}/${moduleId}/judge?token=${encodeURIComponent(judgeToken.value)}` : '')
 
 let deadlineTimer = null
+let refreshSeq = 0
 const tick = () => {
   if (!deadlineUnix.value) {
-    deadlineLeft.value = stateStatus.value === 'question_open' ? null : null
+    deadlineLeft.value = null
     return
   }
   deadlineLeft.value = Math.max(0, deadlineUnix.value - Math.floor(Date.now() / 1000))
@@ -168,7 +206,7 @@ const applyState = (s) => {
   playersCount.value = s.players || 0
   answeredCount.value = s.answeredCount || 0
   playerList.value = s.playerList || []
-  questions.value = (s.questions || []).map((q, i) => ({ ...q, text: q.text, correctAnswer: q.correctAnswer || '' }))
+  questions.value = (s.questions || []).map(q => ({ ...q, text: q.text, correctAnswer: q.correctAnswer || '' }))
   progress.value = s.progress || []
   gradingComplete.value = !!s.gradingComplete
   leaderboard.value = s.working || []
@@ -179,33 +217,42 @@ const applyState = (s) => {
 }
 
 const refresh = async () => {
+  const reqSeq = ++refreshSeq
   try {
     const s = await simpleQuizApi.state(eventId, moduleId, { view: 'host' })
-    // Fetch projector view for revealed correct answers.
-    try {
-      const pub = await simpleQuizApi.state(eventId, moduleId, { view: 'projector' })
-      const byIdx = {}
-      ;(pub.questions || []).forEach((q, i) => {
-        if (q.correctAnswer) byIdx[i] = q.correctAnswer
-      })
-      s.questions = (s.questions || []).map((q, i) => ({ ...q, correctAnswer: byIdx[i] || '' }))
-    } catch { /* ignore */ }
+    if (stopped || reqSeq !== refreshSeq) return
     applyState(s)
     error.value = ''
   } catch (e) {
-    error.value = e.message
+    if (!stopped && reqSeq === refreshSeq) error.value = e.message
   }
 }
 
-const wrap = (fn, confirmMsg = '') => async () => {
+const wrap = (fn, confirmOpts = null) => async () => {
+  if (actionBusy.value) return
+  if (confirmOpts) {
+    const opts = typeof confirmOpts === 'string' ? { message: confirmOpts } : confirmOpts
+    const confirmed = await confirmDialog({
+      title: opts.title || t('dialog.confirm_title'),
+      message: opts.message,
+      confirmLabel: opts.confirmLabel || t('dialog.confirm'),
+      cancelLabel: t('dialog.cancel'),
+      destructive: opts.destructive ?? true
+    })
+    if (!confirmed) return
+  }
+  actionBusy.value = true
   try {
-    if (confirmMsg && !confirm(confirmMsg)) return
     error.value = ''
     const res = await fn()
     if (res?.judgeToken) judgeToken.value = res.judgeToken
     await refresh()
   } catch (e) {
-    error.value = e.message
+    error.value = e?.code === 'service_busy' || e?.status === 503
+      ? t('common.service_busy')
+      : e.message
+  } finally {
+    actionBusy.value = false
   }
 }
 
@@ -218,8 +265,18 @@ const doOpen = wrap(() => simpleQuizApi.open(eventId, moduleId))
 const doLock = wrap(() => simpleQuizApi.lock(eventId, moduleId))
 const doNext = wrap(() => simpleQuizApi.next(eventId, moduleId))
 const doReveal = wrap(() => simpleQuizApi.reveal(eventId, moduleId))
-const doEnd = wrap(() => simpleQuizApi.endAnswering(eventId, moduleId), t('simple_quiz.host.confirm_end'))
-const doPublish = wrap(() => simpleQuizApi.publish(eventId, moduleId), t('simple_quiz.host.confirm_publish'))
+const doEnd = wrap(() => simpleQuizApi.endAnswering(eventId, moduleId), {
+  title: t('simple_quiz.host.end_answering'),
+  message: t('simple_quiz.host.confirm_end'),
+  confirmLabel: t('simple_quiz.host.end_answering'),
+  destructive: true
+})
+const doPublish = wrap(() => simpleQuizApi.publish(eventId, moduleId), {
+  title: t('simple_quiz.host.publish'),
+  message: t('simple_quiz.host.confirm_publish'),
+  confirmLabel: t('simple_quiz.host.publish'),
+  destructive: false
+})
 const doUpdate = wrap(() => simpleQuizApi.updatePublished(eventId, moduleId))
 const doComplete = wrap(() => simpleQuizApi.complete(eventId, moduleId))
 const doResume = wrap(() => simpleQuizApi.resume(eventId, moduleId))
@@ -239,13 +296,13 @@ const copyJudgeLink = async () => {
   try {
     await navigator.clipboard.writeText(judgeUrl.value)
     success(t('simple_quiz.config.copied'))
-  } catch { /* ignore */ }
+  } catch {  }
 }
 const copyProjectorLink = async () => {
   try {
     await navigator.clipboard.writeText(`${window.location.origin}/projector/${eventId}`)
     success(t('quiz.host.toast.link_copied'))
-  } catch { /* ignore */ }
+  } catch {  }
 }
 
 let stopped = false
@@ -256,19 +313,28 @@ onMounted(async () => {
     const data = await res.json()
     if (stopped) return
     pinCode.value = data.pin || eventId
-  } catch { /* ignore */ }
+  } catch {  }
   if (stopped) return
 	try {
 		const response = await fetch(`${API_BASE_URL}/events/${eventId}/participants`, { headers: getAuthHeaders() })
 		if (response.ok && !stopped) participantOptions.value = await response.json()
-	} catch { /* identity linking is optional */ }
+	} catch {  }
 	if (stopped) return
+  try {
+    const modRes = await fetch(`${API_BASE_URL}/events/${eventId}/modules/${moduleId}`, { headers: getAuthHeaders() })
+    if (modRes.ok && !stopped) {
+      const mod = await modRes.json()
+      if (!stopped && mod?.data?.judgeToken && !judgeToken.value) {
+        judgeToken.value = mod.data.judgeToken
+      }
+    }
+  } catch {  }
+  if (stopped) return
   await refresh()
   if (stopped) return
   quizWS.on('simple:state', refresh)
   quizWS.connect(moduleId, '', true, false, eventId, { type: 'simple:host_join', payload: { moduleId } })
   deadlineTimer = setInterval(tick, 1000)
-  void router
 })
 
 onUnmounted(() => {
@@ -290,24 +356,40 @@ onUnmounted(() => {
 .prog-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; }
 .reveal-hint { text-align: center; color: #8E8E93; font-size: 12px; }
 
-:global(html[data-admin-appearance="true"] .quiz-host-screen .answer-counter-widget),
-:global(html[data-admin-appearance="true"] .quiz-host-screen .grading-card) {
+:global(html[data-admin-appearance="true"] .simple-quiz-host-screen .grading-card) {
   background: var(--admin-surface) !important;
   border: 1px solid var(--admin-border) !important;
   color: var(--admin-text) !important;
   box-shadow: var(--admin-shadow) !important;
 }
 
-:global(html[data-admin-appearance="true"] .quiz-host-screen .counter-label),
-:global(html[data-admin-appearance="true"] .quiz-host-screen .reveal-hint) {
+:global(html[data-admin-appearance="true"] .simple-quiz-host-screen .reveal-hint) {
   color: var(--admin-text-muted) !important;
   opacity: 1;
 }
 
-:global(html[data-admin-appearance="true"] .quiz-host-screen .reveal-card) {
+:global(html[data-admin-appearance="true"] .simple-quiz-host-screen .reveal-card) {
   background: var(--admin-success-soft) !important;
   border: 1px solid var(--admin-success) !important;
   color: var(--admin-text) !important;
+}
+
+:global(html[data-admin-appearance="true"] .simple-quiz-host-screen .host-error) {
+  background: var(--admin-danger-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--admin-danger) 35%, var(--admin-border)) !important;
+  color: var(--admin-danger) !important;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+:global(html[data-admin-appearance="true"] .simple-quiz-host-screen .judge-url) {
+  color: var(--admin-primary) !important;
+}
+
+:global(html[data-admin-appearance="true"] .simple-quiz-host-screen .prog-row select) {
+  border: 1px solid var(--admin-border-strong) !important;
+  border-radius: 8px;
+  padding: 6px 10px;
 }
 
 @media (max-width: 900px) {

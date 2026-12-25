@@ -16,6 +16,7 @@ frontend/node_modules
 frontend/dist
 frontend/.vite
 frontend/.npm/
+frontend/.expo/
 
 # macOS
 .DS_Store
@@ -23,3 +24,16 @@ frontend/.npm/
 # Temp files
 .tmp/
 .npm-cache/
+
+# Local UI prototypes
+prototype-mobile.html
+prototype-opus-style.html
+
+# Local agent context
+AGENTS.md
+
+# Offline Bible Content Forge (models, raw corpora, venv, sqlite)
+tools/bible-forge/data/
+tools/bible-forge/.venv/
+tools/bible-forge/**/__pycache__/
+tools/bible-forge/.pytest_cache/

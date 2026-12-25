@@ -19,7 +19,6 @@ import (
 	"github.com/user/go-expo-sample/backend/postgres"
 )
 
-// RequireSimpleQuizModule prevents a module from being accessed through another event's URL.
 func (h *Handler) RequireSimpleQuizModule(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if h.deps.DB == nil {
@@ -41,7 +40,6 @@ func (h *Handler) RequireSimpleQuizModule(next http.HandlerFunc) http.HandlerFun
 }
 
 func simpleQuizIDs(r *http.Request) (eventID, moduleID string) {
-	// Prefer PathValue (Go 1.22+ patterns), fall back to manual split.
 	if v := r.PathValue("eventID"); v != "" {
 		eventID = v
 	}
@@ -52,7 +50,6 @@ func simpleQuizIDs(r *http.Request) (eventID, moduleID string) {
 		return eventID, moduleID
 	}
 	parts := strings.Split(r.URL.Path, "/")
-	// /events/{eventID}/modules/{moduleID}/simple-quiz/...
 	if len(parts) >= 5 {
 		return parts[2], parts[4]
 	}
@@ -76,7 +73,6 @@ func (h *Handler) simpleQuizHub() *hub.QuizHub {
 	return h.deps.QuizHub
 }
 
-// LaunchSimpleQuiz snapshots template questions into a new live session.
 func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	if h.simpleQuizHub() == nil {
 		http.Error(w, "Quiz hub not initialized", http.StatusInternalServerError)
@@ -85,6 +81,9 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	eventID, moduleID := simpleQuizIDs(r)
 	if eventID == "" || moduleID == "" {
 		http.Error(w, "Invalid path", http.StatusBadRequest)
+		return
+	}
+	if !h.enforceGameStartCapacity(w) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
@@ -119,8 +118,12 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}
-	if err := h.simpleQuizHub().TrySetSimpleQuiz(sess); err != nil {
-		http.Error(w, "Quiz storage unavailable", http.StatusServiceUnavailable)
+	if err := h.simpleQuizHub().TryCreateSimpleQuiz(sess); err != nil {
+		if errors.Is(err, postgres.ErrConflict) {
+			http.Error(w, "Quiz already launched; reset it first", http.StatusConflict)
+		} else {
+			http.Error(w, "Quiz storage unavailable", http.StatusServiceUnavailable)
+		}
 		return
 	}
 	invalidateEventCache(eventID)
@@ -130,7 +133,6 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// OpenSimpleQuizQuestion opens the current (or specified) question.
 func (h *Handler) OpenSimpleQuizQuestion(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -146,7 +148,10 @@ func (h *Handler) OpenSimpleQuizQuestion(w http.ResponseWriter, r *http.Request)
 	var body struct {
 		QuestionIndex *int `json:"questionIndex"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeOptionalJSON(w, r, &body); err != nil {
+		writeRequestError(w, err, http.StatusBadRequest)
+		return
+	}
 	idx := s.CurrentIndex
 	if body.QuestionIndex != nil {
 		idx = *body.QuestionIndex
@@ -185,7 +190,6 @@ func (h *Handler) OpenSimpleQuizQuestion(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, publicSimpleQuizState(updated, "host", ""))
 }
 
-// LockSimpleQuizAnswers closes submissions for the active question.
 func (h *Handler) LockSimpleQuizAnswers(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -217,7 +221,6 @@ func (h *Handler) LockSimpleQuizAnswers(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, publicSimpleQuizState(updated, "host", ""))
 }
 
-// NextSimpleQuizQuestion advances to between-questions for the next index.
 func (h *Handler) NextSimpleQuizQuestion(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -228,6 +231,14 @@ func (h *Handler) NextSimpleQuizQuestion(w http.ResponseWriter, r *http.Request)
 	s := hub.GetSimpleQuiz(moduleID)
 	if s == nil {
 		http.Error(w, "No session", http.StatusNotFound)
+		return
+	}
+	if s.Status != models.SimpleQuizStateLobby &&
+		s.Status != models.SimpleQuizStateQuestionOpen &&
+		s.Status != models.SimpleQuizStateAnswersLocked &&
+		s.Status != models.SimpleQuizStateBetweenQuestions &&
+		s.Status != models.SimpleQuizStatePaused {
+		http.Error(w, "Cannot advance question in state "+s.Status, http.StatusConflict)
 		return
 	}
 	if s.CurrentIndex+1 >= len(s.Questions) {
@@ -250,7 +261,6 @@ func (h *Handler) NextSimpleQuizQuestion(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, publicSimpleQuizState(updated, "host", ""))
 }
 
-// EndSimpleQuizAnswering moves the session into grading (no publish).
 func (h *Handler) EndSimpleQuizAnswering(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -261,6 +271,14 @@ func (h *Handler) EndSimpleQuizAnswering(w http.ResponseWriter, r *http.Request)
 	s := hub.GetSimpleQuiz(moduleID)
 	if s == nil {
 		http.Error(w, "No session", http.StatusNotFound)
+		return
+	}
+	if s.Status != models.SimpleQuizStateLobby &&
+		s.Status != models.SimpleQuizStateQuestionOpen &&
+		s.Status != models.SimpleQuizStateAnswersLocked &&
+		s.Status != models.SimpleQuizStateBetweenQuestions &&
+		s.Status != models.SimpleQuizStatePaused {
+		http.Error(w, "Cannot end answering in state "+s.Status, http.StatusConflict)
 		return
 	}
 	updated, updateErr := hub.TryUpdateSimpleQuizExpected(moduleID, s, func(sess *models.SimpleQuizSession) {
@@ -278,7 +296,6 @@ func (h *Handler) EndSimpleQuizAnswering(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, publicSimpleQuizState(updated, "host", ""))
 }
 
-// ResumeSimpleQuiz resumes a paused session after restart.
 func (h *Handler) ResumeSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -322,7 +339,6 @@ func (h *Handler) ResumeSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, publicSimpleQuizState(updated, "host", ""))
 }
 
-// RevealSimpleQuizAnswer reveals the public correct answer if allowed.
 func (h *Handler) RevealSimpleQuizAnswer(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -342,13 +358,21 @@ func (h *Handler) RevealSimpleQuizAnswer(w http.ResponseWriter, r *http.Request)
 	var body struct {
 		QuestionIndex *int `json:"questionIndex"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeOptionalJSON(w, r, &body); err != nil {
+		writeRequestError(w, err, http.StatusBadRequest)
+		return
+	}
 	idx := s.CurrentIndex
 	if body.QuestionIndex != nil {
 		idx = *body.QuestionIndex
 	}
 	if idx < 0 || idx >= len(s.Questions) {
 		http.Error(w, "Invalid question index", http.StatusBadRequest)
+		return
+	}
+	if s.Status == models.SimpleQuizStateLobby ||
+		(s.Status == models.SimpleQuizStateQuestionOpen && idx == s.CurrentIndex) {
+		http.Error(w, "Lock answers before revealing the current question's answer", http.StatusConflict)
 		return
 	}
 	if strings.TrimSpace(s.Questions[idx].CorrectAnswerText) == "" {
@@ -372,7 +396,6 @@ func (h *Handler) RevealSimpleQuizAnswer(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, publicSimpleQuizState(updated, "host", ""))
 }
 
-// PublishSimpleQuizResults publishes working results (host only, gated).
 func (h *Handler) PublishSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -418,7 +441,6 @@ func (h *Handler) PublishSimpleQuizResults(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-// UpdateSimpleQuizPublished recomputes the published snapshot after corrections.
 func (h *Handler) UpdateSimpleQuizPublished(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -459,7 +481,6 @@ func (h *Handler) UpdateSimpleQuizPublished(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-// CompleteSimpleQuiz marks the session completed.
 func (h *Handler) CompleteSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -490,7 +511,6 @@ func (h *Handler) CompleteSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, publicSimpleQuizState(updated, "host", ""))
 }
 
-// ResetSimpleQuiz clears the session.
 func (h *Handler) ResetSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -506,8 +526,6 @@ func (h *Handler) ResetSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]string{"message": "Simple quiz reset"})
 }
 
-// LinkSimpleQuizParticipant lets an administrator explicitly merge a legacy
-// Simple Quiz identity into an event participant after reviewing identity.
 func (h *Handler) LinkSimpleQuizParticipant(w http.ResponseWriter, r *http.Request) {
 	if h.simpleQuizHub() == nil || h.deps.DB == nil {
 		http.Error(w, "Quiz storage unavailable", http.StatusServiceUnavailable)
@@ -558,7 +576,6 @@ func (h *Handler) LinkSimpleQuizParticipant(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, map[string]string{"playerId": playerID, "participantId": body.ParticipantID})
 }
 
-// JoinSimpleQuiz registers a nickname and returns a private reconnect identity.
 func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	qh := h.simpleQuizHub()
 	if qh == nil {
@@ -582,11 +599,19 @@ func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.ParticipantID != "" {
-		if len(body.ParticipantID) > 120 || len(body.ParticipantSecret) > 128 || h.deps.DB == nil {
+		if len(body.ParticipantID) > 120 || len(body.ParticipantSecret) > 128 {
 			http.Error(w, "Invalid participant proof", http.StatusForbidden)
 			return
 		}
-		hasProof, valid, err := h.deps.DB.CheckParticipantProof(r.Context(), eventID, body.ParticipantID, body.ParticipantSecret)
+		proofCheck := h.checkParticipantProof
+		if proofCheck == nil {
+			if h.deps.DB == nil {
+				http.Error(w, "Invalid participant proof", http.StatusForbidden)
+				return
+			}
+			proofCheck = h.deps.DB.CheckParticipantProof
+		}
+		hasProof, valid, err := proofCheck(r.Context(), eventID, body.ParticipantID, body.ParticipantSecret)
 		if err != nil || !hasProof || !valid {
 			http.Error(w, "Invalid participant proof", http.StatusForbidden)
 			return
@@ -605,6 +630,9 @@ func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	case hub.SimpleQuizJoinTaken:
 		http.Error(w, "Nickname is already taken", http.StatusConflict)
 		return
+	case hub.SimpleQuizJoinParticipantTaken:
+		http.Error(w, "Participant already linked to another quiz player", http.StatusConflict)
+		return
 	case hub.SimpleQuizJoinStorageError:
 		http.Error(w, "Quiz storage unavailable", http.StatusServiceUnavailable)
 		return
@@ -618,7 +646,6 @@ func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"playerId": player.ID, "secret": player.Secret, "nickname": player.Nickname})
 }
 
-// SubmitSimpleQuizAnswer stores one locked answer per player per question.
 func (h *Handler) SubmitSimpleQuizAnswer(w http.ResponseWriter, r *http.Request) {
 	qh := h.simpleQuizHub()
 	if qh == nil {
@@ -682,7 +709,6 @@ func (h *Handler) SubmitSimpleQuizAnswer(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-// GetSimpleQuizState returns role-filtered state (never leaks notes/grades/secrets).
 func (h *Handler) GetSimpleQuizState(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -696,17 +722,16 @@ func (h *Handler) GetSimpleQuizState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := r.URL.Query().Get("view")
+	if view == "" {
+		view = "player"
+	}
 	playerID := r.URL.Query().Get("playerId")
 	if !h.authorizeSimpleQuizView(w, r, s, view, playerID) {
 		return
 	}
-	if view == "" {
-		view = "projector"
-	}
 	writeJSON(w, publicSimpleQuizState(s, view, playerID))
 }
 
-// GetSimpleQuizQueue returns the anonymous grading queue (judge token required).
 func (h *Handler) GetSimpleQuizQueue(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -740,20 +765,29 @@ func (h *Handler) GetSimpleQuizQueue(w http.ResponseWriter, r *http.Request) {
 		filter = "pending"
 	}
 	cursor := q.Get("cursor")
-	type row struct {
-		AnswerID      string `json:"answerId"`
-		QuestionIndex int    `json:"questionIndex"`
-		Text          string `json:"text"`
-		Verdict       string `json:"verdict"`
-		CreatedAt     string `json:"createdAt"`
-	}
-	rows := []row{}
-	progress := []models.SimpleQuizGradingProgress{}
-	for i := range s.Questions {
-		progress = append(progress, s.ProgressFor(i))
-	}
+	writeJSON(w, buildSimpleQuizQueueResponse(s, qi, filter, cursor, limit))
+}
+
+type simpleQuizQueueRow struct {
+	AnswerID      string `json:"answerId"`
+	QuestionIndex int    `json:"questionIndex"`
+	Text          string `json:"text"`
+	Verdict       string `json:"verdict"`
+	CreatedAt     string `json:"createdAt"`
+}
+
+func buildSimpleQuizQueueResponse(s *models.SimpleQuizSession, qi int, filter, cursor string, limit int) map[string]any {
+	rows := []simpleQuizQueueRow{}
+	progress := progressAll(s)
 	started := cursor == ""
+	hasMore := false
 	for _, a := range s.Answers {
+		if !started {
+			if a.ID == cursor {
+				started = true
+			}
+			continue
+		}
 		if qi >= 0 && a.QuestionIndex != qi {
 			continue
 		}
@@ -765,33 +799,23 @@ func (h *Handler) GetSimpleQuizQueue(w http.ResponseWriter, r *http.Request) {
 		if verdict == "" {
 			graded = false
 		}
-		if filter == "pending" && (graded && verdict != models.SimpleQuizVerdictReviewLater) {
-			// pending = ungraded + review_later? Spec: review_later prevents publication,
-			// judge can view only pending. Keep review_later in pending.
-			if verdict != models.SimpleQuizVerdictReviewLater {
-				continue
-			}
+		if filter == "pending" && graded && verdict != models.SimpleQuizVerdictReviewLater {
+			continue
 		}
-		// Hide review_later as unresolved for publish gate but show in queue.
 		if !graded {
 			verdict = "pending"
 		}
-		if !started {
-			if a.ID == cursor {
-				started = true
-			}
-			continue
+		if len(rows) >= limit {
+			hasMore = true
+			break
 		}
-		rows = append(rows, row{
+		rows = append(rows, simpleQuizQueueRow{
 			AnswerID: a.ID, QuestionIndex: a.QuestionIndex, Text: a.Text,
 			Verdict: verdict, CreatedAt: a.CreatedAt.Format(time.RFC3339),
 		})
-		if len(rows) >= limit {
-			break
-		}
 	}
 	nextCursor := ""
-	if len(rows) == limit {
+	if hasMore && len(rows) > 0 {
 		nextCursor = rows[len(rows)-1].AnswerID
 	}
 	qs := make([]map[string]any, 0, len(s.Questions))
@@ -800,12 +824,13 @@ func (h *Handler) GetSimpleQuizQueue(w http.ResponseWriter, r *http.Request) {
 			"index": i, "id": q.ID, "text": q.Text,
 			"imageId": q.ImageID, "imageAlt": q.ImageAlt,
 			"points": q.Points, "timeLimit": q.TimeLimit,
-			"judgeNotes":       q.JudgeNotes,
-			"hasCorrectAnswer": strings.TrimSpace(q.CorrectAnswerText) != "",
-			"revealed":         s.Revealed[i],
+			"judgeNotes":        q.JudgeNotes,
+			"correctAnswerText": q.CorrectAnswerText,
+			"hasCorrectAnswer":  strings.TrimSpace(q.CorrectAnswerText) != "",
+			"revealed":          s.Revealed[i],
 		})
 	}
-	writeJSON(w, map[string]any{
+	return map[string]any{
 		"answers": rows, "progress": progress,
 		"gradingComplete": s.GradingComplete(),
 		"nextCursor":      nextCursor,
@@ -813,10 +838,9 @@ func (h *Handler) GetSimpleQuizQueue(w http.ResponseWriter, r *http.Request) {
 		"total":           len(s.Questions),
 		"status":          s.Status,
 		"currentIndex":    s.CurrentIndex,
-	})
+	}
 }
 
-// GradeSimpleQuizAnswer marks one answer right/wrong/review_later.
 func (h *Handler) GradeSimpleQuizAnswer(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -890,7 +914,6 @@ func (h *Handler) GradeSimpleQuizAnswer(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// UndoSimpleQuizGrade reverts the latest grading action for one judge key.
 func (h *Handler) UndoSimpleQuizGrade(w http.ResponseWriter, r *http.Request) {
 	quizHub := h.simpleQuizHub()
 	if quizHub == nil {
@@ -902,7 +925,10 @@ func (h *Handler) UndoSimpleQuizGrade(w http.ResponseWriter, r *http.Request) {
 		JudgeToken string `json:"judgeToken"`
 		JudgeKey   string `json:"judgeKey"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeRequestError(w, err, http.StatusBadRequest)
+		return
+	}
 	if body.JudgeToken == "" {
 		body.JudgeToken = r.Header.Get("X-Judge-Token")
 	}
@@ -933,7 +959,6 @@ func (h *Handler) UndoSimpleQuizGrade(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"undone": answerID, "restored": previous, "gradingComplete": updated.GradingComplete()})
 }
 
-// GetSimpleQuizResults returns working (host/judge) and published snapshots.
 func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {
@@ -957,10 +982,12 @@ func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 		"publishedVersion": s.PublishedVer,
 		"gradingComplete":  s.GradingComplete(),
 	}
-	// Working results only for host (admin) and judge (token).
 	if view == "host" || view == "judge" {
 		if view == "judge" {
 			token := r.URL.Query().Get("judgeToken")
+			if token == "" {
+				token = r.Header.Get("X-Judge-Token")
+			}
 			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 			defer cancel()
 			if !hub.ValidateSimpleJudgeToken(ctx, moduleID, token) {
@@ -971,7 +998,6 @@ func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 		resp["working"] = s.ComputeWorkingResults()
 		resp["progress"] = progressAll(s)
 	}
-	// Player personal block when published.
 	if view == "player" && playerID != "" && s.Published != nil {
 		for _, p := range s.Published.Players {
 			if p.PlayerID == playerID {
@@ -979,7 +1005,6 @@ func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
-		// Include own answer texts.
 		mine := []models.SimpleQuizAnswer{}
 		for _, a := range s.Answers {
 			if a.PlayerID == playerID {
@@ -988,12 +1013,24 @@ func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 		}
 		resp["myAnswers"] = mine
 	}
+	revealedAnswers := []map[string]any{}
+	if s.AllowReveal {
+		for i, q := range s.Questions {
+			if s.Revealed[i] && strings.TrimSpace(q.CorrectAnswerText) != "" {
+				revealedAnswers = append(revealedAnswers, map[string]any{
+					"index": i,
+					"text":  q.CorrectAnswerText,
+				})
+			}
+		}
+	}
+	resp["revealedAnswers"] = revealedAnswers
 	writeJSON(w, resp)
 }
 
 func (h *Handler) authorizeSimpleQuizView(w http.ResponseWriter, r *http.Request, s *models.SimpleQuizSession, view, playerID string) bool {
 	w.Header().Set("Cache-Control", "private, no-store")
-	if view == "host" && !h.isAdmin(r) {
+	if view == "host" && !h.canManageEventByID(r, s.EventID) {
 		http.Error(w, "Administrator access required", http.StatusUnauthorized)
 		return false
 	}
@@ -1008,7 +1045,6 @@ func (h *Handler) authorizeSimpleQuizView(w http.ResponseWriter, r *http.Request
 	return true
 }
 
-// RotateSimpleQuizJudgeToken creates a new secret link (host only).
 func (h *Handler) RotateSimpleQuizJudgeToken(w http.ResponseWriter, r *http.Request) {
 	hub := h.simpleQuizHub()
 	if hub == nil {

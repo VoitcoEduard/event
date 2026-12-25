@@ -1,0 +1,766 @@
+{
+  "lang": "en",
+  "translation": "KJV",
+  "puzzles": [
+    {
+      "id": "en-easy-001",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "people",
+      "items": ["Peter", "Andrew", "Paul"],
+      "oddIndex": 2,
+      "hint": "Think about who walked with Jesus in Galilee as part of the original Twelve.",
+      "commonTrait": "One of the original Twelve Apostles called by Jesus during His earthly ministry",
+      "explanation": "Peter and Andrew were brothers and fishermen called by Jesus among the Twelve Apostles, whereas Paul was called later on the road to Damascus.",
+      "refs": ["Matt 4:18-19", "Matt 10:2", "Acts 9:1-6"]
+    },
+    {
+      "id": "en-easy-002",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "books",
+      "items": ["Genesis", "Psalms", "Exodus"],
+      "oddIndex": 1,
+      "hint": "Consider which books belong to the five books of Moses.",
+      "commonTrait": "Book of the Pentateuch (the five books of Moses)",
+      "explanation": "Genesis and Exodus are the first two books of the Pentateuch attributed to Moses, whereas Psalms is a book of poetry and worship.",
+      "refs": ["Gen 1:1", "Exod 1:1", "Luke 24:44"]
+    },
+    {
+      "id": "en-easy-003",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "places",
+      "items": ["Babylon", "Bethlehem", "Nazareth"],
+      "oddIndex": 0,
+      "hint": "Two of these towns are in the Holy Land and central to Jesus' early life.",
+      "commonTrait": "Town in Israel closely tied to Jesus' birth and upbringing",
+      "explanation": "Jesus was born in Bethlehem of Judaea and grew up in Nazareth of Galilee, whereas Babylon is a Mesopotamian city where Judah was exiled.",
+      "refs": ["Matt 2:1", "Matt 2:23", "2 Kgs 24:15"]
+    },
+    {
+      "id": "en-easy-004",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "objects",
+      "items": ["Ark of the Covenant", "Tablets of Stone", "Goliath's Spear"],
+      "oddIndex": 2,
+      "hint": "Two of these belong in the Tabernacle's sanctuary; one belonged to a Philistine.",
+      "commonTrait": "Sacred object of Israel's worship kept in the Most Holy Place",
+      "explanation": "The Ark of the Covenant and the Tablets of Stone kept inside it were sacred objects of Israel's Tabernacle, whereas Goliath's spear was a Philistine weapon.",
+      "refs": ["Exod 25:10-16", "1 Kgs 8:9", "1 Sam 17:7"]
+    },
+    {
+      "id": "en-easy-005",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "people",
+      "items": ["Shadrach", "Daniel", "Meshach"],
+      "oddIndex": 1,
+      "hint": "Recall the famous miracle in Daniel chapter 3.",
+      "commonTrait": "Cast into Nebuchadnezzar's burning fiery furnace",
+      "explanation": "Shadrach and Meshach (along with Abednego) were cast into the burning fiery furnace for refusing to worship the golden image, whereas Daniel was later cast into the den of lions.",
+      "refs": ["Dan 3:19-23", "Dan 6:16"]
+    },
+    {
+      "id": "en-easy-006",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "events",
+      "items": ["Fall of Jericho", "Crossing the Red Sea", "Ten Plagues of Egypt"],
+      "oddIndex": 0,
+      "hint": "Two occurred while Moses was leading Israel out of Egypt; one happened later under Joshua.",
+      "commonTrait": "Miraculous deliverance of Israel during the Exodus under Moses",
+      "explanation": "The Ten Plagues of Egypt and Crossing the Red Sea happened during the Exodus under Moses, whereas the Fall of Jericho occurred after entering Canaan under Joshua.",
+      "refs": ["Exod 7:14-12:30", "Exod 14:21-22", "Josh 6:20"]
+    },
+    {
+      "id": "en-easy-007",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "books",
+      "items": ["Matthew", "Mark", "Acts"],
+      "oddIndex": 2,
+      "hint": "Two of these are among the four Gospels; one is a sequel.",
+      "commonTrait": "Gospel narrating the earthly ministry, death, and resurrection of Jesus",
+      "explanation": "Matthew and Mark are Gospels recounting Jesus' earthly ministry, whereas Acts records the history of the early church after Jesus' ascension.",
+      "refs": ["Matt 1:1", "Mark 1:1", "Acts 1:1-9"]
+    },
+    {
+      "id": "en-easy-008",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "people",
+      "items": ["Cain", "Jacob", "Esau"],
+      "oddIndex": 0,
+      "hint": "Two of these brothers were twins born to the same patriarch.",
+      "commonTrait": "Twin sons of Isaac and Rebekah",
+      "explanation": "Jacob and Esau were twin sons of Isaac and Rebekah, whereas Cain was the firstborn son of Adam and Eve.",
+      "refs": ["Gen 25:24-26", "Gen 4:1"]
+    },
+    {
+      "id": "en-easy-009",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "places",
+      "items": ["Mount Sinai", "Dead Sea", "Mount Carmel"],
+      "oddIndex": 1,
+      "hint": "Look at the geographical feature of each place.",
+      "commonTrait": "Biblical mountain where God revealed Himself with fire",
+      "explanation": "Mount Sinai (where God descended in fire) and Mount Carmel (where God sent fire on Elijah's sacrifice) are mountains, whereas the Dead Sea (Salt Sea) is a body of water.",
+      "refs": ["Exod 19:18", "1 Kgs 18:38", "Gen 14:3"]
+    },
+    {
+      "id": "en-easy-010",
+      "mode": "classic",
+      "difficulty": "easy",
+      "category": "objects",
+      "items": ["Gold", "Silver", "Frankincense"],
+      "oddIndex": 1,
+      "hint": "Think of the three gifts from the East in Matthew 2.",
+      "commonTrait": "Gift brought by the wise men to the child Jesus",
+      "explanation": "The wise men presented gold, frankincense, and myrrh to Jesus; silver was not among their gifts.",
+      "refs": ["Matt 2:11"]
+    },
+    {
+      "id": "en-med-001",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "people",
+      "items": ["Jehoshaphat", "Hezekiah", "Ahab"],
+      "oddIndex": 2,
+      "hint": "Think about which kingdom each man ruled and whether he sought the LORD.",
+      "commonTrait": "Righteous king of Judah who sought the LORD",
+      "explanation": "Jehoshaphat and Hezekiah were faithful kings of the southern kingdom of Judah who tore down idols, whereas Ahab was a wicked king of the northern kingdom of Israel.",
+      "refs": ["2 Chr 17:3-6", "2 Kgs 18:3-5", "1 Kgs 16:30-33"]
+    },
+    {
+      "id": "en-med-002",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "books",
+      "items": ["Romans", "Galatians", "Hebrews"],
+      "oddIndex": 2,
+      "hint": "Check the opening greeting of each New Testament letter.",
+      "commonTrait": "New Testament epistle explicitly naming Paul as its author",
+      "explanation": "Romans and Galatians both open by naming Paul as the apostle and author, whereas Hebrews begins without naming any human author.",
+      "refs": ["Rom 1:1", "Gal 1:1", "Heb 1:1-2"]
+    },
+    {
+      "id": "en-med-003",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "places",
+      "items": ["Patmos", "Cyprus", "Damascus"],
+      "oddIndex": 2,
+      "hint": "Consider the geography of where John received Revelation and where Barnabas was from.",
+      "commonTrait": "Island in the New Testament",
+      "explanation": "Patmos (where John received Revelation) and Cyprus (home of Barnabas, visited by Paul) are islands, whereas Damascus is an inland city in Syria.",
+      "refs": ["Rev 1:9", "Acts 4:36", "Acts 9:2"]
+    },
+    {
+      "id": "en-med-004",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "events",
+      "items": ["Crucifixion of Jesus", "Triumphal Entry", "Raising of Lazarus"],
+      "oddIndex": 2,
+      "hint": "Think about which of these is unique to the Gospel of John.",
+      "commonTrait": "Event in Jesus' ministry recorded in all four Gospels",
+      "explanation": "The Crucifixion of Jesus and the Triumphal Entry are recorded in all four Gospels, whereas the raising of Lazarus is recorded only in the Gospel of John.",
+      "refs": ["Matt 27:35", "John 19:18", "Matt 21:1-11", "John 11:1-44"]
+    },
+    {
+      "id": "en-med-005",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "people",
+      "items": ["Elijah", "Ezekiel", "Elisha"],
+      "oddIndex": 1,
+      "hint": "Two of these prophets ministered in the northern kingdom in 1 and 2 Kings; one prophesied among the exiles in Babylon.",
+      "commonTrait": "Prophet of the northern kingdom of Israel whose ministry is recorded in Kings",
+      "explanation": "Elijah and Elisha were consecutive miracle-working prophets in the northern kingdom of Israel in 1 and 2 Kings, whereas Ezekiel was a priest and prophet among the exiles in Babylon.",
+      "refs": ["1 Kgs 17:1", "2 Kgs 2:9-15", "Ezek 1:1-3"]
+    },
+    {
+      "id": "en-med-006",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "objects",
+      "items": ["Pot of Manna", "Aaron's Rod That Budded", "Brazen Serpent"],
+      "oddIndex": 2,
+      "hint": "Recall Hebrews 9:4, which lists what was kept with the Ark of the Covenant.",
+      "commonTrait": "Item kept inside the Ark of the Covenant as listed in Hebrews 9:4",
+      "explanation": "According to Hebrews 9:4, the golden pot of manna and Aaron's rod that budded were kept in the Ark of the Covenant, whereas the brazen serpent was kept separately until Hezekiah destroyed it.",
+      "refs": ["Heb 9:4", "Exod 16:33-34", "Num 17:10", "2 Kgs 18:4"]
+    },
+    {
+      "id": "en-med-007",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "people",
+      "items": ["Barnabas", "Ananias", "Sapphira"],
+      "oddIndex": 0,
+      "hint": "Compare the contrasting stories of selling land in Acts 4 and Acts 5.",
+      "commonTrait": "Struck dead by God for lying about the price of sold land",
+      "explanation": "Ananias and his wife Sapphira were struck dead for keeping back part of the price of their land while claiming to give all, whereas Barnabas faithfully sold his land and laid the money at the apostles' feet.",
+      "refs": ["Acts 4:36-37", "Acts 5:1-10"]
+    },
+    {
+      "id": "en-med-008",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "books",
+      "items": ["Proverbs", "Ecclesiastes", "Job"],
+      "oddIndex": 2,
+      "hint": "Look at the opening verses of each wisdom book for royal authorship.",
+      "commonTrait": "Wisdom book traditionally attributed to King Solomon",
+      "explanation": "Proverbs (1:1) and Ecclesiastes (1:1, 'the Preacher, the son of David, king in Jerusalem') are attributed to Solomon, whereas Job makes no claim to Solomonic authorship.",
+      "refs": ["Prov 1:1", "Eccl 1:1", "Job 1:1"]
+    },
+    {
+      "id": "en-med-009",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "places",
+      "items": ["Samaria", "Jerusalem", "Damascus"],
+      "oddIndex": 2,
+      "hint": "Think of the two capitals after Israel split under Rehoboam and Jeroboam.",
+      "commonTrait": "Capital city of one of the divided Hebrew kingdoms",
+      "explanation": "Jerusalem was the capital of the southern kingdom of Judah and Samaria became the capital of the northern kingdom of Israel, whereas Damascus was the capital of Syria.",
+      "refs": ["1 Kgs 12:20-21", "1 Kgs 16:24", "Isa 7:8"]
+    },
+    {
+      "id": "en-med-010",
+      "mode": "classic",
+      "difficulty": "medium",
+      "category": "events",
+      "items": ["Baptism of Jesus", "Transfiguration", "Ascension"],
+      "oddIndex": 2,
+      "hint": "Recall the occasions when a voice from heaven declared, 'This is my beloved Son.'",
+      "commonTrait": "Event where God the Father spoke audibly from heaven concerning Jesus",
+      "explanation": "At both the Baptism of Jesus and the Transfiguration, God the Father spoke audibly from heaven declaring Jesus His beloved Son; at the Ascension, angels spoke to the disciples instead.",
+      "refs": ["Matt 3:17", "Matt 17:5", "Acts 1:9-11"]
+    },
+    {
+      "id": "en-hard-001",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Hosea", "Amos", "Obadiah"],
+      "oddIndex": 2,
+      "hint": "Consider which nation each Minor Prophet primarily addressed.",
+      "commonTrait": "Eighth-century prophet who prophesied to the northern kingdom of Israel",
+      "explanation": "Hosea and Amos both prophesied during the reigns of Uzziah and Jeroboam II, addressing the northern kingdom of Israel, whereas Obadiah's prophecy is directed against Edom.",
+      "refs": ["Hos 1:1", "Amos 1:1", "Obad 1:1"]
+    },
+    {
+      "id": "en-hard-002",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "books",
+      "items": ["2 Peter", "Jude", "1 John"],
+      "oddIndex": 2,
+      "hint": "Compare the warnings and Old Testament examples in 2 Peter 2 with another short epistle.",
+      "commonTrait": "New Testament epistle sharing close parallel warnings against false teachers (including Balaam, Sodom, and fallen angels)",
+      "explanation": "2 Peter and Jude share remarkably close parallel passages warning against false teachers, citing fallen angels, Sodom and Gomorrah, and Balaam; 1 John does not contain those shared parallels.",
+      "refs": ["2 Pet 2:4-15", "Jude 1:6-11", "1 John 1:1-4"]
+    },
+    {
+      "id": "en-hard-003",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "places",
+      "items": ["Beersheba", "Hebron", "Dan"],
+      "oddIndex": 1,
+      "hint": "Recall the classic Old Testament idiom describing the full length of the land of Israel.",
+      "commonTrait": "Boundary marker in the biblical phrase 'from Dan even to Beersheba'",
+      "explanation": "Dan (in the far north) and Beersheba (in the far south) form the classic biblical idiom 'from Dan even to Beersheba' for the entire length of Israel, whereas Hebron lies in central Judah.",
+      "refs": ["Judg 20:1", "1 Sam 3:20", "2 Sam 24:2"]
+    },
+    {
+      "id": "en-hard-004",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Joash", "Hezekiah", "Jehoshaphat"],
+      "oddIndex": 0,
+      "hint": "Check how each of these three kings ended his reign in 2 Chronicles.",
+      "commonTrait": "King of Judah who remained faithful to the LORD without turning to idolatry",
+      "explanation": "Hezekiah and Jehoshaphat remained faithful to the LORD to the end of their reigns, whereas Joash turned to idolatry after the death of Jehoiada the priest and was assassinated by his servants.",
+      "refs": ["2 Chr 24:17-25", "2 Kgs 18:3-6", "2 Chr 17:3-6"]
+    },
+    {
+      "id": "en-hard-005",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "objects",
+      "items": ["Urim and Thummim", "Breastplate of Judgment", "Brazen Altar"],
+      "oddIndex": 2,
+      "hint": "Distinguish between the High Priest's vestments and the courtyard furniture.",
+      "commonTrait": "Sacred item worn on the High Priest's garments",
+      "explanation": "The Urim and Thummim were placed in the Breastplate of Judgment worn over Aaron's heart, whereas the Brazen Altar stood in the outer court for burnt offerings.",
+      "refs": ["Exod 28:29-30", "Exod 27:1-2"]
+    },
+    {
+      "id": "en-hard-006",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "events",
+      "items": ["Miracle at the Gate Beautiful", "Earthquake at Philippi", "Ananias and Sapphira"],
+      "oddIndex": 1,
+      "hint": "Notice which city and which apostle are central to each event in Acts.",
+      "commonTrait": "Event in the early Jerusalem church under Peter's leadership",
+      "explanation": "The healing at the Gate Beautiful (Acts 3) and the judgment of Ananias and Sapphira (Acts 5) occurred in the early Jerusalem church under Peter, whereas the earthquake at Philippi (Acts 16) occurred in Macedonia during Paul's second missionary journey.",
+      "refs": ["Acts 3:1-8", "Acts 5:1-10", "Acts 16:25-26"]
+    },
+    {
+      "id": "en-hard-007",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Nathanael", "James the son of Zebedee", "John"],
+      "oddIndex": 0,
+      "hint": "Think of the three disciples Jesus took apart with Him on key occasions.",
+      "commonTrait": "Member of Jesus' inner circle of three disciples at the Transfiguration and Gethsemane",
+      "explanation": "James the son of Zebedee and John (along with Peter) formed Jesus' inner circle at the raising of Jairus' daughter, the Transfiguration, and Gethsemane, whereas Nathanael was not among those three.",
+      "refs": ["Matt 17:1", "Mark 5:37", "Matt 26:37", "John 1:45"]
+    },
+    {
+      "id": "en-hard-008",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "places",
+      "items": ["Philippi", "Thessalonica", "Athens"],
+      "oddIndex": 2,
+      "hint": "Check which Roman province each city belonged to in Acts 16–17.",
+      "commonTrait": "City in Macedonia visited by Paul on his second missionary journey",
+      "explanation": "Philippi and Thessalonica were cities in Macedonia where Paul preached on his second missionary journey (and later wrote epistles), whereas Athens was a city in Achaia.",
+      "refs": ["Acts 16:12", "Acts 17:1", "Acts 17:15-16"]
+    },
+    {
+      "id": "en-hard-009",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "books",
+      "items": ["Haggai", "Malachi", "Zechariah"],
+      "oddIndex": 1,
+      "hint": "Look at Ezra 5:1 to see which two prophets prophesied together to spur on the Temple's reconstruction.",
+      "commonTrait": "Post-exilic prophet who ministered specifically to encourage the rebuilding of the second Temple under Zerubbabel",
+      "explanation": "Haggai and Zechariah prophesied together to urge Zerubbabel and Jeshua to rebuild the Temple, whereas Malachi prophesied later after the Temple had already been rebuilt.",
+      "refs": ["Ezra 5:1-2", "Hag 1:1", "Zech 1:1", "Mal 1:10"]
+    },
+    {
+      "id": "en-hard-010",
+      "mode": "classic",
+      "difficulty": "hard",
+      "category": "people",
+      "items": ["Mephibosheth", "Absalom", "Solomon"],
+      "oddIndex": 0,
+      "hint": "Check each man's father in 2 Samuel.",
+      "commonTrait": "Son of King David",
+      "explanation": "Absalom and Solomon were sons of King David, whereas Mephibosheth was the son of Jonathan and grandson of King Saul.",
+      "refs": ["2 Sam 3:3", "2 Sam 12:24", "2 Sam 9:6"]
+    },
+    {
+      "id": "en-vs-001",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Rahab", "Ruth", "Rebekah"],
+      "oddIndex": 2,
+      "hint": "Check the five women listed in the opening genealogy of the Gospel of Matthew.",
+      "commonTrait": "Woman explicitly named in the genealogy of Jesus in Matthew 1",
+      "explanation": "Matthew 1:5 explicitly names Rahab (spelled 'Rachab' in KJV Matthew 1:5) and Ruth in the genealogy of Jesus, whereas Rebekah—though an ancestor through Isaac and Jacob—is not named in Matthew's genealogy.",
+      "refs": ["Matt 1:5"]
+    },
+    {
+      "id": "en-vs-002",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "books",
+      "items": ["Matthew", "Luke", "Mark"],
+      "oddIndex": 2,
+      "hint": "Compare how each of the three Synoptic Gospels begins.",
+      "commonTrait": "Synoptic Gospel containing both a genealogy of Jesus and an infancy narrative",
+      "explanation": "Matthew and Luke each include a genealogy and an infancy narrative of Jesus' birth, whereas Mark begins directly with John the Baptist and Jesus' adult baptism.",
+      "refs": ["Matt 1:1-2:23", "Luke 1:5-2:40", "Luke 3:23-38", "Mark 1:1-9"]
+    },
+    {
+      "id": "en-vs-003",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Balaam", "Jethro", "Melchizedek"],
+      "oddIndex": 0,
+      "hint": "Consider how each of these three non-Israelite figures treated God's people.",
+      "commonTrait": "Non-Israelite priest of God who blessed Abraham or Moses",
+      "explanation": "Melchizedek (priest of the most high God) blessed Abraham, and Jethro (priest of Midian) blessed the LORD and advised Moses; Balaam, though speaking true oracles, was hired to curse Israel and later counseled Israel's seduction at Peor.",
+      "refs": ["Gen 14:18-20", "Exod 18:1-12", "Num 22:5-6", "Num 31:16"]
+    },
+    {
+      "id": "en-vs-004",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "objects",
+      "items": ["Two Loaves (Pentecost)", "Showbread", "Unleavened Bread"],
+      "oddIndex": 0,
+      "hint": "Check the Levitical instructions regarding leaven for each of these breads.",
+      "commonTrait": "Sacred bread of Israel's worship commanded to be baked without leaven",
+      "explanation": "Unleavened bread (Passover and grain offerings) and the twelve loaves of showbread were made without leaven, whereas the two wave loaves offered at the Feast of Weeks (Pentecost) were explicitly commanded to be baked with leaven.",
+      "refs": ["Lev 23:17", "Lev 2:11", "Lev 24:5-9", "Exod 12:15"]
+    },
+    {
+      "id": "en-vs-005",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "places",
+      "items": ["Bethel", "Dan", "Shiloh"],
+      "oddIndex": 2,
+      "hint": "Think of Jeroboam's idolatrous worship centres in 1 Kings 12.",
+      "commonTrait": "Site where King Jeroboam I set up a golden calf in the northern kingdom",
+      "explanation": "Jeroboam I set up golden calves at Bethel and Dan to keep the northern tribes from going to Jerusalem, whereas Shiloh was the earlier resting place of the Tabernacle.",
+      "refs": ["1 Kgs 12:28-29", "Josh 18:1"]
+    },
+    {
+      "id": "en-vs-006",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Caleb", "Moses", "Joshua"],
+      "oddIndex": 1,
+      "hint": "Recall which adults who left Egypt actually crossed the Jordan into Canaan.",
+      "commonTrait": "Member of the Exodus generation permitted to enter the Promised Land",
+      "explanation": "Of all the adults numbered at Sinai who came out of Egypt, only Joshua and Caleb were permitted to enter Canaan; Moses saw the land from Mount Nebo but died before crossing.",
+      "refs": ["Num 14:30", "Num 26:65", "Deut 34:4-5"]
+    },
+    {
+      "id": "en-vs-007",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "books",
+      "items": ["Obadiah", "Nahum", "Joel"],
+      "oddIndex": 2,
+      "hint": "Check the primary target of judgment in each prophetic book.",
+      "commonTrait": "Minor Prophet book whose entire oracle is directed against a foreign nation",
+      "explanation": "Obadiah is an oracle entirely against Edom and Nahum is an oracle entirely against Nineveh (Assyria), whereas Joel's prophecy is addressed to Judah and Zion.",
+      "refs": ["Obad 1:1", "Nah 1:1", "Joel 1:1-2", "Joel 2:1"]
+    },
+    {
+      "id": "en-vs-008",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "events",
+      "items": ["Healing of the Centurion's Servant", "Healing of Peter's Mother-in-Law", "Healing of the Canaanite Woman's Daughter"],
+      "oddIndex": 1,
+      "hint": "Notice both the ethnicity of the petitioner and whether Jesus went in person to the sick.",
+      "commonTrait": "Long-distance healing of a Gentile's household member without Jesus visiting the sick person",
+      "explanation": "Both the Roman centurion's servant and the Canaanite (Syrophoenician) woman's daughter were Gentiles healed by Jesus from a distance at their word of faith, whereas Peter's mother-in-law was healed in person at his house in Capernaum when Jesus touched her hand.",
+      "refs": ["Matt 8:5-13", "Matt 15:21-28", "Matt 8:14-15"]
+    },
+    {
+      "id": "en-vs-009",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["David", "Solomon", "Jeroboam"],
+      "oddIndex": 2,
+      "hint": "Look at the royal lineage and tribe of each king.",
+      "commonTrait": "King of the tribe of Judah and House of David",
+      "explanation": "David and his son Solomon were kings of the tribe of Judah and House of David, whereas Jeroboam was an Ephraimite servant who became the first king of the northern ten tribes.",
+      "refs": ["1 Kgs 11:26", "1 Kgs 11:43", "1 Kgs 12:20"]
+    },
+    {
+      "id": "en-vs-010",
+      "mode": "classic",
+      "difficulty": "very_subtle",
+      "category": "people",
+      "items": ["Lazarus", "Tabitha", "Eutychus"],
+      "oddIndex": 0,
+      "hint": "All three were raised from the dead, so look at who raised them and in which book.",
+      "commonTrait": "Person raised from the dead through an apostle in the Book of Acts",
+      "explanation": "Tabitha (raised by Peter in Acts 9) and Eutychus (raised by Paul in Acts 20) were both raised from the dead by apostles in the Book of Acts, whereas Lazarus was raised by Jesus Himself in the Gospel of John.",
+      "refs": ["John 11:43-44", "Acts 9:36-41", "Acts 20:9-12"]
+    },
+    {
+      "id": "en-exp-001",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["Elijah", "Enoch", "Moses"],
+      "hint": "This triplet has three valid canonical odd-one-out answers—look at death, the Transfiguration, and the Epistle of Jude.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Taken up directly to heaven without experiencing physical death",
+          "explanation": "Enoch ('God took him') and Elijah (taken up by a whirlwind in a chariot of fire) never died, whereas Moses died in Moab and was buried by the LORD.",
+          "refs": ["Gen 5:24", "2 Kgs 2:11", "Deut 34:5-6", "Heb 11:5"],
+          "keywords": ["heaven", "death", "alive", "translated", "whirlwind", "died"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Appeared with Jesus in glory at the Transfiguration",
+          "explanation": "Moses and Elijah appeared talking with Jesus on the Mount of Transfiguration, whereas Enoch did not.",
+          "refs": ["Matt 17:3", "Mark 9:4", "Luke 9:30"],
+          "keywords": ["transfiguration", "jesus", "mount", "appeared", "glory"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "Explicitly named in the Epistle of Jude",
+          "explanation": "Jude explicitly mentions Michael disputing over the body of Moses (Jude 1:9) and Enoch's prophecy (Jude 1:14), whereas Elijah is not named in Jude.",
+          "refs": ["Jude 1:9", "Jude 1:14"],
+          "keywords": ["jude", "epistle", "named", "mentioned", "book of jude"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Prophets who wrote a canonical Old Testament prophetic book bearing their own name",
+        "Kings who reigned over the united kingdom of Israel"
+      ]
+    },
+    {
+      "id": "en-exp-002",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["Peter", "Paul", "John"],
+      "hint": "Consider their calling to apostleship, miracles in Acts, and the number of New Testament books they wrote.",
+      "validSolutions": [
+        {
+          "oddIndex": 1,
+          "commonTrait": "One of the original Twelve Apostles called during Jesus' earthly ministry",
+          "explanation": "Peter and John were among the original Twelve Apostles called during Jesus' earthly ministry, whereas Paul was called after the Resurrection on the road to Damascus.",
+          "refs": ["Matt 10:2", "Acts 9:1-6"],
+          "keywords": ["twelve", "original", "earthly", "apostles", "galilee"]
+        },
+        {
+          "oddIndex": 2,
+          "commonTrait": "Raised a dead person back to life in the Book of Acts",
+          "explanation": "Peter raised Tabitha (Dorcas) at Joppa and Paul raised Eutychus at Troas, whereas John is not recorded raising anyone from the dead in Acts.",
+          "refs": ["Acts 9:36-41", "Acts 20:9-12"],
+          "keywords": ["raised", "dead", "acts", "tabitha", "eutychus", "resurrection"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "Authored more than two books of the New Testament",
+          "explanation": "Paul authored thirteen epistles and John authored five New Testament books (his Gospel, three epistles, and Revelation), whereas Peter authored two epistles.",
+          "refs": ["Rom 1:1", "1 John 1:1", "Rev 1:1", "1 Pet 1:1", "2 Pet 1:1"],
+          "keywords": ["authored", "wrote", "books", "more than two", "epistles"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Brothers who were both fishermen from Bethsaida",
+        "Old Testament prophets who foretold the Babylonian captivity"
+      ]
+    },
+    {
+      "id": "en-exp-003",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "books",
+      "items": ["Genesis", "Psalms", "Revelation"],
+      "hint": "Think about Testament divisions, the Tree of Life, and hymns of worship.",
+      "validSolutions": [
+        {
+          "oddIndex": 1,
+          "commonTrait": "Book that features the Tree of Life",
+          "explanation": "Genesis (in Eden) and Revelation (in the New Jerusalem) both feature the Tree of Life, whereas Psalms does not mention the Tree of Life.",
+          "refs": ["Gen 2:9", "Gen 3:22", "Rev 2:7", "Rev 22:2"],
+          "keywords": ["tree of life", "eden", "new jerusalem", "tree"]
+        },
+        {
+          "oddIndex": 2,
+          "commonTrait": "Book of the Old Testament",
+          "explanation": "Genesis and Psalms are Old Testament books, whereas Revelation is the final book of the New Testament.",
+          "refs": ["Gen 1:1", "Ps 1:1", "Rev 1:1"],
+          "keywords": ["old testament", "testament", "hebrew"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "Book containing hymns or songs sung in worship",
+          "explanation": "Psalms is Israel's hymnal and Revelation contains heavenly worship hymns such as the Song of Moses and the Lamb, whereas Genesis is prose narrative.",
+          "refs": ["Ps 150:1-6", "Rev 5:9", "Rev 15:3"],
+          "keywords": ["songs", "hymns", "worship", "poetry", "singing"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Prophetic books written during the Babylonian exile",
+        "New Testament epistles written by the Apostle Paul"
+      ]
+    },
+    {
+      "id": "en-exp-004",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "places",
+      "items": ["Jerusalem", "Babylon", "Rome"],
+      "hint": "Look at imperial power, Paul's travels in Acts, and Old Testament presence.",
+      "validSolutions": [
+        {
+          "oddIndex": 0,
+          "commonTrait": "Gentile imperial capital that conquered or ruled over Judah",
+          "explanation": "Babylon and Rome were Gentile imperial capitals that conquered and ruled over the Jewish people, whereas Jerusalem was Israel's own capital city.",
+          "refs": ["2 Kgs 25:1-11", "Luke 2:1", "John 11:48"],
+          "keywords": ["empire", "imperial", "pagan", "conquered", "gentile", "capital"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "City where the Apostle Paul ministered in the Book of Acts",
+          "explanation": "Paul visited and ministered in both Jerusalem and Rome in the Book of Acts, whereas he never visited Babylon.",
+          "refs": ["Acts 21:17", "Acts 28:16-31"],
+          "keywords": ["paul", "acts", "visited", "ministered"]
+        },
+        {
+          "oddIndex": 2,
+          "commonTrait": "Ancient city prominent throughout the Old Testament",
+          "explanation": "Jerusalem and Babylon are prominent cities throughout the Old Testament, whereas Rome is never mentioned in the Old Testament.",
+          "refs": ["Gen 11:9", "2 Sam 5:6-7", "Acts 18:2"],
+          "keywords": ["old testament", "ancient", "never mentioned"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Coastal port cities located on the Mediterranean Sea",
+        "Cities founded by King David as tribal capitals"
+      ]
+    },
+    {
+      "id": "en-exp-005",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["Jonah", "Daniel", "Jeremiah"],
+      "hint": "Compare their historical era, miraculous deliverances from beasts, and whether they were taken captive to Babylon.",
+      "validSolutions": [
+        {
+          "oddIndex": 0,
+          "commonTrait": "Prophet who ministered during the Babylonian conquest and exile of Judah",
+          "explanation": "Jeremiah (in Jerusalem) and Daniel (in Babylon) both prophesied during the Babylonian crisis, whereas Jonah lived roughly two centuries earlier and prophesied to Nineveh.",
+          "refs": ["Jer 1:1-3", "Dan 1:1-6", "2 Kgs 14:25", "Jonah 1:1-2"],
+          "keywords": ["babylon", "exile", "judah", "captivity", "jerusalem"]
+        },
+        {
+          "oddIndex": 2,
+          "commonTrait": "Prophet miraculously preserved alive inside a deadly creature or beasts' den",
+          "explanation": "Jonah was preserved alive inside a great fish and Daniel was preserved alive in the den of lions, whereas Jeremiah was cast into a muddy cistern rather than among beasts.",
+          "refs": ["Jonah 1:17", "Dan 6:16-22", "Jer 38:6"],
+          "keywords": ["animal", "fish", "lions", "preserved", "miracle", "den"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Prophet who was never carried captive to Babylon",
+          "explanation": "Jonah and Jeremiah were never carried captive to Babylon (Jeremiah was later taken to Egypt by refugees), whereas Daniel was carried captive to Babylon as a youth.",
+          "refs": ["Dan 1:1-6", "Jer 43:6-7", "Jonah 1:1-3"],
+          "keywords": ["captive", "babylon", "never", "exiled", "egypt"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Minor Prophets whose books consist of only one chapter",
+        "New Testament apostles who wrote epistles to churches in Asia Minor"
+      ]
+    },
+    {
+      "id": "en-exp-006",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["David", "Solomon", "Saul"],
+      "hint": "Think about warfare, tribal lineage, and how each king finished his spiritual walk.",
+      "validSolutions": [
+        {
+          "oddIndex": 1,
+          "commonTrait": "Warrior king who led Israel's armies in battle",
+          "explanation": "Saul and David were warrior kings who personally led Israel's armies in battle, whereas Solomon's reign was marked by peace and he is not recorded leading armies in war.",
+          "refs": ["1 Sam 11:11", "2 Sam 5:17-25", "1 Chr 22:9"],
+          "keywords": ["war", "battle", "warrior", "army", "peace", "fought"]
+        },
+        {
+          "oddIndex": 2,
+          "commonTrait": "King from the tribe of Judah whose house received the Davidic covenant",
+          "explanation": "David and Solomon were of the tribe of Judah and part of the Davidic dynasty, whereas Saul was of the tribe of Benjamin and his dynasty ended.",
+          "refs": ["1 Sam 9:1-2", "2 Sam 7:12-16", "1 Kgs 2:12"],
+          "keywords": ["judah", "benjamin", "dynasty", "tribe", "covenant"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "King whose heart turned away from the LORD in his later years through disobedience or idolatry",
+          "explanation": "Saul disobeyed God and consulted a medium, and Solomon's wives turned his heart after other gods in his old age, whereas David remained loyal to the LORD without turning to idols.",
+          "refs": ["1 Sam 15:22-23", "1 Sam 28:7", "1 Kgs 11:4", "1 Kgs 15:5"],
+          "keywords": ["idolatry", "turned away", "disobedience", "loyal", "old age"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Kings of the divided northern kingdom of Israel",
+        "Kings who were carried away captive to Assyria"
+      ]
+    },
+    {
+      "id": "en-exp-007",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "people",
+      "items": ["Abraham", "Isaac", "Jacob"],
+      "hint": "Consider name changes, passing off a wife as a sister, and where each patriarch was born.",
+      "validSolutions": [
+        {
+          "oddIndex": 1,
+          "commonTrait": "Patriarch whose name was explicitly changed by God",
+          "explanation": "God changed Abram's name to Abraham and Jacob's name to Israel, whereas Isaac's name was given before his birth and never changed.",
+          "refs": ["Gen 17:5", "Gen 32:28", "Gen 17:19"],
+          "keywords": ["name", "changed", "renamed", "abram", "israel"]
+        },
+        {
+          "oddIndex": 2,
+          "commonTrait": "Patriarch who passed off his wife as his sister before a foreign king",
+          "explanation": "Abraham passed Sarah off as his sister before Pharaoh and Abimelech, and Isaac passed Rebekah off as his sister before Abimelech, whereas Jacob never did this.",
+          "refs": ["Gen 12:11-19", "Gen 20:2", "Gen 26:7"],
+          "keywords": ["sister", "wife", "abimelech", "pharaoh", "deceived"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "Patriarch born in Canaan to a covenant-bearing father",
+          "explanation": "Isaac and Jacob were born in Canaan to covenant-bearing fathers, whereas Abraham was born in Ur of the Chaldees and called out of Mesopotamia.",
+          "refs": ["Gen 12:1-4", "Gen 21:2", "Gen 25:26"],
+          "keywords": ["ur", "haran", "mesopotamia", "born", "canaan", "called"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Patriarchs who were sold into slavery by their brothers",
+        "Patriarchs who reigned as judges over Israel"
+      ]
+    },
+    {
+      "id": "en-exp-008",
+      "mode": "open_reason",
+      "difficulty": "expert",
+      "category": "events",
+      "items": ["Passover", "Pentecost", "Tabernacles"],
+      "hint": "Examine the season, duration in days, and agricultural vs. historical origin of these three pilgrimage feasts.",
+      "validSolutions": [
+        {
+          "oddIndex": 2,
+          "commonTrait": "Spring or early-summer pilgrimage feast",
+          "explanation": "Passover is in the first month (spring) and Pentecost is fifty days later in late spring, whereas Tabernacles is an autumn harvest feast in the seventh month.",
+          "refs": ["Lev 23:5-16", "Lev 23:34"],
+          "keywords": ["spring", "autumn", "seventh month", "harvest", "season"]
+        },
+        {
+          "oddIndex": 1,
+          "commonTrait": "Seven-day pilgrimage festival",
+          "explanation": "Passover (with Unleavened Bread) and Tabernacles are each seven-day festivals, whereas Pentecost (Feast of Weeks) is a single-day festival.",
+          "refs": ["Lev 23:6", "Lev 23:15-21", "Lev 23:34"],
+          "keywords": ["seven days", "week", "single day", "duration", "length"]
+        },
+        {
+          "oddIndex": 0,
+          "commonTrait": "Feast named for an agricultural harvest rather than a historical deliverance",
+          "explanation": "Pentecost (Feast of Weeks/Firstfruits) and Tabernacles (Feast of Ingathering) are tied to the wheat and autumn harvests, whereas Passover commemorates Israel's deliverance from Egypt.",
+          "refs": ["Exod 12:14-17", "Exod 23:16", "Exod 34:22"],
+          "keywords": ["harvest", "agriculture", "egypt", "deliverance", "ingathering"]
+        }
+      ],
+      "fallbackDistractors": [
+        "Fasts instituted during the Babylonian exile",
+        "Festivals established during the reign of King Solomon"
+      ]
+    }
+  ]
+}
