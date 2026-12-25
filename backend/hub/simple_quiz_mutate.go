@@ -93,10 +93,6 @@ func (h *QuizHub) TryApplySimpleGrade(moduleID, judgeToken, by, answerID, verdic
 	}
 	return next, err
 }
-func (h *QuizHub) ApplySimpleGrade(moduleID, judgeToken, by, answerID, verdict string) *models.SimpleQuizSession {
-	s, _ := h.TryApplySimpleGrade(moduleID, judgeToken, by, answerID, verdict)
-	return s
-}
 
 func (h *QuizHub) UndoSimpleGrade(moduleID, judgeToken, by string) (string, string, *models.SimpleQuizSession, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

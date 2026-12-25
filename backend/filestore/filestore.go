@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -224,17 +223,3 @@ func (s *Store) Reconcile(ctx context.Context, now time.Time) error {
 	}
 	return nil
 }
-func (s *Store) OpenFile(ctx context.Context, id string) (postgres.MediaRecord, *os.File, error) {
-	m, err := s.db.Media(ctx, id)
-	if err != nil {
-		return m, nil, err
-	}
-	path, err := s.path(m.StorageKey)
-	if err != nil {
-		return m, nil, err
-	}
-	f, err := os.Open(path)
-	return m, f, err
-}
-
-func DrainAndClose(r io.ReadCloser) { _, _ = io.Copy(io.Discard, r); _ = r.Close() }

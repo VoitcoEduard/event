@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
 	"github.com/user/go-expo-sample/backend/services"
@@ -372,8 +373,8 @@ func TestSoloHandlersFlow(t *testing.T) {
 		t.Fatalf("unexpected Q1 response: %+v", ans1)
 	}
 
-	// 6. Admin route without Auth -> VerifyAuth returns 503/401
-	protected := h.VerifyAuth(h.ListSoloGamesAdmin)
+	// 6. Admin route without Auth -> RequireRole returns 503/401
+	protected := h.RequireRole(auth.RoleAdmin, h.ListSoloGamesAdmin)
 	req = httptest.NewRequest(http.MethodGet, "/solo/admin/games", nil)
 	w = httptest.NewRecorder()
 	protected(w, req)

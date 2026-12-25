@@ -113,42 +113,15 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Phase 2 canonical routing and legacy redirects', () => {
-  it('redirects legacy admin, library, data, teams, projector, and host routes to canonical /admin/... paths', async () => {
+describe('Phase 2 canonical routing', () => {
+  it('redirects /admin and /admin/library index routes to canonical /admin/... paths', async () => {
     const router = createAppRouter(createMemoryHistory())
 
     await router.push('/admin')
     expect(router.currentRoute.value.fullPath).toBe('/admin/events')
 
-    await router.push('/admin/event/evt-1')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-1')
-
-    await router.push('/admin/event/evt-1/screen-manager')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-1/projector')
-
-    await router.push('/admin/event/evt-1/teams?moduleId=teams-9')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-1/teams?moduleId=teams-9')
-
-    await router.push('/data/library?eventId=evt-1')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-1/data')
-
-    await router.push('/data/library')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events')
-
     await router.push('/admin/library')
     expect(router.currentRoute.value.fullPath).toBe('/admin/library/quizzes')
-
-    await router.push('/quiz/library')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/library/quizzes')
-
-    await router.push('/quiz/evt-1/mod-1/host')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-1/modules/mod-1/host')
-
-    await router.push('/wrong-pictures/evt-1/mod-2/host')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-1/modules/mod-2/host')
-
-    await router.push('/simple-quiz/evt-1/mod-3/host')
-    expect(router.currentRoute.value.fullPath).toBe('/admin/events/evt-1/modules/mod-3/host')
   })
 
   it('keeps public participant, projector, and judge routes unchanged', async () => {
@@ -173,7 +146,7 @@ describe('Phase 2 canonical routing and legacy redirects', () => {
     const router = createAppRouter(createMemoryHistory())
 
     expect(sanitizeAdminReturnTo('/admin/events/evt-1', router)).toBe('/admin/events/evt-1')
-    expect(sanitizeAdminReturnTo('/admin/event/evt-1', router)).toBe('/admin/events/evt-1')
+    expect(sanitizeAdminReturnTo('/admin', router)).toBe('/admin/events')
     expect(sanitizeAdminReturnTo('https://evil.example/admin', router)).toBeNull()
     expect(sanitizeAdminReturnTo('//evil.example/admin/events', router)).toBeNull()
     expect(sanitizeAdminReturnTo('/event', router)).toBeNull()
@@ -182,8 +155,8 @@ describe('Phase 2 canonical routing and legacy redirects', () => {
     await router.push('/admin/library/quizzes?returnTo=/admin/events/evt-1')
     expect(router.currentRoute.value.query.returnTo).toBe('/admin/events/evt-1')
 
-    await router.push('/admin/library/quizzes?returnTo=/admin/event/evt-1')
-    expect(router.currentRoute.value.query.returnTo).toBe('/admin/events/evt-1')
+    await router.push('/admin/library/quizzes?returnTo=/admin')
+    expect(router.currentRoute.value.query.returnTo).toBe('/admin/events')
 
     await router.push('/admin/library/quizzes?returnTo=https://evil.example')
     expect(router.currentRoute.value.fullPath).toBe('/admin/library/quizzes')

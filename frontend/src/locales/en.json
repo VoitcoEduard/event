@@ -230,8 +230,7 @@
       "track_name_label": "Track Name",
       "track_name_placeholder": "e.g. Lobby Jazz",
       "upload_btn": "Upload",
-      "media_name_required": "Please enter a name before uploading.",
-      "discard_confirm": "Discard changes?"
+      "media_name_required": "Please enter a name before uploading."
     },
     "toast": {
       "load_templates_failed": "Failed to load templates.",
@@ -252,8 +251,7 @@
       "invalid_template_file": "Invalid template file format.",
       "invalid_json": "Error parsing JSON file."
     },
-    "solo_badge": "Solo",
-    "back_btn": "Back"
+    "solo_badge": "Solo"
   },
   "template_editor": {
     "new_breadcrumb": "New Template",
@@ -397,8 +395,7 @@
       "wp_targets_required": "Each round must have at least {min} target location defined.",
       "wp_tolerance": "Tolerance percentage must be 0 or greater.",
       "unknown_type": "Unsupported question type: {type}.",
-      "time_limit_invalid": "Time limit must be a whole number of seconds (0 or greater).",
-      "mc_options": "All answer options must be filled for multiple choice questions."
+      "time_limit_invalid": "Time limit must be a whole number of seconds (0 or greater)."
     },
     "import": {
       "note_images": "Note: Images from imported files need to be re-uploaded",
@@ -512,8 +509,7 @@
       "mandatory_entry_desc": "Redirect users to this form immediately when they join",
       "hide_completed": "Hide After Completion",
       "hide_completed_desc": "Hide this form from the active activities list once completed"
-    },
-    "load_template": "📂 Load Template"
+    }
   },
   "quiz_editor": {
     "empty_text": "Start by adding a question to your quiz!",
@@ -710,22 +706,6 @@
     "members_count": "{count} members",
     "messages": {}
   },
-  "team_selection": {
-    "title": "Choose Your Team",
-    "subtitle": "Select a team to join",
-    "join_team": "Join Team",
-    "already_in_team": "You are already in a team",
-    "go_to_team": "Go to My Team",
-    "default_name": "User"
-  },
-  "my_team": {
-    "title": "My Team",
-    "members_count": "{count} members",
-    "no_team": "You are not in a team",
-    "go_back": "Go Back",
-    "change_team": "Change Team",
-    "you": "You"
-  },
   "common": {
     "cancel": "Cancel",
     "clear": "Clear search",
@@ -886,7 +866,6 @@
     "initialize": "Set up this activity",
     "initialize_help": "Choose how to form teams. Reusing or importing a roster does not copy scores or automatically enter its members.",
     "setup_new": "Initialize activity",
-    "import_legacy": "Import legacy event teams",
     "reason": "Reason (optional)",
     "reason_placeholder": "For example: relay win",
     "create_team": "Create team",
@@ -1596,8 +1575,6 @@
     "pill_idle": "Timer",
     "open_panel": "Open timer panel",
     "collapse": "Collapse",
-    "locked_badge": "Pinned",
-    "locked_hint": "Panel stays open until the timer finishes",
     "mode": "Mode",
     "mode_countdown": "Countdown",
     "mode_target_time": "Target time",

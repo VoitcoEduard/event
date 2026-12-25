@@ -384,32 +384,7 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		client.quizBinding = nil
 		h.mu.Unlock()
 	}
-	if msg.Type == "teams:admin_join" {
-		targetEventID := client.EventID
-		if data, ok := msg.Payload.(map[string]interface{}); ok {
-			if eID, _ := data["eventId"].(string); eID != "" {
-				targetEventID = eID
-			}
-		}
-		if !h.CanManageEvent(client.AdminToken, targetEventID) {
-			client.Reject()
-			return
-		}
-	} else if msg.Type == "host:end_teams" {
-		targetEventID, targetModuleID := client.EventID, client.ModuleID
-		if data, ok := msg.Payload.(map[string]interface{}); ok {
-			if eID, _ := data["eventId"].(string); eID != "" {
-				targetEventID = eID
-			}
-			if mID, _ := data["moduleId"].(string); mID != "" {
-				targetModuleID = mID
-			}
-		}
-		if !h.CanManageModuleForEvent(client.AdminToken, targetEventID, targetModuleID) {
-			client.Reject()
-			return
-		}
-	} else if strings.HasPrefix(msg.Type, "host:") || msg.Type == "simple:host_join" {
+	if strings.HasPrefix(msg.Type, "host:") || msg.Type == "simple:host_join" {
 		targetModuleID := client.ModuleID
 		if data, ok := msg.Payload.(map[string]interface{}); ok {
 			if mID, _ := data["moduleId"].(string); mID != "" {
@@ -425,14 +400,8 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 	case "host:start_quiz":
 		h.processHostStartQuiz(client, msg)
 		return
-	case "host:end_teams":
-		h.processHostEndTeams(client, msg)
-		return
 	case "host:end_quiz":
 		h.processHostEndQuiz(client, msg)
-		return
-	case "participant:join":
-		h.processParticipantJoin(client, msg)
 		return
 	case "player:join":
 		h.processPlayerJoinWithPersistence(client, msg)
@@ -476,8 +445,6 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		h.processHostShowLeaderboard(client, msg)
 	case "host:reset_quiz":
 		h.processHostResetQuiz(client, msg)
-	case "teams:admin_join":
-		h.processTeamsAdminJoin(client, msg)
 	}
 }
 
@@ -761,7 +728,7 @@ func (h *QuizHub) resetSessionLocked(moduleID string) {
 		Payload: session,
 	})
 	for client := range h.clients {
-		if (client.ModuleID == moduleID && !client.IsHost && !client.IsProjector && !client.IsTeamsAdmin) ||
+		if (client.ModuleID == moduleID && !client.IsHost && !client.IsProjector) ||
 			(client.quizBinding != nil && client.quizBinding.moduleID == moduleID) {
 			client.ModuleID = ""
 			client.PlayerID = ""
@@ -830,31 +797,6 @@ func (h *QuizHub) BroadcastToEvent(eventID string, message interface{}) {
 
 	for client := range h.clients {
 		if client.EventID == eventID {
-			select {
-			case client.send <- jsonMsg:
-			default:
-				close(client.send)
-				delete(h.clients, client)
-			}
-		}
-	}
-}
-
-func (h *QuizHub) BroadcastToTeamsAdmins(eventID string, message interface{}) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.broadcastToTeamsAdminsLocked(eventID, message)
-}
-
-func (h *QuizHub) broadcastToTeamsAdminsLocked(eventID string, message interface{}) {
-	jsonMsg, err := json.Marshal(message)
-	if err != nil {
-		log.Println("Error marshalling broadcast message:", err)
-		return
-	}
-
-	for client := range h.clients {
-		if client.EventID == eventID && client.IsTeamsAdmin {
 			select {
 			case client.send <- jsonMsg:
 			default:

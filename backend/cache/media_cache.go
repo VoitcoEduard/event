@@ -94,12 +94,6 @@ func (c *MediaCache) removeElement(elem *list.Element) {
 	c.currentSize -= entry.item.Size
 }
 
-func (c *MediaCache) CurrentSize() int64 {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	return c.currentSize
-}
-
 func (c *MediaCache) Len() int {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

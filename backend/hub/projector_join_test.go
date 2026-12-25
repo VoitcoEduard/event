@@ -14,10 +14,9 @@ func TestProjectorJoinDoesNotAllocatePhantomSessions(t *testing.T) {
 	t.Cleanup(h.Shutdown)
 
 	c := &Client{
-		IsHost:       true,
-		IsTeamsAdmin: true,
-		PlayerID:     "stale-player",
-		send:         make(chan []byte, 64),
+		IsHost:   true,
+		PlayerID: "stale-player",
+		send:     make(chan []byte, 64),
 	}
 	h.Register(c)
 
@@ -31,15 +30,15 @@ func TestProjectorJoinDoesNotAllocatePhantomSessions(t *testing.T) {
 
 	h.mu.RLock()
 	sessionCount := len(h.sessions)
-	isHost, isTeamsAdmin, isProjector, playerID, moduleID := c.IsHost, c.IsTeamsAdmin, c.IsProjector, c.PlayerID, c.ModuleID
+	isHost, isProjector, playerID, moduleID := c.IsHost, c.IsProjector, c.PlayerID, c.ModuleID
 	h.mu.RUnlock()
 
 	if sessionCount != 0 {
 		t.Fatalf("len(h.sessions) = %d, want 0", sessionCount)
 	}
-	if isHost || isTeamsAdmin || !isProjector || playerID != "" || moduleID != "phantom-49" {
-		t.Fatalf("unexpected client role after projector:join: host=%v teamsAdmin=%v projector=%v playerID=%q moduleID=%q",
-			isHost, isTeamsAdmin, isProjector, playerID, moduleID)
+	if isHost || !isProjector || playerID != "" || moduleID != "phantom-49" {
+		t.Fatalf("unexpected client role after projector:join: host=%v projector=%v playerID=%q moduleID=%q",
+			isHost, isProjector, playerID, moduleID)
 	}
 
 	if len(c.send) != 50 {

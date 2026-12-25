@@ -16,6 +16,7 @@ frontend/node_modules
 frontend/dist
 frontend/.vite
 frontend/.npm/
+frontend/.expo/
 
 # macOS
 .DS_Store
@@ -27,6 +28,9 @@ frontend/.npm/
 # Local UI prototypes
 prototype-mobile.html
 prototype-opus-style.html
+
+# Local agent context
+AGENTS.md
 
 # Offline Bible Content Forge (models, raw corpora, venv, sqlite)
 tools/bible-forge/data/

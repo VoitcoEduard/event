@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -158,9 +157,6 @@ func (r *TeamRepository) Update(ctx context.Context, t *models.Team) error {
 func (r *TeamRepository) Delete(ctx context.Context, id string) error {
 	return r.DB.DeleteTeam(ctx, id)
 }
-func (r *TeamRepository) DeleteAllForEvent(ctx context.Context, eventID string) error {
-	return r.DB.DeleteTeamsForEvent(ctx, eventID)
-}
 
 type TemplateRepository struct{ DB *postgres.Store }
 
@@ -213,21 +209,8 @@ func (r *TeamResultRepository) Create(ctx context.Context, v *models.TeamResult)
 	v.FinishedAt = time.Now().UTC()
 	return r.DB.SaveTeamResult(ctx, v)
 }
-func (r *TeamResultRepository) GetByEventModule(ctx context.Context, eventID, moduleID string) (*models.TeamResult, error) {
-	v, err := r.DB.TeamResults(ctx, eventID, moduleID)
-	if err != nil {
-		return nil, err
-	}
-	if len(v) == 0 {
-		return nil, ErrNotFound
-	}
-	return &v[0], nil
-}
 func (r *TeamResultRepository) GetByEventID(ctx context.Context, eventID string) ([]models.TeamResult, error) {
 	return r.DB.TeamResults(ctx, eventID, "")
-}
-func (r *TeamResultRepository) DeleteByModuleID(ctx context.Context, id string) error {
-	return r.DB.DeleteTeamResults(ctx, id)
 }
 
 type ScoreEntryRepository struct{ DB *postgres.Store }
@@ -240,19 +223,6 @@ func (r *ScoreEntryRepository) Create(ctx context.Context, v *models.ScoreEntry)
 }
 func (r *ScoreEntryRepository) GetByEventID(ctx context.Context, id string) ([]models.ScoreEntry, error) {
 	return r.DB.ScoreEntries(ctx, id)
-}
-func (r *ScoreEntryRepository) GetByParticipantID(ctx context.Context, eventID, id string) ([]models.ScoreEntry, error) {
-	scores, err := r.DB.ScoreEntries(ctx, eventID)
-	if err != nil {
-		return nil, err
-	}
-	out := []models.ScoreEntry{}
-	for _, v := range scores {
-		if v.ParticipantID == id {
-			out = append(out, v)
-		}
-	}
-	return out, nil
 }
 func (r *ScoreEntryRepository) SetManual(ctx context.Context, eventID, moduleID, target, targetID string, points float64) error {
 	return r.DB.SetManualScore(ctx, eventID, moduleID, target, targetID, points)
@@ -272,8 +242,3 @@ func (r *TeamsActivityRepository) Create(ctx context.Context, v *models.TeamsAct
 func (r *TeamsActivityRepository) CompareAndSwap(ctx context.Context, v *models.TeamsActivity, revision int64) (bool, error) {
 	return r.DB.CompareAndSwapTeamsActivity(ctx, v, revision)
 }
-func (r *TeamsActivityRepository) ByEvent(ctx context.Context, eventID string) ([]models.TeamsActivity, error) {
-	return r.DB.TeamsActivities(ctx, eventID)
-}
-
-func EncodeJSON(v any) ([]byte, error) { return json.Marshal(v) }

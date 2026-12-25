@@ -36,14 +36,13 @@ type Client struct {
 
 	send chan []byte
 
-	ModuleID     string
-	EventID      string
-	PlayerID     string
-	IsHost       bool
-	IsProjector  bool
-	IsTeamsAdmin bool
-	AdminToken   string
-	quizBinding  *quizPlayerBinding
+	ModuleID    string
+	EventID     string
+	PlayerID    string
+	IsHost      bool
+	IsProjector bool
+	AdminToken  string
+	quizBinding *quizPlayerBinding
 }
 
 type quizPlayerBinding struct{ eventID, moduleID, playerID string }
@@ -67,7 +66,7 @@ func (c *Client) readPump() {
 				return
 			case <-ticker.C:
 				c.hub.mu.RLock()
-				privileged := c.IsHost || c.IsTeamsAdmin
+				privileged := c.IsHost
 				c.hub.mu.RUnlock()
 				if privileged && !c.hub.HostActive(c.AdminToken) {
 					c.Reject()

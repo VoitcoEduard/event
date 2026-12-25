@@ -105,7 +105,7 @@ func (h *QuizHub) canJoinQuizLocked(moduleID, playerID string) bool {
 }
 
 func (h *QuizHub) processPlayerJoin(client *Client, msg ClientMessage) {
-	client.IsHost, client.IsTeamsAdmin, client.IsProjector = false, false, false
+	client.IsHost, client.IsProjector = false, false
 	data, ok := msg.Payload.(map[string]interface{})
 	if !ok {
 		return

@@ -391,7 +391,6 @@ func (h *QuizHub) processSimpleHostJoin(client *Client, msg ClientMessage) {
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsHost = true
 	client.IsProjector = false
 	client.PlayerID = ""
@@ -417,7 +416,6 @@ func (h *QuizHub) processSimplePlayerJoin(client *Client, msg ClientMessage) {
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsHost = false
 	client.IsProjector = false
 	client.PlayerID = playerID
@@ -433,7 +431,6 @@ func (h *QuizHub) processSimpleProjectorJoin(client *Client, msg ClientMessage) 
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsProjector = true
 	client.IsHost = false
 	client.PlayerID = ""
@@ -459,7 +456,6 @@ func (h *QuizHub) processSimpleJudgeJoin(client *Client, msg ClientMessage) {
 	}
 	h.mu.Lock()
 	client.ModuleID = moduleID
-	client.IsTeamsAdmin = false
 	client.IsHost = false
 	client.IsProjector = false
 	client.PlayerID = ""

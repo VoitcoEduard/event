@@ -66,58 +66,6 @@ func TestHostStartQuizRejectsMissingQuestions(t *testing.T) {
 	}
 }
 
-func TestHostEndTeamsSavesAndBroadcastsWithoutDeadlock(t *testing.T) {
-	h := NewQuizHub(Dependencies{})
-	h.saveTeams = func(eventID, moduleID, moduleName string) (*models.TeamResult, error) {
-		assertHubUnlocked(t, h)
-		return &models.TeamResult{EventID: eventID, ModuleID: moduleID}, nil
-	}
-	admin := &Client{EventID: "event-1", IsTeamsAdmin: true, send: make(chan []byte, 2)}
-	h.Register(admin)
-	h.processHostEndTeams(&Client{IsHost: true}, ClientMessage{Payload: map[string]any{
-		"eventId": "event-1", "moduleId": "module-1", "moduleName": "Teams",
-	}})
-	assertMessageType(t, admin.send, "teams:ended")
-
-	h.processHostEndTeams(admin, ClientMessage{Payload: map[string]any{
-		"eventId": "event-1", "moduleId": "module-1", "moduleName": "Teams",
-	}})
-	assertMessageType(t, admin.send, "teams:ended")
-
-	h.processHostEndTeams(admin, ClientMessage{Payload: map[string]any{
-		"eventId": "event-other", "moduleId": "module-1", "moduleName": "Teams",
-	}})
-	if len(admin.send) != 0 {
-		t.Fatalf("cross-event teams admin end should be ignored")
-	}
-
-	h.saveTeams = func(_, _, _ string) (*models.TeamResult, error) {
-		return nil, errors.New("db write failed")
-	}
-	h.processHostEndTeams(admin, ClientMessage{Payload: map[string]any{
-		"eventId": "event-1", "moduleId": "module-1", "moduleName": "Teams",
-	}})
-	assertMessageType(t, admin.send, "cmd:error")
-	if len(admin.send) != 0 {
-		t.Fatalf("unexpected extra message after save error")
-	}
-}
-
-func TestParticipantJoinLoadsTeamsAndBroadcastsWithoutDeadlock(t *testing.T) {
-	h := NewQuizHub(Dependencies{})
-	h.teamsByEvent = func(_ context.Context, eventID string) ([]models.Team, error) {
-		assertHubUnlocked(t, h)
-		return []models.Team{{ID: "team-1"}}, nil
-	}
-	admin := &Client{EventID: "event-1", IsTeamsAdmin: true, send: make(chan []byte, 1)}
-	h.Register(admin)
-	participant := &Client{send: make(chan []byte, 1)}
-	h.Register(participant)
-	h.ProcessMessage(participant, []byte(`{"type":"participant:join","payload":{"eventId":"event-1","userId":"user-1","displayName":"Alex"}}`))
-	assertMessageType(t, participant.send, "teams:available")
-	assertMessageType(t, admin.send, "participant:joined")
-}
-
 func TestProcessMessageRecoversFromHandlerPanic(t *testing.T) {
 	h := NewQuizHub(Dependencies{})
 	h.mu.Lock()

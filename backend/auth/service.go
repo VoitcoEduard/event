@@ -128,15 +128,6 @@ func (s *Service) AuthorizeRole(w http.ResponseWriter, r *http.Request, minRole 
 	return session, user, true
 }
 
-// Authorize keeps the legacy two-tier entry point: owner=false requires
-// admin or above, owner=true requires the owner role.
-func (s *Service) Authorize(w http.ResponseWriter, r *http.Request, owner bool) (Session, User, bool) {
-	if owner {
-		return s.AuthorizeRole(w, r, RoleOwner)
-	}
-	return s.AuthorizeRole(w, r, RoleAdmin)
-}
-
 func (s *Service) issueSession(w http.ResponseWriter, r *http.Request, userID string) error {
 	old := s.sessionToken(r)
 	if old != "" {
@@ -365,7 +356,7 @@ func (s *Service) Logout(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) ListUsers(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
-	if _, _, ok := s.Authorize(w, r, true); !ok {
+	if _, _, ok := s.AuthorizeRole(w, r, RoleOwner); !ok {
 		return
 	}
 	page := 0

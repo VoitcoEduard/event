@@ -1,6 +1,6 @@
 import { API_BASE_URL, getAuthHeaders } from '../utils/index'
 
-export async function convertToWebP(file, maxWidth = 1200, quality = 0.85) {
+async function convertToWebP(file, maxWidth = 1200, quality = 0.85) {
   return new Promise((resolve) => {
     const img = new Image()
     const objectUrl = URL.createObjectURL(file)
@@ -73,32 +73,6 @@ export async function uploadImage(file, eventId, moduleId) {
 export function getImageUrl(imageId) {
   if (!imageId) return null
   return `${API_BASE_URL}/media/${imageId}/file`
-}
-
-export async function deleteImage(imageId) {
-  const response = await fetch(`${API_BASE_URL}/media/${imageId}`, {
-    method: 'DELETE',
-    headers: { ...getAuthHeaders() }
-  })
-
-  if (!response.ok) {
-    const error = await response.text()
-    throw new Error(error || 'Failed to delete image')
-  }
-
-  return response.json()
-}
-
-export async function getMediaInfo(imageId) {
-  const response = await fetch(`${API_BASE_URL}/media/${imageId}`, {
-    headers: { ...getAuthHeaders() }
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to get media info')
-  }
-
-  return response.json()
 }
 
 export async function getScreensavers() {

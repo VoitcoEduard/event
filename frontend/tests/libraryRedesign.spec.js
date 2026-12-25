@@ -24,7 +24,7 @@ function makeRouter(initialPath = '/admin/library/quizzes') {
       { path: '/admin/library/:tab', name: 'admin-library', component: QuizLibraryScreen, meta: { requiresAuth: true } },
       { path: '/admin/library/:tab/new', name: 'admin-template-new', component: AdminTemplateEditorScreen, meta: { requiresAuth: true } },
       { path: '/admin/library/:tab/:templateId/edit', name: 'admin-template-edit', component: AdminTemplateEditorScreen, meta: { requiresAuth: true } },
-      { path: '/admin/users', component: Dummy, meta: { requiresOwner: true } }
+      { path: '/admin/users', component: Dummy, meta: { minRole: 'owner' } }
     ]
   })
   return router.push(initialPath).then(() => router.isReady()).then(() => router)

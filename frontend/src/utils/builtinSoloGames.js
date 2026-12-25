@@ -16,7 +16,3 @@ export function soloGameDisplay(game, t) {
   if (!keys) return { title: game.title, description: game.description }
   return { title: t(keys.titleKey), description: t(keys.descKey) }
 }
-
-export function soloGameTitle(game, t) {
-  return soloGameDisplay(game, t).title
-}

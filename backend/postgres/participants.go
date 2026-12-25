@@ -106,10 +106,6 @@ func (s *Store) SetParticipantName(ctx context.Context, eventID, id, name, norma
 func (s *Store) AssignParticipantTeam(ctx context.Context, eventID, id, teamID string) (*models.Participant, error) {
 	return scanParticipant(s.Pool.QueryRow(ctx, `UPDATE participants SET team_id=NULLIF($3,'')::uuid,updated_at=now() WHERE event_id=$1 AND id=$2 RETURNING `+participantColumns, eventID, id, teamID))
 }
-func (s *Store) ClearTeamAssignments(ctx context.Context, eventID, teamID string) error {
-	_, err := s.Pool.Exec(ctx, `UPDATE participants SET team_id=NULL,updated_at=now() WHERE event_id=$1 AND team_id=$2`, eventID, teamID)
-	return translate(err)
-}
 
 func scanTeam(row scanner) (*models.Team, error) {
 	var team models.Team

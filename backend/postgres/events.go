@@ -277,14 +277,6 @@ func (s *Store) SetTimerPresets(ctx context.Context, id string, value []models.E
 	tag, err := s.Pool.Exec(ctx, `UPDATE events SET timer_presets=$2 WHERE id=$1`, id, raw)
 	return affected(tag, err)
 }
-func (s *Store) SetScreenState(ctx context.Context, id string, value models.ScreenState) error {
-	raw, err := marshal(value)
-	if err != nil {
-		return err
-	}
-	tag, err := s.Pool.Exec(ctx, `UPDATE events SET screen_state=$2 WHERE id=$1`, id, raw)
-	return affected(tag, err)
-}
 func (s *Store) MutateScreenState(ctx context.Context, id string, mutate func(current models.ScreenState) (models.ScreenState, error)) (models.ScreenState, error) {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {

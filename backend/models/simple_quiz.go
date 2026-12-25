@@ -123,10 +123,6 @@ func SnapshotSimpleQuizQuestion(q QuizQuestion) SimpleQuizQuestionSnapshot {
 	}
 }
 
-func EffectiveSimpleQuizPoints(q SimpleQuizQuestionSnapshot) int {
-	return q.Points
-}
-
 type SimpleQuizGradingProgress struct {
 	QuestionIndex int `json:"questionIndex"`
 	Received      int `json:"received"`

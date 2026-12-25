@@ -16,7 +16,6 @@ func newSPAHandler(distDir string) http.HandlerFunc {
 	server := http.FileServerFS(files)
 	return func(w http.ResponseWriter, r *http.Request) {
 		utils.DebugLog("Static request: %s %s", r.Method, r.URL.Path)
-		enableCors(w, r)
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 		if name == "" {
 			name = "."

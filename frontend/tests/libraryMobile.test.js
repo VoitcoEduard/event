@@ -12,7 +12,6 @@ test('all locales define mobile library labels', () => {
   for (const loc of ['en', 'ru', 'ro']) {
     const messages = JSON.parse(src(`src/locales/${loc}.json`))
     for (const [label, value] of [
-      ['library.back_btn', messages?.library?.back_btn],
       ['library.language_label', messages?.library?.language_label],
       ['library.actions.export_btn', messages?.library?.actions?.export_btn]
     ]) {

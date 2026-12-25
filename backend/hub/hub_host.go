@@ -22,7 +22,7 @@ var (
 )
 
 func (h *QuizHub) processHostJoin(client *Client, msg ClientMessage) {
-	client.IsHost, client.IsTeamsAdmin, client.IsProjector = false, false, false
+	client.IsHost, client.IsProjector = false, false
 	data, ok := msg.Payload.(map[string]interface{})
 	if !ok {
 		return

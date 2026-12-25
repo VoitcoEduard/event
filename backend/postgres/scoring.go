@@ -67,22 +67,6 @@ func scanRun(row scanner) (runRecord, error) {
 	}
 	return r, nil
 }
-func (s *Store) loadRunPlayers(ctx context.Context, r *runRecord) error {
-	rows, err := s.Pool.Query(ctx, `SELECT participant_id,nickname,score FROM quiz_run_players WHERE run_id=$1 ORDER BY participant_id`, r.ID)
-	if err != nil {
-		return translate(err)
-	}
-	defer rows.Close()
-	r.Result.Players = []models.PlayerResult{}
-	for rows.Next() {
-		var p models.PlayerResult
-		if err = rows.Scan(&p.ID, &p.Nickname, &p.Score); err != nil {
-			return err
-		}
-		r.Result.Players = append(r.Result.Players, p)
-	}
-	return rows.Err()
-}
 func (s *Store) queryRuns(ctx context.Context, query string, args ...any) ([]models.QuizResult, error) {
 	rows, err := s.Pool.Query(ctx, query, args...)
 	if err != nil {

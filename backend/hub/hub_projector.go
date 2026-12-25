@@ -5,7 +5,7 @@ import (
 )
 
 func (h *QuizHub) processProjectorJoin(client *Client, msg ClientMessage) {
-	client.IsHost, client.IsTeamsAdmin, client.IsProjector, client.PlayerID = false, false, false, ""
+	client.IsHost, client.IsProjector, client.PlayerID = false, false, ""
 	data, ok := msg.Payload.(map[string]interface{})
 	if !ok {
 		return

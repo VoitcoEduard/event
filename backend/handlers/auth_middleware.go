@@ -38,10 +38,6 @@ func (h *Handler) isAdmin(r *http.Request) bool {
 	return h.hasRole(r, auth.RoleAdmin)
 }
 
-func (h *Handler) isHost(r *http.Request) bool {
-	return h.hasRole(r, auth.RoleHost)
-}
-
 func canUserManageEvent(user auth.User, event *models.Event) bool {
 	if auth.HasRole(user.Role, auth.RoleAdmin) {
 		return true
@@ -125,9 +121,4 @@ func (h *Handler) RequireEventAccess(next http.HandlerFunc) http.HandlerFunc {
 		}
 		next(w, r)
 	}
-}
-
-// VerifyAuth keeps the legacy admin-or-above gate for external callers.
-func (h *Handler) VerifyAuth(next http.HandlerFunc) http.HandlerFunc {
-	return h.RequireRole(auth.RoleAdmin, next)
 }

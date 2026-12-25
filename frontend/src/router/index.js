@@ -11,7 +11,6 @@ import ProjectorView from '../views/ProjectorView.vue'
 import ScreenManagerScreen from '../views/ScreenManagerScreen.vue'
 
 import TeamsAdminScreen from '../views/TeamsAdminScreen.vue'
-import TeamsActivityPicker from '../views/TeamsActivityPicker.vue'
 import TeamsPlayerScreen from '../views/TeamsPlayerScreen.vue'
 
 import { loadSession, session, hasMinRole } from '../session.js'
@@ -36,8 +35,6 @@ export const routes = [
   { path: '/simple-quiz/:eventId/:moduleId/judge', name: 'simple-quiz-judge', component: () => import('../views/SimpleQuizJudgeScreen.vue'), meta: { adminAppearance: true } },
   { path: '/projector/:eventId', name: 'projector', component: ProjectorView },
   { path: '/teams/:eventId/:moduleId/player', name: 'teams-player', component: TeamsPlayerScreen },
-  { path: '/event/team-selection', name: 'team-selection', component: TeamsActivityPicker },
-  { path: '/event/my-team', name: 'my-team', component: TeamsActivityPicker },
 
   // Primary Quick Games workspace (default landing for authenticated users)
   { path: '/games', name: 'games-library', component: () => import('../views/GamesLibraryScreen.vue'), meta: { requiresAuth: true, minRole: 'host', adminAppearance: true } },
@@ -57,28 +54,10 @@ export const routes = [
   { path: '/admin/library/:tab/new', name: 'admin-template-new', component: () => import('../views/AdminTemplateEditorScreen.vue'), meta: { requiresAuth: true, minRole: 'host', adminAppearance: true } },
   { path: '/admin/library/:tab/:templateId/edit', name: 'admin-template-edit', component: () => import('../views/AdminTemplateEditorScreen.vue'), meta: { requiresAuth: true, minRole: 'host', adminAppearance: true } },
   { path: '/admin/solo', name: 'admin-solo', component: () => import('../views/AdminSoloGamesScreen.vue'), meta: { requiresAuth: true, minRole: 'admin', adminAppearance: true } },
-  { path: '/admin/users', name: 'admin-users', component: () => import('../views/AdminUsersScreen.vue'), meta: { requiresAuth: true, requiresOwner: true, minRole: 'owner', adminAppearance: true } },
+  { path: '/admin/users', name: 'admin-users', component: () => import('../views/AdminUsersScreen.vue'), meta: { requiresAuth: true, minRole: 'owner', adminAppearance: true } },
 
   { path: '/admin', redirect: to => ({ name: 'admin-events', query: to.query, hash: to.hash }) },
-  { path: '/admin/event/:id', redirect: to => ({ name: 'admin-event-details', params: { eventId: to.params.id }, query: to.query, hash: to.hash }) },
-  { path: '/admin/event/:id/screen-manager', redirect: to => ({ name: 'admin-screen-manager', params: { eventId: to.params.id }, query: to.query, hash: to.hash }) },
-  { path: '/admin/event/:id/teams', redirect: to => ({ name: 'teams-admin', params: { eventId: to.params.id }, query: to.query, hash: to.hash }) },
-  {
-    path: '/data/library',
-    redirect: to => {
-      const eventId = typeof to.query.eventId === 'string' ? to.query.eventId.trim() : ''
-      if (eventId) {
-        const { eventId: _dropped, ...restQuery } = to.query
-        return { name: 'data-library', params: { eventId }, query: restQuery, hash: to.hash }
-      }
-      return { name: 'admin-events' }
-    }
-  },
-  { path: '/admin/library', redirect: to => ({ name: 'admin-library', params: { tab: 'quizzes' }, query: to.query, hash: to.hash }) },
-  { path: '/quiz/library', redirect: to => ({ name: 'admin-library', params: { tab: 'quizzes' }, query: to.query, hash: to.hash }) },
-  { path: '/quiz/:eventId/:moduleId/host', redirect: to => ({ name: 'admin-module-host', params: { eventId: to.params.eventId, moduleId: to.params.moduleId }, query: to.query, hash: to.hash }) },
-  { path: '/wrong-pictures/:eventId/:moduleId/host', redirect: to => ({ name: 'admin-module-host', params: { eventId: to.params.eventId, moduleId: to.params.moduleId }, query: to.query, hash: to.hash }) },
-  { path: '/simple-quiz/:eventId/:moduleId/host', redirect: to => ({ name: 'admin-module-host', params: { eventId: to.params.eventId, moduleId: to.params.moduleId }, query: to.query, hash: to.hash }) }
+  { path: '/admin/library', redirect: to => ({ name: 'admin-library', params: { tab: 'quizzes' }, query: to.query, hash: to.hash }) }
 ]
 
 const hasUnsafePathChars = (value) => (
@@ -96,9 +75,7 @@ const isWorkspacePath = (pathname) => (
   pathname.startsWith('/games/')
 )
 
-// The minimum role a matched record demands; requiresOwner is the legacy
-// owner-only marker now expressed through minRole: 'owner'.
-const recordMinRole = (record) => record?.meta?.minRole || (record?.meta?.requiresOwner ? 'owner' : null)
+const recordMinRole = (record) => record?.meta?.minRole || null
 
 const resolveFollowingRedirects = (rawPath, targetRouter) => {
   let resolved = targetRouter.resolve(rawPath)
@@ -123,7 +100,7 @@ export function sanitizeAdminReturnTo(raw, targetRouter = router) {
     if (parsed.origin !== 'http://localhost' || !isWorkspacePath(parsed.pathname)) return null
     const candidate = `${parsed.pathname}${parsed.search}${parsed.hash}`
     const resolved = resolveFollowingRedirects(candidate, targetRouter)
-    if (!resolved.matched.some(record => record.meta.requiresAuth || record.meta.requiresOwner || record.meta.minRole)) {
+    if (!resolved.matched.some(record => record.meta.requiresAuth || record.meta.minRole)) {
       return null
     }
     if (resolved.matched.some(record => !hasMinRole(session.user, recordMinRole(record) || 'host'))) {
@@ -148,7 +125,7 @@ const takeReturnPath = (targetRouter = router) => {
     if (hasUnsafePathChars(path)) return null
     const destination = resolveFollowingRedirects(path, targetRouter)
     if (destination.matched.some(record => !hasMinRole(session.user, recordMinRole(record) || 'host'))) return null
-    return destination.matched.some(record => record.meta.requiresAuth || record.meta.requiresOwner || record.meta.minRole)
+    return destination.matched.some(record => record.meta.requiresAuth || record.meta.minRole)
       ? destination.fullPath
       : null
   } catch {
@@ -158,8 +135,8 @@ const takeReturnPath = (targetRouter = router) => {
 
 export function attachAdminGuards(targetRouter) {
   targetRouter.beforeEach(async (to) => {
-    const requiredRole = to.meta.minRole || (to.meta.requiresOwner ? 'owner' : null)
-    if (!to.meta.requiresAuth && !to.meta.requiresOwner && !requiredRole && to.name !== 'pending') return true
+    const requiredRole = to.meta.minRole || null
+    if (!to.meta.requiresAuth && !requiredRole && to.name !== 'pending') return true
 
     try {
       await loadSession(true)

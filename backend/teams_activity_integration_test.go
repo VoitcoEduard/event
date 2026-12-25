@@ -25,7 +25,7 @@ func TestTeamsActivityHTTPAndPersistence(t *testing.T) {
 	db := testutils.SetupPostgres(t)
 	ctx := context.Background()
 	store := auth.Store{DB: db}
-	eventID, otherID, oldTeamID := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	eventID, otherID := uuid.NewString(), uuid.NewString()
 	ids := map[string]string{"relay": uuid.NewString(), "build": uuid.NewString(), "reuse": uuid.NewString(), "legacy": uuid.NewString(), "quiz": uuid.NewString()}
 	actor, err := store.UpsertGoogleUser(ctx, "test", "admin", "admin@example.test", "Admin")
 	if err != nil {
@@ -100,9 +100,8 @@ func TestTeamsActivityHTTPAndPersistence(t *testing.T) {
 		Activity     json.RawMessage `json:"activity"`
 		Module       json.RawMessage `json:"module"`
 		Participants json.RawMessage `json:"participants"`
-		LegacyTeams  json.RawMessage `json:"legacyTeams"`
 	}
-	if err := json.Unmarshal(initial.Body.Bytes(), &initialState); err != nil || string(initialState.Activity) != "null" || len(initialState.Module) == 0 || len(initialState.Participants) == 0 || len(initialState.LegacyTeams) == 0 {
+	if err := json.Unmarshal(initial.Body.Bytes(), &initialState); err != nil || string(initialState.Activity) != "null" || len(initialState.Module) == 0 || len(initialState.Participants) == 0 {
 		t.Fatalf("uninitialized admin state: %s (%v)", initial.Body.String(), err)
 	}
 	for _, path := range []string{base("relay") + "/admin", base("relay") + "/actions"} {
@@ -201,26 +200,6 @@ func TestTeamsActivityHTTPAndPersistence(t *testing.T) {
 	scores, err = database.LoadEventScores(ctx, db, eventID)
 	if err != nil || scores.PlayerTotal("anna") != 22 || scores.PlayerTotal("bob") != 0 {
 		t.Fatal("reversal used current membership")
-	}
-	if err = database.NewTeamRepository(db).Create(ctx, &models.Team{ID: oldTeamID, EventID: eventID, Name: "Old", Color: "#22C55E"}); err != nil {
-		t.Fatal(err)
-	}
-	_, err = db.AssignParticipantTeam(ctx, eventID, "anna", oldTeamID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = database.NewScoreEntryRepository(db).SetManual(ctx, eventID, ids["legacy"], "teams", oldTeamID, 100); err != nil {
-		t.Fatal(err)
-	}
-	action("legacy", `{"action":"initialize","importLegacy":true,"config":{"method":"choice"}}`)
-	must(request("POST", base("legacy")+"/join", `{"name":"Anna"}`, "anna", false))
-	legacy, err := repo.Get(ctx, eventID, ids["legacy"])
-	if err != nil || len(legacy.Awards) != 0 || legacy.Entrants[0].TeamID != oldTeamID {
-		t.Fatal("legacy import changed scoring or membership")
-	}
-	scores, err = database.LoadEventScores(ctx, db, eventID)
-	if err != nil || scores.PlayerTotal("anna") != 22 {
-		t.Fatal("legacy team points distributed retrospectively")
 	}
 	reloaded, err := (&services.TeamsActivityService{Store: database.NewTeamsActivityRepository(db)}).Store.Get(ctx, eventID, ids["build"])
 	if err != nil || len(reloaded.Awards) != 1 || reloaded.Status != "completed" {

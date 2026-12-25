@@ -21,7 +21,7 @@ New Google sign-ups are created with `role='host'`, `status='pending'`. At `/adm
 
 ## Production Compose values
 
-`docker-compose.prod.yml` requires `APP_IMAGE`, `PUBLIC_BASE_URL`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`. Set `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `DATABASE_URL`, and `TUNNEL_TOKEN` for your deployment; the application password in the URL must match `APP_DB_PASSWORD`. Keep production and staging databases and OAuth clients separate. The backend and Vue app are served from one public origin, including `/auth/*` and `/ws`.
+`docker-compose.asustor.yml` requires `APP_IMAGE`, `PUBLIC_BASE_URL`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`. Set `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, and `DATABASE_URL` for your deployment; the application password in the URL must match `APP_DB_PASSWORD`. Keep production and staging databases and OAuth clients separate. The backend and Vue app are served from one public origin, including `/auth/*` and `/ws`.
 
 PostgreSQL runs on the private Compose network without a published port. The application uses its own non-superuser database account.
 
@@ -30,8 +30,8 @@ The production container refuses to start with development authentication, missi
 ## First owner and recovery
 
 1. Sign in with the intended owner's Google account. It will show **Access pending**.
-2. On the NAS, run `docker compose -f docker-compose.prod.yml exec app ./server auth list-users`. Identify that account by its displayed email and user ID.
-3. Run `docker compose -f docker-compose.prod.yml exec app ./server auth promote-owner --user-id ID` with the exact ID. The operation is idempotent and records an audit event.
+2. On the NAS, run `docker compose -f docker-compose.asustor.yml exec app ./server auth list-users`. Identify that account by its displayed email and user ID.
+3. Run `docker compose -f docker-compose.asustor.yml exec app ./server auth promote-owner --user-id ID` with the exact ID. The operation is idempotent and records an audit event.
 4. Sign out and sign in again. The owner can now approve accounts, disable them, and manage the host/admin role of regular users at `/admin/users`.
 
 Only the server command can promote an owner. Keep console access and a production database backup available for owner recovery. Disabling a user revokes their sessions; open privileged WebSockets close within thirty seconds or on the next privileged message.

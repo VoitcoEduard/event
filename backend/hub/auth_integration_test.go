@@ -63,7 +63,7 @@ func TestWebSocketAdminCannotBeSelfAssigned(t *testing.T) {
 		conn.SetReadDeadline(time.Now().Add(3 * time.Second))
 		return conn
 	}
-	for _, kind := range []string{"host:join", "teams:admin_join"} {
+	for _, kind := range []string{"host:join"} {
 		conn := connect("")
 		payload := `{"type":"` + kind + `","payload":{"moduleId":"` + moduleID + `","eventId":"` + eventID + `"}}`
 		if err := conn.WriteMessage(websocket.TextMessage, []byte(payload)); err != nil {
@@ -97,14 +97,14 @@ func TestWebSocketAdminCannotBeSelfAssigned(t *testing.T) {
 	if _, _, err := conn.ReadMessage(); err != nil {
 		t.Fatalf("approved host rejected: %v", err)
 	}
-	checkRoles := func(wantHost, wantTeamsAdmin, wantProjector bool) {
+	checkRoles := func(wantHost, wantProjector bool) {
 		t.Helper()
 		deadline := time.Now().Add(2 * time.Second)
 		for time.Now().Before(deadline) {
 			hub.mu.RLock()
 			matched := false
 			for client := range hub.clients {
-				if client.AdminToken == token && client.IsHost == wantHost && client.IsTeamsAdmin == wantTeamsAdmin && client.IsProjector == wantProjector {
+				if client.AdminToken == token && client.IsHost == wantHost && client.IsProjector == wantProjector {
 					matched = true
 					break
 				}
@@ -115,29 +115,21 @@ func TestWebSocketAdminCannotBeSelfAssigned(t *testing.T) {
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
-		t.Fatalf("socket roles did not change to host=%t teamsAdmin=%t projector=%t", wantHost, wantTeamsAdmin, wantProjector)
+		t.Fatalf("socket roles did not change to host=%t projector=%t", wantHost, wantProjector)
 	}
-	checkRoles(true, false, false)
+	checkRoles(true, false)
 	if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"player:join","payload":{"moduleId":"`+moduleID+`","nickname":"Player"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	checkRoles(false, false, false)
+	checkRoles(false, false)
 	if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"projector:join","payload":{"moduleId":"`+moduleID+`"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	checkRoles(false, false, true)
-	if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"teams:admin_join","payload":{"eventId":"`+eventID+`"}}`)); err != nil {
-		t.Fatal(err)
-	}
-	checkRoles(false, true, false)
-	if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"participant:join","payload":{}}`)); err != nil {
-		t.Fatal(err)
-	}
-	checkRoles(false, false, false)
+	checkRoles(false, true)
 	if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:join","payload":{"moduleId":"`+moduleID+`"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	checkRoles(true, false, false)
+	checkRoles(true, false)
 	if err := store.Revoke(ctx, token); err != nil {
 		t.Fatal(err)
 	}
@@ -246,24 +238,9 @@ func TestWebSocketHostRoleGate(t *testing.T) {
 	joinProbe(hostConn, "host:join", hostModuleID, hostEventID)
 	joinProbe(hostConn, "host:start_quiz", hostModuleID, hostEventID)
 
-	// Host can join teams admin on their own event without supplying moduleId.
-	teamsConn := connect(hostToken)
-	defer teamsConn.Close()
-	if err := teamsConn.WriteMessage(websocket.TextMessage, []byte(`{"type":"teams:admin_join","payload":{"eventId":"`+hostEventID+`"}}`)); err != nil {
-		t.Fatal(err)
-	}
-	if _, msg, err := teamsConn.ReadMessage(); err != nil || !strings.Contains(string(msg), `"teams:admin_joined"`) {
-		t.Fatalf("host teams:admin_join on own event failed: %s %v", msg, err)
-	}
-
 	// Cross-tenant attempts by host are rejected with ClosePolicyViolation:
-	// 1) host:join on another host's module
-	// 2) teams:admin_join on another host's event even with own moduleId
-	// 3) host:end_teams mixing own moduleId with another host's eventId
 	for _, payload := range []string{
 		`{"type":"host:join","payload":{"moduleId":"` + otherModuleID + `"}}`,
-		`{"type":"teams:admin_join","payload":{"eventId":"` + otherEventID + `","moduleId":"` + hostModuleID + `"}}`,
-		`{"type":"host:end_teams","payload":{"eventId":"` + otherEventID + `","moduleId":"` + hostModuleID + `"}}`,
 	} {
 		c := connect(hostToken)
 		if err := c.WriteMessage(websocket.TextMessage, []byte(payload)); err != nil {

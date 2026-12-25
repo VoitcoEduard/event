@@ -23,8 +23,6 @@ the intended current project, including:
 
 - `.github/workflows/ci.yml` and `.github/workflows/publish.yml`
 - `Dockerfile`, backend, frontend, and required dependency files
-- `deploy-control/` (the publishing workflow currently builds this image on main,
-  even though running the controller is optional)
 - `docker-compose.asustor.yml`, `deploy/postgres/`, and `scripts/`
 - `docker-compose.infrastructure.yml` and `PORTAINER_NETWORK_PLAN.md`
 

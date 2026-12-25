@@ -649,7 +649,6 @@ describe('quizValidation', () => {
         'tf_options',
         'cp_options',
         'number_required',
-        'mc_options',
         'simple_text_required',
         'simple_points',
         'points_positive',

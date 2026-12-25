@@ -67,7 +67,7 @@ After the first successful `main` workflow run, repeat the process with:
 
 - stack name: `quiz-prod`
 - repository reference: `refs/heads/deploy-prod`
-- Compose path: `docker-compose.prod.yml`
+- Compose path: `docker-compose.asustor.yml`
 - polling enabled, with **Re-pull image** enabled and **Force redeployment**
   disabled
 
@@ -81,19 +81,12 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 POSTGRES_PASSWORD=production-admin-password
 APP_DB_PASSWORD=production-app-password
 DATABASE_URL=postgresql://quiz_app:production-app-password@postgres:5432/quiz_prod?sslmode=disable
-TUNNEL_TOKEN=your-cloudflare-tunnel-token
 ```
 
 Register `https://events.example.com/auth/google/callback` in the Google OAuth
 client. PostgreSQL runs on a private network without a published port. The application
 password must match the password in DATABASE_URL. For the shared edge tunnel
-setup, follow `ASUSTOR_FRESH_INSTALL.md` and use `docker-compose.asustor.yml`.
-
-The production stack works without the deployment controller. If using the
-optional controller, first deploy `docker-compose.control.yml` to create
-`deploy_control_net`, then deploy production with both
-`docker-compose.prod.yml` and `docker-compose.prod-control.yml` as Compose files.
-The overlay attaches the tunnel to the controller network.
+setup, follow `ASUSTOR_FRESH_INSTALL.md` and use `docker-compose.asustor.yml` with `docker-compose.infrastructure.yml`.
 
 ## Normal release flow
 

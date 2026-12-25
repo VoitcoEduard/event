@@ -230,8 +230,7 @@
       "track_name_label": "Nume piesă",
       "track_name_placeholder": "ex. Muzică de fundal",
       "upload_btn": "Încarcă",
-      "media_name_required": "Introdu un nume înainte de încărcare.",
-      "discard_confirm": "Renunți la modificări?"
+      "media_name_required": "Introdu un nume înainte de încărcare."
     },
     "toast": {
       "load_templates_failed": "Nu s-au putut încărca șabloanele.",
@@ -252,8 +251,7 @@
       "invalid_template_file": "Format invalid de fișier șablon.",
       "invalid_json": "Eroare la citirea fișierului JSON."
     },
-    "solo_badge": "Solo",
-    "back_btn": "Înapoi"
+    "solo_badge": "Solo"
   },
   "template_editor": {
     "new_breadcrumb": "Șablon nou",
@@ -397,8 +395,7 @@
       "wp_targets_required": "Fiecare rundă trebuie să aibă cel puțin {min} zonă țintă definită.",
       "wp_tolerance": "Procentul de toleranță trebuie să fie 0 sau mai mare.",
       "unknown_type": "Tip de întrebare nesuportat: {type}.",
-      "time_limit_invalid": "Limita de timp trebuie să fie un număr întreg de secunde (0 sau mai mare).",
-      "mc_options": "Toate opțiunile de răspuns trebuie completate pentru întrebările cu răspuns multiplu."
+      "time_limit_invalid": "Limita de timp trebuie să fie un număr întreg de secunde (0 sau mai mare)."
     },
     "import": {
       "note_images": "Notă: Imaginile din fișierele importate trebuie reîncărcate",
@@ -512,8 +509,7 @@
       "mandatory_entry_desc": "Redirecționează utilizatorii la acest formular imediat ce se alătură",
       "hide_completed": "Ascunde după completare",
       "hide_completed_desc": "Ascunde acest formular din lista de activități active odată completat"
-    },
-    "load_template": "📂 Încarcă Șablon"
+    }
   },
   "quiz_editor": {
     "empty_text": "Începe prin a adăuga o întrebare la quiz-ul tău!",
@@ -710,22 +706,6 @@
     "members_count": "Membri: {count}",
     "messages": {}
   },
-  "team_selection": {
-    "title": "Alegeți Echipa Voastră",
-    "subtitle": "Selectează o echipă pentru a te alătura",
-    "join_team": "Alăturare Echipă",
-    "already_in_team": "Sunteți deja într-o echipă",
-    "go_to_team": "Mergi la Echipa Mea",
-    "default_name": "Utilizator"
-  },
-  "my_team": {
-    "title": "Echipa Mea",
-    "members_count": "Membri: {count}",
-    "no_team": "Nu sunteți într-o echipă",
-    "go_back": "Înapoi",
-    "change_team": "Schimbă Echipa",
-    "you": "Tu"
-  },
   "common": {
     "cancel": "Anulează",
     "clear": "Șterge căutarea",
@@ -886,7 +866,6 @@
     "initialize": "Pregătește această activitate",
     "initialize_help": "Alege cum formezi echipele. Reutilizarea sau importarea unei liste nu copiază punctajele și nu înscrie automat membrii.",
     "setup_new": "Inițializează activitatea",
-    "import_legacy": "Importă echipele existente ale evenimentului",
     "reason": "Motiv (opțional)",
     "reason_placeholder": "De exemplu: victorie la ștafetă",
     "create_team": "Creează echipă",
@@ -1596,8 +1575,6 @@
     "pill_idle": "Cronometru",
     "open_panel": "Deschide panoul cronometrului",
     "collapse": "Restrânge",
-    "locked_badge": "Fixat",
-    "locked_hint": "Panoul rămâne deschis până se termină cronometrul",
     "mode": "Mod",
     "mode_countdown": "Numărătoare inversă",
     "mode_target_time": "Până la oră",

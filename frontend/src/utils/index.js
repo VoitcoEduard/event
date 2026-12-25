@@ -62,10 +62,6 @@ export const getAuthHeaders = () => {
 	return session.csrfToken ? { 'X-CSRF-Token': session.csrfToken } : {}
 }
 
-export const isAuthenticated = () => {
-	return session.user?.status === 'active'
-}
-
 export const logout = async (router) => {
 	await signOut()
 	if (router) router.push('/login')

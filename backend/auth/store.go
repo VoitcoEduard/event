@@ -70,6 +70,3 @@ func (s Store) Revoke(ctx context.Context, token string) error {
 	}
 	return s.DB.DeleteAuthSession(ctx, digest(token))
 }
-func (s Store) AuditAction(ctx context.Context, actor, target, action string) error {
-	return s.DB.AuditAuthAction(ctx, actor, target, action)
-}

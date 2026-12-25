@@ -31,7 +31,7 @@
     <div v-if="!loading && !activity" class="teams-panel setup-panel">
       <h2>{{ $t('teams_module.initialize') }}</h2><p>{{ $t('teams_module.initialize_help') }}</p>
       <TeamsConfigFields v-model="config" :sources="sources" />
-      <div class="teams-actions"><button type="button" class="primary" :disabled="busy" @click="act({ action: 'initialize', config })">{{ $t('teams_module.setup_new') }}</button><button v-if="state?.legacyTeams?.length" type="button" :disabled="busy || !!config.sourceModuleId" @click="act({ action: 'initialize', config, importLegacy: true })">{{ $t('teams_module.import_legacy') }}</button></div>
+      <div class="teams-actions"><button type="button" class="primary" :disabled="busy" @click="act({ action: 'initialize', config })">{{ $t('teams_module.setup_new') }}</button></div>
     </div>
     <template v-if="activity">
       <details v-if="activity.status === 'setup'" class="teams-panel">

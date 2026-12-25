@@ -197,7 +197,6 @@ func run() error {
 	} else {
 		spaHandler = func(w http.ResponseWriter, r *http.Request) {
 			utils.DebugLog("Received request: %s %s", r.Method, r.URL.Path)
-			enableCors(w, r)
 			if r.Method == "OPTIONS" {
 				return
 			}
@@ -310,7 +309,4 @@ func appHandler(api, spa http.Handler) http.Handler {
 		}
 		spa.ServeHTTP(w, r)
 	})
-}
-
-func enableCors(w http.ResponseWriter, r *http.Request) {
 }
