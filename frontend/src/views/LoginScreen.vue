@@ -10,7 +10,7 @@
         <AdminThemeToggle variant="inline" />
 
         <div class="language-switcher">
-          <select v-model="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
+          <select :value="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
             <option value="en">English</option>
             <option value="ru">Русский</option>
             <option value="ro">Română</option>
@@ -78,6 +78,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import { API_BASE_URL } from '../utils/index.js'
 import { safeLocalRemove, safeLocalSet } from '../utils/storage.js'
 import { loadAuthMode, loadSession } from '../session.js'
@@ -100,8 +101,8 @@ onMounted(async () => {
 	try { mode.value = await loadAuthMode() } catch { error.value = t('login.errors.failed') }
 })
 
-const changeLanguage = () => {
-  safeLocalSet('userLanguage', locale.value)
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
 async function handleLogin() {

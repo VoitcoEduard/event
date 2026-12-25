@@ -23,7 +23,6 @@ type Dependencies struct {
 	Events       *services.EventService
 	Modules      *services.ModuleService
 	Participants *services.ParticipantService
-	Sessions     *services.EventSessionService
 	Templates    *services.TemplateService
 	Teams        *database.TeamRepository
 	Solo         *services.SoloService

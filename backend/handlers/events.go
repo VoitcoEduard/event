@@ -40,5 +40,4 @@ type ParticipantStatusResponse struct {
 type EventWithStatus struct {
 	models.Event
 	ParticipantStatus *ParticipantStatusResponse `json:"participantStatus,omitempty"`
-	DynamicCards      []models.DynamicCard       `json:"dynamicCards,omitempty"`
 }

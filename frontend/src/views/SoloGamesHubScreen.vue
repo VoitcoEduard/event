@@ -24,7 +24,7 @@
 
           <div class="hub-lang-wrap">
             <select
-              v-model="$i18n.locale"
+              :value="$i18n.locale"
               class="hub-lang-select"
               :aria-label="$t('library.language_label')"
               @change="changeLanguage"
@@ -275,6 +275,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import AppIcon from '../components/AppIcon.vue'
 import AdminThemeToggle from '../components/AdminThemeToggle.vue'
 import SoloGameIllustration from '../components/SoloGameIllustration.vue'
@@ -428,8 +429,8 @@ function gameTypeLabel(type) {
   return t('solo.types.quiz')
 }
 
-function changeLanguage() {
-  safeLocalSet('userLanguage', locale.value)
+function changeLanguage(event) {
+  setLocale(event?.target?.value || locale.value)
 }
 
 async function loadGames() {

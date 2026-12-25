@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import i18n from '../src/i18n.js'
+import i18n, { setLocale } from '../src/i18n.js'
 import { clearDialogQueue } from '../src/composables/useDialog.js'
 import AppDialogHost from '../src/components/AppDialogHost.vue'
 import QuizEditor from '../src/components/QuizEditor.vue'
@@ -135,7 +135,7 @@ describe('QuizEditor', () => {
 
 describe('QuizQuestionEditor', () => {
   it('clears localized True/False answers when switching away from true_false in non-English locales', async () => {
-    i18n.global.locale.value = 'ro'
+    await setLocale('ro', { persist: false })
     const wrapper = track(mount(QuizQuestionEditor, {
       props: {
         index: 0,

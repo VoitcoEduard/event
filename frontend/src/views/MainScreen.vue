@@ -19,7 +19,7 @@
           <AdminThemeToggle variant="inline" />
 
           <div class="language-switcher">
-            <select v-model="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
+            <select :value="$i18n.locale" :aria-label="$t('library.language_label')" @change="changeLanguage">
               <option value="en">English</option>
               <option value="ru">Русский</option>
               <option value="ro">Română</option>
@@ -105,6 +105,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -133,8 +134,8 @@ const handlePinInput = (e) => {
   error.value = ''
 }
 
-const changeLanguage = () => {
-  try { localStorage.setItem('userLanguage', locale.value) } catch { }
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
 const registerQuickGameParticipant = async (eventId) => {

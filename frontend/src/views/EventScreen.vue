@@ -6,7 +6,7 @@
           <AppIcon :name="theme === 'bold' ? 'palette' : 'settings'" :size="20" />
         </button>
         <div class="language-switcher-container">
-          <select v-model="$i18n.locale" @change="changeLanguage" class="lang-select">
+          <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
             <option value="en">English</option>
             <option value="ru">Русский</option>
             <option value="ro">Română</option>
@@ -60,22 +60,6 @@
         <p v-if="registrationNotice" class="registration-notice">{{ registrationNotice }}</p>
 
         <div class="list-container">
-          <div v-if="dynamicCards.length > 0" class="dynamic-section">
-            <div
-              v-for="card in dynamicCards"
-              :key="card.id"
-              class="dynamic-card"
-              :class="card.type"
-              :style="{ borderLeftColor: card.color }"
-            >
-              <AppIcon class="card-icon" :name="dynamicCardIcon(card)" :size="22" />
-              <div class="card-body">
-                <h3 class="card-title">{{ card.title }}</h3>
-                <p class="card-text">{{ card.content }}</p>
-              </div>
-            </div>
-          </div>
-
           <template v-if="activeModules.length > 0">
             <p class="section-title">{{ $t('event.active_activities') }}</p>
             <div
@@ -116,6 +100,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import FormModule from '../components/FormModule.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getUserId, setUserId, newUUID, getUserName, setUserName, getParticipantSecret, setParticipantSecret } from '../utils'
@@ -127,8 +112,8 @@ const userId = ref(getUserId())
 const userName = ref(getUserName())
 const registrationNotice = ref('')
 
-const changeLanguage = () => {
-  try { localStorage.setItem('userLanguage', locale.value) } catch {  }
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
 const params = new URLSearchParams(window.location.search)
@@ -158,14 +143,7 @@ const moduleIcon = (type) => ({
   teams: 'teams'
 }[type] || 'chart')
 
-const dynamicCardIcon = (card) => {
-  const supported = ['alert', 'info', 'message', 'link', 'play', 'check', 'chart', 'teams', 'image']
-  if (supported.includes(card.icon)) return card.icon
-  return ({ alert: 'alert', action: 'play', info: 'info' }[card.type] || 'info')
-}
-
 const activeModules = ref([])
-const dynamicCards = ref([])
 const participantStatus = ref(null)
 const selectedModule = ref(null)
 let pollingTimer = null
@@ -192,7 +170,6 @@ const fetchEvent = async () => {
       currentEvent.value = data
 
       participantStatus.value = data.participantStatus || null
-      dynamicCards.value = data.dynamicCards || []
 
       if (participantStatus.value?.displayName && participantStatus.value.displayName !== userName.value) {
         setUserName(participantStatus.value.displayName)
@@ -607,41 +584,6 @@ const goToMain = () => {
   text-transform: uppercase;
   letter-spacing: 2px;
   margin: 0;
-}
-
-.dynamic-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.dynamic-card {
-  background: var(--surface-layer);
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  gap: 16px;
-  border-left: 5px solid var(--accent);
-  box-shadow: var(--shadow-main);
-}
-
-.card-icon {
-  font-size: 24px;
-  flex-shrink: 0;
-}
-
-.card-title {
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-  margin: 0 0 4px 0;
-}
-
-.card-text {
-  color: var(--text-dim);
-  font-size: 14px;
-  margin: 0;
-  line-height: 1.4;
 }
 
 .module-card {

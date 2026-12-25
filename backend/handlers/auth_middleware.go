@@ -127,53 +127,6 @@ func (h *Handler) RequireEventAccess(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// RequireSessionAccess enforces that non-admin users may only access sessions of events they own.
-func (h *Handler) RequireSessionAccess(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		user, ok := h.currentUser(r)
-		if !ok {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-		if auth.HasRole(user.Role, auth.RoleAdmin) {
-			next(w, r)
-			return
-		}
-		sessionID := r.PathValue("sessionID")
-		if sessionID == "" {
-			http.Error(w, "Session ID required", http.StatusBadRequest)
-			return
-		}
-		if h.deps.Sessions == nil || h.deps.Events == nil {
-			http.Error(w, "Session service unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		sess, err := h.deps.Sessions.GetSession(r.Context(), sessionID)
-		if err != nil {
-			if errors.Is(err, database.ErrNotFound) {
-				http.Error(w, "Session not found", http.StatusNotFound)
-			} else {
-				writeRequestError(w, err, http.StatusInternalServerError)
-			}
-			return
-		}
-		event, err := h.deps.Events.Get(r.Context(), sess.EventID)
-		if err != nil {
-			if errors.Is(err, database.ErrNotFound) {
-				http.Error(w, "Event not found", http.StatusNotFound)
-			} else {
-				writeRequestError(w, err, http.StatusInternalServerError)
-			}
-			return
-		}
-		if !canUserManageEvent(user, event) {
-			http.Error(w, "Forbidden", http.StatusForbidden)
-			return
-		}
-		next(w, r)
-	}
-}
-
 // VerifyAuth keeps the legacy admin-or-above gate for external callers.
 func (h *Handler) VerifyAuth(next http.HandlerFunc) http.HandlerFunc {
 	return h.RequireRole(auth.RoleAdmin, next)

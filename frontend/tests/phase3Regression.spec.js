@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
-import i18n from '../src/i18n.js'
+import i18n, { setLocale } from '../src/i18n.js'
 import { session } from '../src/session.js'
 import { clearDialogQueue } from '../src/composables/useDialog.js'
 import { confirmActiveUnsavedChanges } from '../src/composables/useUnsavedChanges.js'
@@ -298,7 +298,7 @@ describe('DataLibraryScreen localized points errors (L3c)', () => {
   }
 
   it('renders the localized invalid-points message in ru', async () => {
-    i18n.global.locale.value = 'ru'
+    await setLocale('ru', { persist: false })
     mockRoute.query = { eventId: 'evt-1' }
     const fetchMock = vi.fn((url, opts = {}) => {
       if (url === '/events/evt-1') return Promise.resolve({ ok: true, json: async () => eventData })
@@ -341,16 +341,16 @@ describe('DataLibraryScreen localized points errors (L3c)', () => {
 })
 
 describe('add_module plural item counts (L3b)', () => {
-  it('renders pluralized item counts for en and ru', () => {
+  it('renders pluralized item counts for en and ru', async () => {
     const t = i18n.global.t
-    i18n.global.locale.value = 'en'
+    await setLocale('en', { persist: false })
     expect(t('add_module.items_count_questions', { count: 1 }, 1)).toBe('1 question')
     expect(t('add_module.items_count_questions', { count: 2 }, 2)).toBe('2 questions')
 
-    i18n.global.locale.value = 'ru'
+    await setLocale('ru', { persist: false })
     expect(t('add_module.items_count_rounds', { count: 1 }, 1)).toBe('1 раунд')
     expect(t('add_module.items_count_rounds', { count: 2 }, 2)).toBe('Раундов: 2')
 
-    i18n.global.locale.value = 'en'
+    await setLocale('en', { persist: false })
   })
 })

@@ -127,9 +127,6 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 			cacheResponse = false
 		}
 	}
-	if cards, err := eventService.ActiveCards(r.Context(), id); err == nil {
-		response.DynamicCards = cards
-	}
 
 	data, err := json.Marshal(response)
 	if err != nil {

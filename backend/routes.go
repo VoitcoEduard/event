@@ -39,7 +39,6 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"GET /events/{eventID}/timers", h.GetTimerPresets, auth.RoleHost},
 		{"PUT /events/{eventID}/timers", h.SaveTimerPresets, auth.RoleHost},
 		{"POST /events/{eventID}/timer/action", h.TimerAction, auth.RoleHost},
-		{"POST /events/{eventID}/sessions", h.CreateSession, auth.RoleHost},
 		{"GET /events/{eventID}/teams", h.GetTeams, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}/teams/state", h.GetTeamsActivity, ""},
 		{"GET /events/{eventID}/modules/{moduleID}/teams/projector", h.GetTeamsActivity, ""},
@@ -96,9 +95,6 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"GET /events/{eventID}/modules/{moduleID}/simple-quiz/results", h.GetSimpleQuizResults, ""},
 		{"POST /events/{eventID}/modules/{moduleID}/simple-quiz/judge-token/rotate", h.RotateSimpleQuizJudgeToken, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}/wrongpictures/preload", h.PreloadWrongPictures, ""},
-		{"GET /sessions/{sessionID}", h.GetSession, auth.RoleHost},
-		{"PUT /sessions/{sessionID}/status", h.UpdateSessionStatus, auth.RoleHost},
-		{"PUT /sessions/{sessionID}/active_module", h.AdvanceSessionModule, auth.RoleHost},
 		{"GET /quick-games/active", h.ListActiveQuickGames, auth.RoleHost},
 		{"POST /quick-games/{templateID}/launch", h.LaunchQuickGame, auth.RoleHost},
 		{"POST /quick-games/{eventID}/end", h.EndQuickGame, auth.RoleHost},
@@ -154,8 +150,6 @@ func registerRoutes(mux *http.ServeMux, h *handlers.Handler) {
 		if route.minRole == auth.RoleHost {
 			if strings.Contains(route.pattern, "/events/{eventID}") {
 				handler = h.RequireEventAccess(handler)
-			} else if strings.Contains(route.pattern, "/sessions/{sessionID}") {
-				handler = h.RequireSessionAccess(handler)
 			}
 		}
 		if route.minRole != "" {

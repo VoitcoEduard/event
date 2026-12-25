@@ -68,7 +68,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 		t.Fatalf("ready: %v", err)
 	}
 	v, target, err := store.Versions(ctx)
-	if err != nil || v != 4 || target != 4 {
+	if err != nil || v != 1 || target != 1 {
 		t.Fatalf("versions %d/%d: %v", v, target, err)
 	}
 
@@ -305,7 +305,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 		t.Fatalf("failed upload left files: %v %v", filesLeft, err)
 	}
 
-	if _, err := store.Pool.Exec(ctx, `INSERT INTO goose_db_version(version_id,is_applied) VALUES (99,true)`); err != nil {
+	if _, err := store.Pool.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES (99)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Ready(ctx); err == nil {
@@ -313,29 +313,6 @@ func TestMigrationsAndConstraints(t *testing.T) {
 	}
 	if err := store.Migrate(ctx); err == nil || !strings.Contains(fmt.Sprint(err), "newer") {
 		t.Fatalf("future schema migration: %v", err)
-	}
-}
-
-func TestUpgradeFromVersionOne(t *testing.T) {
-	ctx, store := startDB(t)
-	if err := store.Migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.Pool.Exec(ctx, `
-		DROP TABLE IF EXISTS ml_judge_cache, solo_leaderboard_entries, solo_runs, solo_games, solo_players;
-		ALTER TABLE participants DROP COLUMN secret_hash;
-		DELETE FROM goose_db_version WHERE version_id >= 2;
-	`); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.Migrate(ctx); err != nil {
-		t.Fatalf("upgrade: %v", err)
-	}
-	if err := store.Ready(ctx); err != nil {
-		t.Fatalf("ready after upgrade: %v", err)
-	}
-	if err := store.Migrate(ctx); err != nil {
-		t.Fatalf("restart at latest version: %v", err)
 	}
 }
 

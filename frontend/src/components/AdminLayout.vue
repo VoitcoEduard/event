@@ -78,7 +78,7 @@
               :class="`role-${session.user.role}`"
             >{{ roleLabel(session.user.role) }}</span>
             <select
-              v-model="locale"
+              :value="locale"
               class="admin-lang-select"
               :aria-label="$t('library.language_label')"
               @change="handleLanguageChange"
@@ -159,6 +159,7 @@
 import { computed, ref, useSlots, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import AppIcon from './AppIcon.vue'
 import AdminThemeToggle from './AdminThemeToggle.vue'
 import EventTimerFloatingPanel from './EventTimerFloatingPanel.vue'
@@ -227,8 +228,8 @@ watch(
   }
 )
 
-function handleLanguageChange() {
-  safeLocalSet('userLanguage', locale.value)
+function handleLanguageChange(event) {
+  setLocale(event?.target?.value || locale.value)
 }
 
 async function handleSignOut() {

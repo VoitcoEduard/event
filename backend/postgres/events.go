@@ -18,19 +18,19 @@ type eventQuery interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
-const eventColumns = `id::text, pin, kind, COALESCE(owner_user_id, ''), COALESCE(source_template_id::text, ''), name, description, language, is_active, created_at, screensaver_config, screen_state, slides, timer_presets, participant_policy, scoring_policy`
-const moduleColumns = `id::text, type, is_active, name, data, inputs, outputs, activation_rules`
+const eventColumns = `id::text, pin, kind, COALESCE(owner_user_id, ''), COALESCE(source_template_id::text, ''), name, description, language, is_active, created_at, screensaver_config, screen_state, slides, timer_presets`
+const moduleColumns = `id::text, type, is_active, name, data`
 
 func scanEvent(row scanner) (*models.Event, error) {
 	var e models.Event
-	var screensaver, screen, slides, timerPresets, participant, scoring []byte
-	if err := row.Scan(&e.ID, &e.Pin, &e.Kind, &e.OwnerUserID, &e.SourceTemplateID, &e.Name, &e.Description, &e.Language, &e.IsActive, &e.CreatedAt, &screensaver, &screen, &slides, &timerPresets, &participant, &scoring); err != nil {
+	var screensaver, screen, slides, timerPresets []byte
+	if err := row.Scan(&e.ID, &e.Pin, &e.Kind, &e.OwnerUserID, &e.SourceTemplateID, &e.Name, &e.Description, &e.Language, &e.IsActive, &e.CreatedAt, &screensaver, &screen, &slides, &timerPresets); err != nil {
 		return nil, translate(err)
 	}
 	for _, f := range []struct {
 		raw []byte
 		dst any
-	}{{screensaver, &e.ScreensaverConfig}, {screen, &e.ScreenState}, {slides, &e.Slides}, {timerPresets, &e.TimerPresets}, {participant, &e.ParticipantPolicy}, {scoring, &e.ScoringPolicy}} {
+	}{{screensaver, &e.ScreensaverConfig}, {screen, &e.ScreenState}, {slides, &e.Slides}, {timerPresets, &e.TimerPresets}} {
 		if err := unmarshal(f.raw, f.dst); err != nil {
 			return nil, fmt.Errorf("decode event %s: %w", e.ID, err)
 		}
@@ -40,17 +40,12 @@ func scanEvent(row scanner) (*models.Event, error) {
 
 func scanModule(row scanner) (models.Module, error) {
 	var m models.Module
-	var data, inputs, outputs, rules []byte
-	if err := row.Scan(&m.ID, &m.Type, &m.IsActive, &m.Name, &data, &inputs, &outputs, &rules); err != nil {
+	var data []byte
+	if err := row.Scan(&m.ID, &m.Type, &m.IsActive, &m.Name, &data); err != nil {
 		return m, translate(err)
 	}
-	for _, f := range []struct {
-		raw []byte
-		dst any
-	}{{data, &m.Data}, {inputs, &m.Inputs}, {outputs, &m.Outputs}, {rules, &m.ActivationRules}} {
-		if err := unmarshal(f.raw, f.dst); err != nil {
-			return m, fmt.Errorf("decode module %s: %w", m.ID, err)
-		}
+	if err := unmarshal(data, &m.Data); err != nil {
+		return m, fmt.Errorf("decode module %s: %w", m.ID, err)
 	}
 	return m, nil
 }
@@ -80,19 +75,7 @@ func insertModule(ctx context.Context, q eventQuery, eventID string, position in
 	if err != nil {
 		return err
 	}
-	inputs, err := marshal(m.Inputs)
-	if err != nil {
-		return err
-	}
-	outputs, err := marshal(m.Outputs)
-	if err != nil {
-		return err
-	}
-	rules, err := marshal(m.ActivationRules)
-	if err != nil {
-		return err
-	}
-	_, err = q.Exec(ctx, `INSERT INTO modules (id,event_id,position,type,name,is_active,data,inputs,outputs,activation_rules) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, m.ID, eventID, position, m.Type, m.Name, m.IsActive, data, inputs, outputs, rules)
+	_, err = q.Exec(ctx, `INSERT INTO modules (id,event_id,position,type,name,is_active,data) VALUES ($1,$2,$3,$4,$5,$6,$7)`, m.ID, eventID, position, m.Type, m.Name, m.IsActive, data)
 	return translate(err)
 }
 
@@ -113,14 +96,6 @@ func (s *Store) CreateEvent(ctx context.Context, e *models.Event) error {
 	if err != nil {
 		return err
 	}
-	participant, err := marshal(e.ParticipantPolicy)
-	if err != nil {
-		return err
-	}
-	scoring, err := marshal(e.ScoringPolicy)
-	if err != nil {
-		return err
-	}
 	kind := e.Kind
 	if kind == "" {
 		kind = models.EventKindEvent
@@ -131,7 +106,7 @@ func (s *Store) CreateEvent(ctx context.Context, e *models.Event) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	_, err = tx.Exec(ctx, `INSERT INTO events (id,pin,kind,owner_user_id,source_template_id,name,description,language,is_active,created_at,screensaver_config,screen_state,slides,timer_presets,participant_policy,scoring_policy) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,'')::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`, e.ID, e.Pin, kind, e.OwnerUserID, e.SourceTemplateID, e.Name, e.Description, e.Language, e.IsActive, e.CreatedAt, screensaver, screen, slides, timerPresets, participant, scoring)
+	_, err = tx.Exec(ctx, `INSERT INTO events (id,pin,kind,owner_user_id,source_template_id,name,description,language,is_active,created_at,screensaver_config,screen_state,slides,timer_presets) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,'')::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, e.ID, e.Pin, kind, e.OwnerUserID, e.SourceTemplateID, e.Name, e.Description, e.Language, e.IsActive, e.CreatedAt, screensaver, screen, slides, timerPresets)
 	if err != nil {
 		return translate(err)
 	}
@@ -238,19 +213,14 @@ func (s *Store) ListEventsFiltered(ctx context.Context, filter EventListFilter) 
 	for moduleRows.Next() {
 		var eventID string
 		var m models.Module
-		var data, inputs, outputs, rules []byte
-		if err = moduleRows.Scan(&eventID, &m.ID, &m.Type, &m.IsActive, &m.Name, &data, &inputs, &outputs, &rules); err != nil {
+		var data []byte
+		if err = moduleRows.Scan(&eventID, &m.ID, &m.Type, &m.IsActive, &m.Name, &data); err != nil {
 			moduleRows.Close()
 			return nil, err
 		}
-		for _, item := range []struct {
-			raw []byte
-			dst any
-		}{{data, &m.Data}, {inputs, &m.Inputs}, {outputs, &m.Outputs}, {rules, &m.ActivationRules}} {
-			if err = unmarshal(item.raw, item.dst); err != nil {
-				moduleRows.Close()
-				return nil, err
-			}
+		if err = unmarshal(data, &m.Data); err != nil {
+			moduleRows.Close()
+			return nil, err
 		}
 		if i, ok := positions[eventID]; ok {
 			events[i].Modules = append(events[i].Modules, m)

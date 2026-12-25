@@ -54,7 +54,6 @@ beforeEach(() => {
             { id: 'f1', name: 'Form 1', type: 'form', isActive: true, data: {} },
             { id: 'f2', name: 'Form 2', type: 'form', isActive: true, data: {} },
           ],
-          dynamicCards: [],
         }),
       })
     }

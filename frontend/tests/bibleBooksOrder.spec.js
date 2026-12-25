@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import i18n from '../src/i18n.js'
+import i18n, { setLocale } from '../src/i18n.js'
 import BibleBooksOrderScreen from '../src/views/BibleBooksOrderScreen.vue'
 import SoloGamesHubScreen from '../src/views/SoloGamesHubScreen.vue'
 
@@ -303,7 +303,7 @@ describe('BibleBooksOrderScreen', () => {
   })
 
   it('uses Russian Synodal New Testament order when locale is ru', async () => {
-    i18n.global.locale.value = 'ru'
+    await setLocale('ru', { persist: false })
     vi.spyOn(Math, 'random').mockReturnValue(0.999)
     const router = makeRouter()
     await router.isReady()

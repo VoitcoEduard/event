@@ -142,7 +142,9 @@ describe('AdminLayout', () => {
 
     const select = wrapper.find('.admin-lang-select')
     await select.setValue('ro')
-    expect(i18n.global.locale.value).toBe('ro')
+    await vi.waitFor(() => {
+      expect(i18n.global.locale.value).toBe('ro')
+    })
     expect(localStorage.getItem('userLanguage')).toBe('ro')
 
     const toggle = wrapper.find('.admin-menu-toggle')

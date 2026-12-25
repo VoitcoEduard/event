@@ -130,12 +130,14 @@ describe('ContinueVerseScreen', () => {
     expect(wrapper.find('[data-testid="cv-mode-hard"]').attributes('aria-pressed')).toBe('true')
 
     await wrapper.find('[data-testid="cv-lang-ru"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('.sg-translation-badge').text()).toContain('Синодальный')
+    await vi.waitFor(() => {
+      expect(wrapper.find('.sg-translation-badge').text()).toContain('Синодальный')
+    })
 
     await wrapper.find('[data-testid="cv-lang-ro"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('.sg-translation-badge').text()).toContain('Cornilescu')
+    await vi.waitFor(() => {
+      expect(wrapper.find('.sg-translation-badge').text()).toContain('Cornilescu')
+    })
     expect(wrapper.find('.sg-judge-badge').text()).toContain('Evaluare Locală')
   })
 

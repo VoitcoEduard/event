@@ -31,7 +31,6 @@ type EventStore interface {
 	SetScreensaver(ctx context.Context, id string, c models.ScreensaverConfig) error
 	SetSlides(ctx context.Context, id string, v []models.Slide) error
 	ParticipantStatus(ctx context.Context, eventID, id string) (*models.Participant, float64, error)
-	ActiveCards(ctx context.Context, eventID string) ([]models.DynamicCard, error)
 }
 
 type EventService struct {
@@ -310,8 +309,4 @@ func (s *EventService) SaveSlides(ctx context.Context, id string, slides []model
 
 func (s *EventService) ParticipantStatus(ctx context.Context, eventID, userID string) (*models.Participant, float64, error) {
 	return s.db().ParticipantStatus(ctx, eventID, userID)
-}
-
-func (s *EventService) ActiveCards(ctx context.Context, eventID string) ([]models.DynamicCard, error) {
-	return s.db().ActiveCards(ctx, eventID)
 }

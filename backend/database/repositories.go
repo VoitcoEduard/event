@@ -71,9 +71,6 @@ func (r *EventRepository) ParticipantStatus(ctx context.Context, eventID, id str
 	}
 	return p, total, nil
 }
-func (r *EventRepository) ActiveCards(ctx context.Context, eventID string) ([]models.DynamicCard, error) {
-	return r.DB.ActiveCards(ctx, eventID)
-}
 
 type ModuleRepository struct{ DB *postgres.Store }
 
@@ -163,86 +160,6 @@ func (r *TeamRepository) Delete(ctx context.Context, id string) error {
 }
 func (r *TeamRepository) DeleteAllForEvent(ctx context.Context, eventID string) error {
 	return r.DB.DeleteTeamsForEvent(ctx, eventID)
-}
-
-type EventSessionRepository struct{ DB *postgres.Store }
-
-func NewEventSessionRepository(db *postgres.Store) *EventSessionRepository {
-	return &EventSessionRepository{DB: db}
-}
-func (r *EventSessionRepository) Create(ctx context.Context, v *models.EventSession) error {
-	return r.DB.CreateEventSession(ctx, v)
-}
-func (r *EventSessionRepository) GetByID(ctx context.Context, id string) (*models.EventSession, error) {
-	return r.DB.EventSession(ctx, id)
-}
-func (r *EventSessionRepository) GetByEventID(ctx context.Context, id string) ([]models.EventSession, error) {
-	return r.DB.EventSessions(ctx, id)
-}
-func (r *EventSessionRepository) Update(ctx context.Context, v *models.EventSession) error {
-	return r.DB.UpdateEventSession(ctx, v)
-}
-func (r *EventSessionRepository) UpdateStatus(ctx context.Context, id string, status models.EventSessionStatus, at time.Time) error {
-	return r.DB.UpdateEventSessionStatus(ctx, id, status, at)
-}
-func (r *EventSessionRepository) UpdateActiveModule(ctx context.Context, id, activeModuleID string, at time.Time) error {
-	return r.DB.UpdateEventSessionActiveModule(ctx, id, activeModuleID, at)
-}
-
-func buildEventSessionUpdate(v *models.EventSession) map[string]any {
-	m := map[string]any{"status": v.Status, "updatedAt": v.UpdatedAt}
-	if v.ActiveModuleID != "" {
-		m["activeModuleId"] = v.ActiveModuleID
-	}
-	if v.ModuleOrder != nil {
-		m["moduleOrder"] = v.ModuleOrder
-	}
-	if v.ModuleStates != nil {
-		m["moduleStates"] = v.ModuleStates
-	}
-	if v.StartedAt != nil {
-		m["startedAt"] = v.StartedAt
-	}
-	if v.EndedAt != nil {
-		m["endedAt"] = v.EndedAt
-	}
-	return m
-}
-
-type ModuleAttemptRepository struct{ DB *postgres.Store }
-
-func NewModuleAttemptRepository(db *postgres.Store) *ModuleAttemptRepository {
-	return &ModuleAttemptRepository{DB: db}
-}
-func (r *ModuleAttemptRepository) Create(ctx context.Context, v *models.ModuleAttempt) error {
-	return r.DB.CreateAttempt(ctx, v)
-}
-func (r *ModuleAttemptRepository) GetByID(ctx context.Context, id string) (*models.ModuleAttempt, error) {
-	return r.DB.Attempt(ctx, id)
-}
-func (r *ModuleAttemptRepository) GetByParticipantID(ctx context.Context, eventID, id string) ([]models.ModuleAttempt, error) {
-	return r.DB.AttemptsForParticipant(ctx, eventID, id)
-}
-func (r *ModuleAttemptRepository) Update(ctx context.Context, v *models.ModuleAttempt) error {
-	return r.DB.UpdateAttempt(ctx, v)
-}
-
-type SharedStateRepository struct{ DB *postgres.Store }
-
-func NewSharedStateRepository(db *postgres.Store) *SharedStateRepository {
-	return &SharedStateRepository{DB: db}
-}
-func (r *SharedStateRepository) Create(ctx context.Context, v *models.SharedStateValue) error {
-	return r.DB.CreateSharedState(ctx, v)
-}
-func (r *SharedStateRepository) GetByKey(ctx context.Context, sessionID, key string) (*models.SharedStateValue, error) {
-	return r.DB.SharedStateByKey(ctx, sessionID, key)
-}
-func (r *SharedStateRepository) GetBySessionID(ctx context.Context, id string) ([]models.SharedStateValue, error) {
-	return r.DB.SharedStateBySession(ctx, id)
-}
-func (r *SharedStateRepository) Update(ctx context.Context, v *models.SharedStateValue) error {
-	return r.DB.UpdateSharedState(ctx, v)
 }
 
 type TemplateRepository struct{ DB *postgres.Store }

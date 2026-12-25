@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import {
   claimBuiltinScore,
   createBuiltinSession,
@@ -78,10 +79,7 @@ export function useSoloBibleGame(slug, { defaultTimerSeconds = 30, onTimeout = n
   })
 
   function changeLanguage(lang) {
-    if (lang) {
-      locale.value = lang
-    }
-    safeLocalSet('userLanguage', locale.value)
+    return setLocale(lang || locale.value)
   }
 
   function stopCountdown() {

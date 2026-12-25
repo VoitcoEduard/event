@@ -1,24 +1,15 @@
 import { createI18n } from 'vue-i18n'
 import en from './locales/en.json'
-import ru from './locales/ru.json'
-import ro from './locales/ro.json'
-import { safeLocalGet } from './utils/storage.js'
-
-const messages = {
-  en,
-  ru,
-  ro
-}
-
-const browserLang = typeof navigator !== 'undefined' && navigator.language ? navigator.language.split('-')[0] : 'en'
-const userLang = safeLocalGet('userLanguage') || browserLang
-const locale = messages[userLang] ? userLang : 'en'
+import { registerI18n, setLocale, initLocale, loadLocaleMessages, SUPPORTED_LOCALES } from './locale.js'
 
 const i18n = createI18n({
   legacy: false,
-  locale: locale,
+  locale: 'en',
   fallbackLocale: 'en',
-  messages
+  messages: { en }
 })
 
+registerI18n(i18n)
+
+export { setLocale, initLocale, loadLocaleMessages, SUPPORTED_LOCALES }
 export default i18n

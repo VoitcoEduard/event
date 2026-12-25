@@ -4,7 +4,7 @@
 	<div v-if="!connectionReady && joined" class="connection-status" role="status">{{ $t('quiz.player.reconnecting') }}</div>
 
     <div class="language-switcher-container">
-      <select v-model="$i18n.locale" @change="changeLanguage" class="lang-select">
+      <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
         <option value="en">English</option>
         <option value="ru">Русский</option>
         <option value="ro">Română</option>
@@ -320,6 +320,7 @@
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import { quizWS } from '../services/websocket'
 import { useQuizStateMachine } from '../composables/useQuizStateMachine'
 import RangeComponent from '../components/RangeComponent.vue'
@@ -346,8 +347,8 @@ const pendingAnswerId = ref(null)
 const answerStatus = ref('')
 const submittedGuesses = ref([])
 
-const changeLanguage = () => {
-  try { localStorage.setItem('userLanguage', locale.value) } catch {  }
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
 const requestedBatchIndexes = new Set()

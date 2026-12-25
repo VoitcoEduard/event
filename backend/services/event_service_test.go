@@ -55,9 +55,6 @@ func (m *mockEventStore) SetSlides(_ context.Context, id string, v []models.Slid
 func (m *mockEventStore) ParticipantStatus(_ context.Context, _, _ string) (*models.Participant, float64, error) {
 	return nil, 0, nil
 }
-func (m *mockEventStore) ActiveCards(_ context.Context, _ string) ([]models.DynamicCard, error) {
-	return nil, nil
-}
 
 func TestGetSlidesIsReadOnlyAndPreservesExplicitEmptySlides(t *testing.T) {
 	ctx := context.Background()

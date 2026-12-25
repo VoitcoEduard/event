@@ -128,12 +128,14 @@ describe('OddOneOutScreen', () => {
     expect(wrapper.find('[data-testid="odd-timer-15"]').attributes('aria-pressed')).toBe('true')
 
     await wrapper.find('[data-testid="odd-lang-ru"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('.sg-translation-badge').text()).toContain('Синодальный')
+    await vi.waitFor(() => {
+      expect(wrapper.find('.sg-translation-badge').text()).toContain('Синодальный')
+    })
 
     await wrapper.find('[data-testid="odd-lang-ro"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('.sg-translation-badge').text()).toContain('Cornilescu')
+    await vi.waitFor(() => {
+      expect(wrapper.find('.sg-translation-badge').text()).toContain('Cornilescu')
+    })
     expect(wrapper.find('.sg-judge-badge').text()).toContain('Mod cu variante de motiv')
   })
 

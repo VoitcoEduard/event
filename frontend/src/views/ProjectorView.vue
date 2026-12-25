@@ -1,7 +1,7 @@
 <template>
   <div class="projector-view">
     <div class="language-switcher-container">
-      <select v-model="$i18n.locale" @change="changeLanguage" class="lang-select">
+      <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
         <option value="en">English</option>
         <option value="ru">Русский</option>
         <option value="ro">Română</option>
@@ -496,6 +496,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import QRCodeVue from 'qrcode.vue'
 import { quizWS } from '../services/websocket'
 import { API_BASE_URL } from '../utils'
@@ -528,8 +529,8 @@ const supportedProjectorTypes = new Set(['quiz', 'wrong_pictures', 'simple_quiz'
 let pollingInterval = null
 let stopped = false
 
-const changeLanguage = () => {
-  try { localStorage.setItem('userLanguage', locale.value) } catch {  }
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
 const joinUrl = computed(() => `${window.location.origin}/?pin=${currentEvent.value?.pin || eventId}`)

@@ -2,7 +2,7 @@
   <div class="quiz-player-screen">
     <div class="bg-layer"></div>
     <div class="language-switcher-container">
-      <select v-model="$i18n.locale" @change="changeLanguage" class="lang-select">
+      <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
         <option value="en">English</option>
         <option value="ru">Русский</option>
         <option value="ro">Română</option>
@@ -132,6 +132,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { setLocale } from '../locale.js'
 import { quizWS } from '../services/websocket'
 import { simpleQuizApi, loadDraft, saveDraft, clearDraft, newAnswerId } from '../services/simpleQuiz'
 import { getImageUrl } from '../services/media'
@@ -143,8 +144,8 @@ const route = useRoute()
 const eventId = route.params.eventId
 const moduleId = route.params.moduleId
 
-const changeLanguage = () => {
-  try { localStorage.setItem('userLanguage', locale.value) } catch {  }
+const changeLanguage = (event) => {
+  setLocale(event?.target?.value || locale.value)
 }
 
 const nickname = ref('')

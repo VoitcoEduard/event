@@ -1,18 +1,14 @@
 package handlers
 
 import (
-	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/user/go-expo-sample/backend/auth"
-	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/hub"
 	"github.com/user/go-expo-sample/backend/models"
-	"github.com/user/go-expo-sample/backend/services"
 )
 
 func TestResetQuizRequiresModuleServiceAndMatchingEvent(t *testing.T) {
@@ -28,73 +24,6 @@ func TestResetQuizRequiresModuleServiceAndMatchingEvent(t *testing.T) {
 	h.ResetQuiz(w, r)
 	if w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("without module service: status = %d, want 503", w.Code)
-	}
-}
-
-func TestRequireSessionAccessErrors(t *testing.T) {
-	baseHandler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
-	hostResolver := func(_ *http.Request) (auth.User, bool) {
-		return auth.User{ID: "u-host", Role: auth.RoleHost, Status: "active"}, true
-	}
-
-	hNoDeps := New(Dependencies{})
-	hNoDeps.resolveUser = hostResolver
-	reqMissingID := httptest.NewRequest(http.MethodGet, "/sessions/", nil)
-	w := httptest.NewRecorder()
-	hNoDeps.RequireSessionAccess(baseHandler)(w, reqMissingID)
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("missing sessionID: status = %d, want 400", w.Code)
-	}
-
-	reqMissingDeps := httptest.NewRequest(http.MethodGet, "/sessions/s-1", nil)
-	reqMissingDeps.SetPathValue("sessionID", "s-1")
-	w = httptest.NewRecorder()
-	hNoDeps.RequireSessionAccess(baseHandler)(w, reqMissingDeps)
-	if w.Code != http.StatusServiceUnavailable {
-		t.Fatalf("nil deps: status = %d, want 503", w.Code)
-	}
-}
-
-type fakeSessionRepo struct {
-	session *models.EventSession
-	err     error
-}
-
-func (f fakeSessionRepo) Create(_ context.Context, _ *models.EventSession) error { return nil }
-func (f fakeSessionRepo) GetByID(_ context.Context, _ string) (*models.EventSession, error) {
-	return f.session, f.err
-}
-func (f fakeSessionRepo) Update(_ context.Context, _ *models.EventSession) error { return nil }
-
-func TestRequireSessionAccessTranslatesDBErrors(t *testing.T) {
-	hostResolver := func(_ *http.Request) (auth.User, bool) {
-		return auth.User{ID: "u-host", Role: auth.RoleHost, Status: "active"}, true
-	}
-
-	hNotFound := New(Dependencies{
-		Sessions: &services.EventSessionService{SessionRepo: fakeSessionRepo{err: database.ErrNotFound}},
-		Events:   &services.EventService{},
-	})
-	hNotFound.resolveUser = hostResolver
-	req := httptest.NewRequest(http.MethodGet, "/sessions/s-1", nil)
-	req.SetPathValue("sessionID", "s-1")
-	w := httptest.NewRecorder()
-	hNotFound.RequireSessionAccess(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })(w, req)
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("not found: status = %d, want 404", w.Code)
-	}
-
-	hDBDown := New(Dependencies{
-		Sessions: &services.EventSessionService{SessionRepo: fakeSessionRepo{err: errors.New("connection refused")}},
-		Events:   &services.EventService{},
-	})
-	hDBDown.resolveUser = hostResolver
-	w = httptest.NewRecorder()
-	hDBDown.RequireSessionAccess(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })(w, req)
-	if w.Code != http.StatusInternalServerError {
-		t.Fatalf("db error: status = %d, want 500", w.Code)
 	}
 }
 

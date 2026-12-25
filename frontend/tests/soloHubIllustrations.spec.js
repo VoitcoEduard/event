@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import i18n from '../src/i18n.js'
+import i18n, { setLocale } from '../src/i18n.js'
 import SoloGamesHubScreen from '../src/views/SoloGamesHubScreen.vue'
 import SoloNicknameModal from '../src/components/SoloNicknameModal.vue'
 import SoloLeaderboardPanel from '../src/components/SoloLeaderboardPanel.vue'
@@ -39,8 +39,8 @@ function jsonResponse(data, status = 200) {
   })
 }
 
-beforeEach(() => {
-  i18n.global.locale.value = 'ru'
+beforeEach(async () => {
+  await setLocale('ru', { persist: false })
 })
 
 afterEach(() => {
