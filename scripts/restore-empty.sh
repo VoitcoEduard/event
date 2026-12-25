@@ -35,7 +35,7 @@ docker compose exec -T postgres sh -c \
 docker compose run --rm --no-deps -T --entrypoint tar app \
   -C /app/data/media -xf - < "$backup_dir/media.tar"
 restored_version=$(docker compose exec -T postgres sh -c \
-  'psql -U "$POSTGRES_USER" -d "$APP_DB_NAME" -Atc "SELECT version_id FROM goose_db_version WHERE is_applied ORDER BY id DESC LIMIT 1"')
+  'psql -U "$POSTGRES_USER" -d "$APP_DB_NAME" -Atc "SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1"')
 [ "$restored_version" = "$(cat "$backup_dir/schema-version.txt")" ] || { printf 'Restored schema version differs from backup\n' >&2; exit 1; }
 docker compose start app >&2
 printf 'Restore complete; check /health/ready and verify event and media data.\n'
