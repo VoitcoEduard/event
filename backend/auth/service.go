@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/user/go-expo-sample/backend/postgres"
@@ -44,10 +46,14 @@ func ValidAssignableRole(role string) bool {
 }
 
 type Service struct {
-	Config   Config
-	Store    Store
-	OAuth    *oauth2.Config
-	Verifier *oidc.IDTokenVerifier
+	Config        Config
+	Store         Store
+	OAuth         *oauth2.Config
+	Verifier      *oidc.IDTokenVerifier
+	WebhookClient *http.Client
+
+	reqLimitMu sync.Mutex
+	reqTimes   map[string][]time.Time
 }
 
 func NewService(ctx context.Context, config Config, store Store) (*Service, error) {
@@ -152,6 +158,11 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /auth/logout", s.Logout)
 	mux.HandleFunc("GET /auth/users", s.ListUsers)
 	mux.HandleFunc("PATCH /auth/users/{id}", s.SetUserStatus)
+	mux.HandleFunc("GET /auth/access-request", s.GetMyAccessRequest)
+	mux.HandleFunc("POST /auth/access-request", s.CreateAccessRequest)
+	mux.HandleFunc("DELETE /auth/access-request", s.WithdrawAccessRequest)
+	mux.HandleFunc("GET /auth/access-requests", s.ListAccessRequests)
+	mux.HandleFunc("POST /auth/access-requests/{id}/decision", s.DecideAccessRequest)
 }
 
 func noStore(w http.ResponseWriter) { w.Header().Set("Cache-Control", "no-store") }
@@ -328,7 +339,13 @@ func (s *Service) Me(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Session unavailable", 503)
 		return
 	}
-	writeJSON(w, map[string]any{"user": user, "expiresAt": session.ExpiresAt, "csrfToken": session.CSRF})
+	resp := map[string]any{"user": user, "expiresAt": session.ExpiresAt, "csrfToken": session.CSRF}
+	if HasRole(user.Role, RoleOwner) && s.Store.DB != nil {
+		if count, countErr := s.Store.DB.PendingAccessRequestCount(r.Context()); countErr == nil {
+			resp["pendingAccessRequests"] = count
+		}
+	}
+	writeJSON(w, resp)
 }
 
 func (s *Service) Logout(w http.ResponseWriter, r *http.Request) {
@@ -432,4 +449,182 @@ func (s *Service) SetUserStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Service) allowAccessRequestSubmission(userID string) bool {
+	const maxPerHour = 5
+	now := time.Now()
+	cutoff := now.Add(-time.Hour)
+
+	s.reqLimitMu.Lock()
+	defer s.reqLimitMu.Unlock()
+	if s.reqTimes == nil {
+		s.reqTimes = make(map[string][]time.Time)
+	}
+	prev := s.reqTimes[userID]
+	kept := prev[:0]
+	for _, ts := range prev {
+		if ts.After(cutoff) {
+			kept = append(kept, ts)
+		}
+	}
+	if len(kept) >= maxPerHour {
+		s.reqTimes[userID] = kept
+		return false
+	}
+	s.reqTimes[userID] = append(kept, now)
+	return true
+}
+
+func (s *Service) GetMyAccessRequest(w http.ResponseWriter, r *http.Request) {
+	noStore(w)
+	_, actor, ok := s.AuthorizeRole(w, r, RoleHost)
+	if !ok {
+		return
+	}
+	req, err := s.Store.DB.LatestAccessRequestForUser(r.Context(), actor.ID)
+	if errors.Is(err, postgres.ErrNotFound) {
+		writeJSON(w, map[string]any{"request": nil})
+		return
+	}
+	if err != nil {
+		http.Error(w, "Access request unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	writeJSON(w, map[string]any{"request": req})
+}
+
+func (s *Service) CreateAccessRequest(w http.ResponseWriter, r *http.Request) {
+	noStore(w)
+	_, actor, ok := s.AuthorizeRole(w, r, RoleHost)
+	if !ok {
+		return
+	}
+	if HasRole(actor.Role, RoleAdmin) {
+		http.Error(w, "Already have admin access", http.StatusConflict)
+		return
+	}
+	var input struct {
+		Organization string `json:"organization"`
+		Message      string `json:"message"`
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&input) != nil {
+		http.Error(w, "Invalid request", http.StatusBadRequest)
+		return
+	}
+	org := strings.TrimSpace(input.Organization)
+	msg := strings.TrimSpace(input.Message)
+	if msg == "" {
+		http.Error(w, "Message is required", http.StatusBadRequest)
+		return
+	}
+	if utf8.RuneCountInString(msg) > 1000 {
+		http.Error(w, "Message is too long", http.StatusBadRequest)
+		return
+	}
+	if utf8.RuneCountInString(org) > 200 {
+		http.Error(w, "Organization is too long", http.StatusBadRequest)
+		return
+	}
+	if !s.allowAccessRequestSubmission(actor.ID) {
+		http.Error(w, "Too many requests, please try again later", http.StatusTooManyRequests)
+		return
+	}
+	created, err := s.Store.DB.CreateAccessRequest(r.Context(), actor.ID, org, msg)
+	if errors.Is(err, postgres.ErrConflict) {
+		http.Error(w, "An access request is already pending", http.StatusConflict)
+		return
+	}
+	if errors.Is(err, postgres.ErrForbidden) {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Access request unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	s.notifyAccessRequestWebhook(created)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{"request": created})
+}
+
+func (s *Service) WithdrawAccessRequest(w http.ResponseWriter, r *http.Request) {
+	noStore(w)
+	_, actor, ok := s.AuthorizeRole(w, r, RoleHost)
+	if !ok {
+		return
+	}
+	err := s.Store.DB.WithdrawPendingAccessRequest(r.Context(), actor.ID)
+	if errors.Is(err, postgres.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Access request unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Service) ListAccessRequests(w http.ResponseWriter, r *http.Request) {
+	noStore(w)
+	if _, _, ok := s.AuthorizeRole(w, r, RoleOwner); !ok {
+		return
+	}
+	statusFilter := r.URL.Query().Get("status")
+	if statusFilter != "" && statusFilter != "all" && statusFilter != "pending" && statusFilter != "approved" && statusFilter != "denied" {
+		http.Error(w, "Invalid status filter", http.StatusBadRequest)
+		return
+	}
+	requests, pendingCount, err := s.Store.DB.ListAccessRequests(r.Context(), statusFilter, 100)
+	if err != nil {
+		http.Error(w, "Access requests unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	writeJSON(w, map[string]any{"requests": requests, "pendingCount": pendingCount})
+}
+
+func (s *Service) DecideAccessRequest(w http.ResponseWriter, r *http.Request) {
+	noStore(w)
+	_, actor, ok := s.AuthorizeRole(w, r, RoleOwner)
+	if !ok {
+		return
+	}
+	var input struct {
+		Decision   string `json:"decision"`
+		ReviewNote string `json:"reviewNote"`
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&input) != nil {
+		http.Error(w, "Invalid request", http.StatusBadRequest)
+		return
+	}
+	if input.Decision != "approved" && input.Decision != "denied" {
+		http.Error(w, "Decision must be approved or denied", http.StatusBadRequest)
+		return
+	}
+	note := strings.TrimSpace(input.ReviewNote)
+	if utf8.RuneCountInString(note) > 500 {
+		http.Error(w, "Review note is too long", http.StatusBadRequest)
+		return
+	}
+	id := r.PathValue("id")
+	updated, err := s.Store.DB.DecideAccessRequest(r.Context(), actor.ID, id, input.Decision, note)
+	if errors.Is(err, postgres.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if errors.Is(err, postgres.ErrConflict) {
+		http.Error(w, "Access request has already been decided", http.StatusConflict)
+		return
+	}
+	if errors.Is(err, postgres.ErrForbidden) {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Access requests unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	writeJSON(w, map[string]any{"request": updated})
 }

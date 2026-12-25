@@ -43,20 +43,54 @@ func TestQuickGameSummaryFromNilEvent(t *testing.T) {
 	}
 }
 
-func TestCanUserModifyTemplateAllowsOwnedPublicTemplate(t *testing.T) {
+func TestCanUserModifyTemplateRestrictsHostToOwnedPrivatePlayable(t *testing.T) {
 	host := auth.User{ID: "u1", Role: auth.RoleHost, Status: "active"}
-	ownedPublic := &models.Template{ID: "t1", OwnerUserID: "u1", Visibility: models.TemplateVisibilityPublic}
-	unownedPublic := &models.Template{ID: "t2", OwnerUserID: "", Visibility: models.TemplateVisibilityPublic}
-	otherPrivate := &models.Template{ID: "t3", OwnerUserID: "u2", Visibility: models.TemplateVisibilityPrivate}
+	admin := auth.User{ID: "a1", Role: auth.RoleAdmin, Status: "active"}
+	ownedPrivateQuiz := &models.Template{ID: "t0", OwnerUserID: "u1", Visibility: models.TemplateVisibilityPrivate, ModuleType: models.ModuleTypeQuiz}
+	ownedPrivateForm := &models.Template{ID: "tf", OwnerUserID: "u1", Visibility: models.TemplateVisibilityPrivate, ModuleType: models.ModuleTypeForm}
+	ownedPublic := &models.Template{ID: "t1", OwnerUserID: "u1", Visibility: models.TemplateVisibilityPublic, ModuleType: models.ModuleTypeQuiz}
+	unownedPublic := &models.Template{ID: "t2", OwnerUserID: "", Visibility: models.TemplateVisibilityPublic, ModuleType: models.ModuleTypeQuiz}
+	otherPrivate := &models.Template{ID: "t3", OwnerUserID: "u2", Visibility: models.TemplateVisibilityPrivate, ModuleType: models.ModuleTypeQuiz}
 
-	if !canUserModifyTemplate(host, ownedPublic) {
-		t.Fatal("owner should be able to modify their own template even when public")
+	if !canUserModifyTemplate(host, ownedPrivateQuiz) {
+		t.Fatal("host should be able to modify their own private quiz template")
+	}
+	if canUserModifyTemplate(host, ownedPrivateForm) {
+		t.Fatal("host must not modify non-playable template types (form)")
+	}
+	if canUserModifyTemplate(host, ownedPublic) {
+		t.Fatal("host must not modify admin-promoted public templates")
 	}
 	if canUserModifyTemplate(host, unownedPublic) {
 		t.Fatal("host must not modify unowned public template")
 	}
 	if canUserModifyTemplate(host, otherPrivate) {
 		t.Fatal("host must not modify another user's private template")
+	}
+	if !canUserModifyTemplate(admin, ownedPublic) || !canUserModifyTemplate(admin, ownedPrivateForm) {
+		t.Fatal("admin should be able to modify any template")
+	}
+}
+
+func TestCanUserManageEventRestrictsHostToOwnQuickGames(t *testing.T) {
+	host := auth.User{ID: "u1", Role: auth.RoleHost, Status: "active"}
+	admin := auth.User{ID: "a1", Role: auth.RoleAdmin, Status: "active"}
+
+	ownQuickGame := &models.Event{ID: "e1", Kind: models.EventKindQuickGame, OwnerUserID: "u1"}
+	otherQuickGame := &models.Event{ID: "e2", Kind: models.EventKindQuickGame, OwnerUserID: "u2"}
+	ownProEvent := &models.Event{ID: "e3", Kind: models.EventKindEvent, OwnerUserID: "u1"}
+
+	if !canUserManageEvent(host, ownQuickGame) {
+		t.Fatal("host should be able to manage their own quick game")
+	}
+	if canUserManageEvent(host, otherQuickGame) {
+		t.Fatal("host must not manage another user's quick game")
+	}
+	if canUserManageEvent(host, ownProEvent) {
+		t.Fatal("host must not manage pro events (kind=event)")
+	}
+	if !canUserManageEvent(admin, ownProEvent) || !canUserManageEvent(admin, otherQuickGame) {
+		t.Fatal("admin should be able to manage all events")
 	}
 }
 

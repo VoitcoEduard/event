@@ -178,12 +178,17 @@ describe('Phase 2 canonical routing', () => {
 
 describe('Role-based admin route guards', () => {
   const roleCases = [
-    { role: 'host', allowed: ['/games', '/games/new/quizzes', '/games/quizzes/tpl-1/edit', '/games/live/evt-1/mod-1/host', '/admin/events', '/admin/events/evt-1', '/admin/events/evt-1/modules/mod-1/edit', '/admin/events/evt-1/modules/mod-1/host', '/admin/events/evt-1/projector', '/admin/events/evt-1/teams', '/admin/events/evt-1/data', '/admin/library/quizzes'], denied: ['/admin/solo', '/admin/users'] },
-    { role: 'admin', allowed: ['/games', '/admin/events', '/admin/events/evt-1/modules/mod-1/edit', '/admin/library/quizzes', '/admin/library/quizzes/new', '/admin/library/quizzes/tpl-1/edit', '/admin/solo'], denied: ['/admin/users'] },
-    { role: 'owner', allowed: ['/games', '/admin/events', '/admin/library/quizzes', '/admin/solo', '/admin/users'], denied: [] },
+    {
+      role: 'host',
+      allowed: ['/games', '/games/new/quizzes', '/games/quizzes/tpl-1/edit', '/games/live/evt-1/mod-1/host', '/request-access'],
+      deniedToGames: ['/admin/library/quizzes', '/admin/solo', '/admin/users'],
+      deniedToRequestAccess: ['/admin/events', '/admin/events/evt-1', '/admin/events/evt-1/modules/mod-1/edit', '/admin/events/evt-1/projector', '/admin/events/evt-1/teams', '/admin/events/evt-1/data'],
+    },
+    { role: 'admin', allowed: ['/games', '/request-access', '/admin/events', '/admin/events/evt-1/modules/mod-1/edit', '/admin/library/quizzes', '/admin/library/quizzes/new', '/admin/library/quizzes/tpl-1/edit', '/admin/solo'], deniedToGames: ['/admin/users'], deniedToRequestAccess: [] },
+    { role: 'owner', allowed: ['/games', '/request-access', '/admin/events', '/admin/library/quizzes', '/admin/solo', '/admin/users'], deniedToGames: [], deniedToRequestAccess: [] },
   ]
 
-  for (const { role, allowed, denied } of roleCases) {
+  for (const { role, allowed, deniedToGames, deniedToRequestAccess } of roleCases) {
     it(`enforces minRole gates for ${role}`, async () => {
       mockSessionState.user = { id: 'u1', role, status: 'active' }
       const router = createAppRouter(createMemoryHistory())
@@ -192,9 +197,13 @@ describe('Role-based admin route guards', () => {
         await router.push(path)
         expect(router.currentRoute.value.fullPath, `${role} should reach ${path}`).toBe(path)
       }
-      for (const path of denied) {
+      for (const path of deniedToGames) {
         await router.push(path)
         expect(router.currentRoute.value.name, `${role} should be redirected from ${path}`).toBe('games-library')
+      }
+      for (const path of deniedToRequestAccess) {
+        await router.push(path)
+        expect(router.currentRoute.value.name, `${role} should be redirected from ${path} to request-access`).toBe('request-access')
       }
     })
   }
@@ -204,11 +213,12 @@ describe('Role-based admin route guards', () => {
     const router = createAppRouter(createMemoryHistory())
 
     expect(sanitizeAdminReturnTo('/games', router)).toBe('/games')
-    expect(sanitizeAdminReturnTo('/admin/events/evt-1', router)).toBe('/admin/events/evt-1')
+    expect(sanitizeAdminReturnTo('/admin/events/evt-1', router)).toBeNull()
     expect(sanitizeAdminReturnTo('/admin/solo', router)).toBeNull()
     expect(sanitizeAdminReturnTo('/admin/users', router)).toBeNull()
 
     mockSessionState.user = { id: 'u1', role: 'admin', status: 'active' }
+    expect(sanitizeAdminReturnTo('/admin/events/evt-1', router)).toBe('/admin/events/evt-1')
     expect(sanitizeAdminReturnTo('/admin/solo', router)).toBe('/admin/solo')
     expect(sanitizeAdminReturnTo('/admin/users', router)).toBeNull()
 

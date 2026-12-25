@@ -1,7 +1,14 @@
 import { reactive } from 'vue'
 import { safeLocalRemove } from './utils/storage.js'
 
-export const session = reactive({ loaded: false, user: null, csrfToken: '', expiresAt: null, mode: null })
+export const session = reactive({
+  loaded: false,
+  user: null,
+  csrfToken: '',
+  expiresAt: null,
+  mode: null,
+  pendingAccessRequests: 0
+})
 let requestVersion = 0
 let pendingLoad = null
 
@@ -33,6 +40,7 @@ export function loadSession(force = false) {
         session.user = null
         session.csrfToken = ''
         session.expiresAt = null
+        session.pendingAccessRequests = 0
       }
       return session.user
     }
@@ -44,6 +52,7 @@ export function loadSession(force = false) {
       session.user = data.user
       session.csrfToken = data.csrfToken
       session.expiresAt = data.expiresAt
+      session.pendingAccessRequests = Number.isInteger(data.pendingAccessRequests) ? data.pendingAccessRequests : 0
     }
     return session.user
   })()
@@ -76,6 +85,7 @@ export async function signOut() {
   session.user = null
   session.csrfToken = ''
   session.expiresAt = null
+  session.pendingAccessRequests = 0
 }
 
 export async function listAdminUsers(page = 0) {
@@ -96,4 +106,63 @@ export async function updateAdminUser(id, payload) {
 
 export async function setAdminStatus(id, status) {
   return updateAdminUser(id, { status })
+}
+
+export async function getMyAccessRequest() {
+  const response = await fetch('/auth/access-request', { credentials: 'same-origin', cache: 'no-store' })
+  if (!response.ok) throw new Error('Access request unavailable')
+  const data = await response.json()
+  return data?.request ?? null
+}
+
+export async function submitAccessRequest({ organization = '', message = '' }) {
+  const response = await fetch('/auth/access-request', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrfToken },
+    body: JSON.stringify({ organization, message })
+  })
+  if (!response.ok) {
+    const err = new Error('Access request submission failed')
+    err.status = response.status
+    throw err
+  }
+  const data = await response.json()
+  return data?.request ?? null
+}
+
+export async function withdrawAccessRequest() {
+  const response = await fetch('/auth/access-request', {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { 'X-CSRF-Token': session.csrfToken }
+  })
+  if (!response.ok && response.status !== 404) throw new Error('Withdraw failed')
+}
+
+export async function listAccessRequests(status = 'all') {
+  const query = status ? `?status=${encodeURIComponent(status)}` : ''
+  const response = await fetch(`/auth/access-requests${query}`, { credentials: 'same-origin', cache: 'no-store' })
+  if (!response.ok) throw new Error('Access requests unavailable')
+  const data = await response.json()
+  if (Number.isInteger(data?.pendingCount)) {
+    session.pendingAccessRequests = data.pendingCount
+  }
+  return data
+}
+
+export async function decideAccessRequest(id, { decision, reviewNote = '' }) {
+  const response = await fetch(`/auth/access-requests/${encodeURIComponent(id)}/decision`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrfToken },
+    body: JSON.stringify({ decision, reviewNote })
+  })
+  if (!response.ok) {
+    const err = new Error('Decision failed')
+    err.status = response.status
+    throw err
+  }
+  const data = await response.json()
+  return data?.request ?? null
 }

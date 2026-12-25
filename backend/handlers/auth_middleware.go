@@ -42,7 +42,11 @@ func canUserManageEvent(user auth.User, event *models.Event) bool {
 	if auth.HasRole(user.Role, auth.RoleAdmin) {
 		return true
 	}
-	return user.ID != "" && event != nil && event.OwnerUserID != "" && event.OwnerUserID == user.ID
+	return user.ID != "" &&
+		event != nil &&
+		event.Kind == models.EventKindQuickGame &&
+		event.OwnerUserID != "" &&
+		event.OwnerUserID == user.ID
 }
 
 func (h *Handler) canManageEvent(r *http.Request, event *models.Event) bool {

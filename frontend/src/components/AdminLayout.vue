@@ -34,7 +34,7 @@
               {{ $t('admin_shell.games') }}
             </RouterLink>
             <RouterLink
-              to="/admin/events"
+              :to="canManageContent ? '/admin/events' : '/request-access'"
               class="admin-nav-link admin-nav-link--pro" @click="mobileMenuOpen = false"
               :class="{ active: isEventsActive }"
               :aria-current="isEventsActive ? 'page' : undefined"
@@ -63,11 +63,16 @@
             <RouterLink
               v-if="isOwner(session.user)"
               to="/admin/users"
-              class="admin-nav-link" @click="mobileMenuOpen = false"
+              class="admin-nav-link admin-nav-link--users" @click="mobileMenuOpen = false"
               :class="{ active: isUsersActive }"
               :aria-current="isUsersActive ? 'page' : undefined"
             >
-              {{ $t('admin_shell.users') }}
+              <span>{{ $t('admin_shell.users') }}</span>
+              <span
+                v-if="session.pendingAccessRequests > 0"
+                class="admin-nav-count"
+                :aria-label="$t('access_request.pending_badge_aria', { count: session.pendingAccessRequests })"
+              >{{ session.pendingAccessRequests }}</span>
             </RouterLink>
           </nav>
 
@@ -194,7 +199,7 @@ const isGamesActive = computed(() => {
 
 const isEventsActive = computed(() => {
   const path = currentPath.value
-  return path === '/admin' || path.startsWith('/admin/events') || path.startsWith('/admin/event/')
+  return path === '/admin' || path.startsWith('/admin/events') || path.startsWith('/admin/event/') || path === '/request-access'
 })
 
 const isLibraryActive = computed(() => {
@@ -360,8 +365,24 @@ async function handleSignOut() {
   color: var(--admin-primary, #0969da);
 }
 
-.admin-nav-link--pro {
+.admin-nav-link--pro,
+.admin-nav-link--users {
   gap: 6px;
+}
+
+.admin-nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--admin-warning, #b45309);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .admin-pro-pill {

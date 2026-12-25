@@ -38,6 +38,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_DECISION_MODEL: ${GEMINI_DECISION_MODEL:-gemini-decision-1}
       GEMINI_ESCALATION_MODEL: ${GEMINI_ESCALATION_MODEL:-gemini-4-hydrogen}
+      ACCESS_REQUEST_WEBHOOK_URL: ${ACCESS_REQUEST_WEBHOOK_URL:-}
     volumes:
       - media_data_dev:/app/data/media
     ports:

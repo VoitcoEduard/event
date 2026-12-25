@@ -1,16 +1,20 @@
 # Administrator authentication deployment
 
-The production app uses Google sign-in for administrators. New Google identities start as **pending hosts** (least privilege). An owner must approve them before they can access the admin area. Players still use event admission and projectors remain public.
+The production app uses Google sign-in. New Google identities are immediately active as **hosts** (Tier 1: Solo Games + single-game Quick Games). To unlock full multi-module **Pro Events** and global admin tools, a host submits an in-app escalation request at `/request-access`, which an **owner** reviews at `/admin/users`. Players still use event admission and projectors remain public.
 
-## Global roles
+## Privilege tiers
 
-Admin accounts hold one of three global roles, ranked `owner > admin > host`:
+Accounts hold one of three global roles, ranked `owner > admin > host`:
 
-- **Owner** — full product access plus user and role management at `/admin/users`. Owner promotion stays server-CLI-only (`./server auth promote-owner --user-id ID`); owners cannot be modified or disabled through the UI.
-- **Admin** — full content, configuration, global library, media, solo games, moderation, destructive live-session recovery (quiz resets), and live hosting.
-- **Host** — live event operator: view events, toggle event/module active state, control the projector display, run live quizzes/simple quizzes/wrong-pictures, copy existing judge links, manage teams and participants, and read the Data Library (read-only).
+- **Host** (default for all signed-in users) — unrestricted Solo Games and single-game Quick Games (`/games`): browse public templates, create/edit/duplicate/delete own private Quiz & Wrong Pictures templates, upload question images, and launch/host/control their own Quick Games (`kind='quick_game'`). Cannot access Pro Events (`kind='event'`), global library/screensavers/tracks, media deletion, or Solo Admin.
+- **Admin** — full Pro Events (`/admin/events`: multi-module events, slides, screensavers, timers, teams, manual scoring, simple quiz + judge links, data library), global public templates, screensavers/tracks, media deletion, and Solo Admin (`/admin/solo`).
+- **Owner** — full product access plus user/role management and the **Admin Access Requests** review queue at `/admin/users`. Owner promotion stays server-CLI-only (`./server auth promote-owner --user-id ID`); owners cannot be modified or disabled through the UI.
 
-New Google sign-ups are created with `role='host'`, `status='pending'`. At `/admin/users` the owner approves a pending account either as a host or as an admin, and can switch a user between host and admin at any time. Role changes keep the user's sessions alive (every request re-checks the live role); disabling a user still revokes their sessions. Existing `owner` and `admin` database rows are untouched by the upgrade.
+New Google sign-ups are created with `role='host'`, `status='active'`. Hosts can request Admin access via `/request-access`; owners approve or deny requests at `/admin/users` (approving promotes the user to `admin` immediately without requiring re-login). Role changes keep the user's sessions alive (every request re-checks the live role); disabling a user still revokes their sessions.
+
+### Optional escalation webhook
+
+Set `ACCESS_REQUEST_WEBHOOK_URL` to receive an asynchronous JSON `POST` notification (compatible with Discord, Slack, or custom webhooks) whenever a host submits a new Admin access request. In production, the URL must use `https://` and cannot target localhost, `.local`/`.internal` domains, or private/loopback IP ranges.
 
 ## Google configuration
 

@@ -210,11 +210,11 @@ func (h *QuizHub) CanManageModule(token, moduleID string) bool {
 	if err != nil || event == nil {
 		return false
 	}
-	return event.OwnerUserID != "" && event.OwnerUserID == user.ID
+	return event.Kind == models.EventKindQuickGame && event.OwnerUserID != "" && event.OwnerUserID == user.ID
 }
 
 // CanManageEvent reports whether the session holder may control event-level
-// live hosting actions for eventID (admins always; regular users only if owned).
+// live hosting actions for eventID (admins always; regular users only for quick games they own).
 func (h *QuizHub) CanManageEvent(token, eventID string) bool {
 	user, ok := h.ActiveUser(token)
 	if !ok || !auth.HasRole(user.Role, auth.RoleHost) {
@@ -232,7 +232,7 @@ func (h *QuizHub) CanManageEvent(token, eventID string) bool {
 	if err != nil || event == nil {
 		return false
 	}
-	return event.OwnerUserID != "" && event.OwnerUserID == user.ID
+	return event.Kind == models.EventKindQuickGame && event.OwnerUserID != "" && event.OwnerUserID == user.ID
 }
 
 // CanManageModuleForEvent verifies both that moduleID belongs to eventID and
@@ -257,7 +257,7 @@ func (h *QuizHub) CanManageModuleForEvent(token, eventID, moduleID string) bool 
 	if auth.HasRole(user.Role, auth.RoleAdmin) {
 		return true
 	}
-	return event.OwnerUserID != "" && event.OwnerUserID == user.ID
+	return event.Kind == models.EventKindQuickGame && event.OwnerUserID != "" && event.OwnerUserID == user.ID
 }
 
 func NewQuizHub(deps Dependencies) *QuizHub {

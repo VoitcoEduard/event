@@ -2,6 +2,62 @@
   <AdminLayout :breadcrumbs="breadcrumbs">
     <div class="access-page">
       <main class="users-content">
+        <section v-if="pendingRequests.length || requestsError" class="requests-section">
+          <div class="section-head">
+            <h2 class="section-title">
+              {{ $t('access_request.owner_queue_title') }}
+              <span v-if="pendingRequests.length" class="queue-count">{{ pendingRequests.length }}</span>
+            </h2>
+          </div>
+
+          <div v-if="requestsError" class="error-msg" role="alert">
+            <span>{{ requestsError }}</span>
+            <button type="button" class="retry-btn" :disabled="requestsLoading" @click="loadRequests">
+              {{ $t('auth.retry') }}
+            </button>
+          </div>
+
+          <ul v-if="pendingRequests.length" class="requests-list">
+            <li v-for="req in pendingRequests" :key="req.id" class="request-row">
+              <div class="request-info">
+                <div class="request-header">
+                  <strong class="user-name">{{ req.userName || req.userEmail || req.userId }}</strong>
+                  <span v-if="req.userName && req.userEmail && req.userEmail !== req.userName" class="user-email">{{ req.userEmail }}</span>
+                  <span v-if="req.organization" class="org-pill">{{ req.organization }}</span>
+                </div>
+                <p class="request-message">{{ req.message }}</p>
+                <span class="request-date">{{ formatRequestDate(req.createdAt) }}</span>
+              </div>
+
+              <div class="request-controls">
+                <input
+                  v-model="reviewNotes[req.id]"
+                  type="text"
+                  maxlength="500"
+                  class="review-note-input"
+                  :placeholder="$t('access_request.review_note_placeholder')"
+                  :aria-label="$t('access_request.review_note_placeholder')"
+                  :disabled="Boolean(decidingIds[req.id])"
+                />
+                <div class="request-buttons">
+                  <button
+                    type="button"
+                    class="primary approve-request-btn"
+                    :disabled="Boolean(decidingIds[req.id])"
+                    @click="handleDecision(req, 'approved')"
+                  >{{ $t('access_request.approve_admin_btn') }}</button>
+                  <button
+                    type="button"
+                    class="danger deny-request-btn"
+                    :disabled="Boolean(decidingIds[req.id])"
+                    @click="handleDecision(req, 'denied')"
+                  >{{ $t('access_request.deny_btn') }}</button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
         <h1 class="users-title">{{ $t('auth.manageUsers') }}</h1>
 
         <div v-if="error" class="error-msg" role="alert">
@@ -78,12 +134,18 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { listAdminUsers, updateAdminUser } from '../session'
+import {
+  listAdminUsers,
+  updateAdminUser,
+  listAccessRequests,
+  decideAccessRequest,
+  session
+} from '../session'
 import { useDialog } from '../composables/useDialog'
 import { useToast } from '../composables/useToast'
 import AdminLayout from '../components/AdminLayout.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { confirm: confirmDialog } = useDialog()
 const { success } = useToast()
 const users = ref([])
@@ -94,6 +156,14 @@ const savingIds = reactive({})
 const loading = ref(true)
 // Pending users keep their chosen role locally until they are approved.
 const pendingRoleChoices = ref({})
+
+const accessRequests = ref([])
+const requestsLoading = ref(false)
+const requestsError = ref('')
+const decidingIds = reactive({})
+const reviewNotes = reactive({})
+
+const pendingRequests = computed(() => accessRequests.value.filter(r => r.status === 'pending'))
 
 const isSavingAny = computed(() => Object.values(savingIds).some(Boolean))
 
@@ -211,7 +281,62 @@ async function changeStatus(user, status) {
   }
 }
 
-onMounted(load)
+function formatRequestDate(iso) {
+  if (!iso) return ''
+  try {
+    return new Intl.DateTimeFormat(locale.value || 'en', {
+      dateStyle: 'medium',
+      timeStyle: 'short'
+    }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+async function loadRequests() {
+  requestsError.value = ''
+  requestsLoading.value = true
+  try {
+    const result = await listAccessRequests('pending')
+    accessRequests.value = Array.isArray(result?.requests) ? result.requests : []
+  } catch {
+    requestsError.value = t('auth.unavailable')
+  } finally {
+    requestsLoading.value = false
+  }
+}
+
+async function handleDecision(req, decision) {
+  decidingIds[req.id] = true
+  requestsError.value = ''
+  try {
+    await decideAccessRequest(req.id, {
+      decision,
+      reviewNote: (reviewNotes[req.id] || '').trim()
+    })
+    accessRequests.value = accessRequests.value.filter(item => item.id !== req.id)
+    delete reviewNotes[req.id]
+    session.pendingAccessRequests = Math.max(0, accessRequests.value.filter(item => item.status === 'pending').length)
+    if (decision === 'approved') {
+      const targetUser = users.value.find(u => u.id === req.userId)
+      if (targetUser && targetUser.role === 'host') {
+        targetUser.role = 'admin'
+      }
+      success(t('access_request.approved_owner_toast'))
+    } else {
+      success(t('access_request.denied_owner_toast'))
+    }
+  } catch {
+    requestsError.value = t('auth.unavailable')
+  } finally {
+    decidingIds[req.id] = false
+  }
+}
+
+onMounted(() => {
+  load()
+  loadRequests()
+})
 </script>
 
 <style scoped>
@@ -241,6 +366,120 @@ onMounted(load)
   font-weight: 700;
   line-height: 1.2;
   text-wrap: balance;
+}
+
+.requests-section {
+  margin-bottom: 28px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.queue-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--admin-warning, #b45309);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.requests-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.request-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--admin-warning, #b45309) 35%, var(--admin-border, #333));
+  border-radius: 12px;
+  background: var(--admin-surface, #1E1E1E);
+}
+
+.request-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.request-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.org-pill {
+  font-size: 0.78rem;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--admin-primary-soft, #e8f2ff);
+  color: var(--admin-primary, #0969da);
+}
+
+.request-message {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.request-date {
+  font-size: 0.8rem;
+  color: var(--admin-text-muted, #c5c5ca);
+}
+
+.request-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.review-note-input {
+  flex: 1 1 240px;
+  min-block-size: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border-strong, #4b4b50);
+  background: var(--admin-surface-subtle, #252528);
+  color: var(--admin-text, #f5f5f7);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.request-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .error-msg,

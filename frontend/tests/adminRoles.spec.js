@@ -77,6 +77,7 @@ function makeRouter(initialPath = '/admin/events') {
       { path: '/', component: Dummy },
       { path: '/login', component: Dummy },
       { path: '/games', component: Dummy },
+      { path: '/request-access', component: Dummy },
       { path: '/admin', redirect: '/admin/events' },
       { path: '/admin/events', component: Dummy },
       { path: '/admin/events/:eventId', component: Dummy },
@@ -131,12 +132,12 @@ afterEach(() => {
 })
 
 describe('AdminLayout role gating', () => {
-  it('shows Games and Events (Pro) to a regular signed-in host plus the host badge', async () => {
+  it('shows Games and Events (Pro -> /request-access) to a regular signed-in host plus the host badge', async () => {
     setUser('host')
     const router = await makeRouter('/games')
     const wrapper = track(mount(AdminLayout, { global: { plugins: [i18n, router] } }))
 
-    expect(wrapper.findAll('.admin-nav-link').map(l => l.attributes('href'))).toEqual(['/games', '/admin/events'])
+    expect(wrapper.findAll('.admin-nav-link').map(l => l.attributes('href'))).toEqual(['/games', '/request-access'])
     const badge = wrapper.find('.admin-role-badge')
     expect(badge.exists()).toBe(true)
     expect(badge.classes()).toContain('role-host')

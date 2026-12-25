@@ -8,22 +8,24 @@ import (
 )
 
 type Config struct {
-	Environment string
-	Mode        string
-	BaseURL     string
-	ClientID    string
-	Secret      string
-	DevPassword string
+	Environment             string
+	Mode                    string
+	BaseURL                 string
+	ClientID                string
+	Secret                  string
+	DevPassword             string
+	AccessRequestWebhookURL string
 }
 
 func ConfigFromEnv() (Config, error) {
 	c := Config{
-		Environment: valueOr("APP_ENV", "production"),
-		Mode:        valueOr("AUTH_MODE", "google"),
-		BaseURL:     strings.TrimRight(os.Getenv("PUBLIC_BASE_URL"), "/"),
-		ClientID:    os.Getenv("GOOGLE_CLIENT_ID"),
-		Secret:      os.Getenv("GOOGLE_CLIENT_SECRET"),
-		DevPassword: os.Getenv("DEV_ADMIN_PASSWORD"),
+		Environment:             valueOr("APP_ENV", "production"),
+		Mode:                    valueOr("AUTH_MODE", "google"),
+		BaseURL:                 strings.TrimRight(os.Getenv("PUBLIC_BASE_URL"), "/"),
+		ClientID:                os.Getenv("GOOGLE_CLIENT_ID"),
+		Secret:                  os.Getenv("GOOGLE_CLIENT_SECRET"),
+		DevPassword:             os.Getenv("DEV_ADMIN_PASSWORD"),
+		AccessRequestWebhookURL: strings.TrimSpace(os.Getenv("ACCESS_REQUEST_WEBHOOK_URL")),
 	}
 	if c.Environment != "production" && c.Environment != "development" {
 		return c, errors.New("APP_ENV must be production or development")
@@ -46,6 +48,11 @@ func ConfigFromEnv() (Config, error) {
 	}
 	if c.Mode == "dev" && c.DevPassword == "" {
 		return c, errors.New("DEV_ADMIN_PASSWORD is required")
+	}
+	if c.AccessRequestWebhookURL != "" {
+		if err := ValidateWebhookURL(c.AccessRequestWebhookURL, c.Environment == "production"); err != nil {
+			return c, err
+		}
 	}
 	return c, nil
 }

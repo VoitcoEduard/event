@@ -33,8 +33,10 @@ func canUserModifyTemplate(user auth.User, tpl *models.Template) bool {
 		return true
 	}
 	return user.ID != "" &&
+		tpl.Visibility == models.TemplateVisibilityPrivate &&
 		tpl.OwnerUserID != "" &&
-		tpl.OwnerUserID == user.ID
+		tpl.OwnerUserID == user.ID &&
+		isPlayableQuickGameType(tpl.ModuleType)
 }
 
 func cloneTemplateData(src map[string]any) map[string]any {
@@ -75,6 +77,10 @@ func (h *Handler) SaveTemplate(w http.ResponseWriter, r *http.Request) {
 			template.Visibility = models.TemplateVisibilityPublic
 		}
 	} else {
+		if !isPlayableQuickGameType(template.ModuleType) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
 		template.Visibility = models.TemplateVisibilityPrivate
 		template.SoloConfig = nil
 	}
@@ -137,6 +143,10 @@ func (h *Handler) DuplicateTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !canUserReadTemplate(user, source) {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	if !auth.HasRole(user.Role, auth.RoleAdmin) && !isPlayableQuickGameType(source.ModuleType) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -250,6 +260,12 @@ func (h *Handler) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !canUserModifyTemplate(user, existing) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		if template.ModuleType == "" {
+			template.ModuleType = existing.ModuleType
+		} else if !isPlayableQuickGameType(template.ModuleType) {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}

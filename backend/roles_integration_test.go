@@ -150,19 +150,13 @@ func TestHTTPRoleMatrix(t *testing.T) {
 		}
 	}
 
-	// Host owns hostEventID and can manage it, but cannot touch orgEventID or another host's event.
+	// Host cannot access Pro Events (kind="event") even if owned, nor org events.
 	for _, route := range []struct{ method, path, body string }{
+		{"GET", "/events", ""},
+		{"POST", "/events", `{"name":"My New Event"}`},
 		{"GET", "/events/" + hostEventID + "/participants", ""},
 		{"PUT", "/events/" + hostEventID + "/screen-state", `{"currentView":"slide"}`},
 		{"PUT", "/events/" + hostEventID + "/slides", `[]`},
-		{"POST", "/events", `{"name":"My New Event"}`},
-		{"GET", "/templates", ""},
-	} {
-		if code := request(route.method, route.path, accounts["host"], route.body); code >= 300 {
-			t.Fatalf("host %s %s: %d, want 2xx", route.method, route.path, code)
-		}
-	}
-	for _, route := range []struct{ method, path, body string }{
 		{"GET", "/events/" + orgEventID + "/participants", ""},
 		{"PUT", "/events/" + orgEventID + "/slides", `[]`},
 		{"DELETE", "/events/" + orgEventID, ""},
@@ -173,6 +167,9 @@ func TestHTTPRoleMatrix(t *testing.T) {
 		if code := request(route.method, route.path, accounts["host"], route.body); code != http.StatusForbidden {
 			t.Fatalf("host %s %s: %d, want 403", route.method, route.path, code)
 		}
+	}
+	if code := request("GET", "/templates", accounts["host"], ""); code != http.StatusOK {
+		t.Fatalf("host GET /templates: %d, want 200", code)
 	}
 	if code := request("GET", "/events/"+hostEventID+"/participants", accounts["other-host"], ""); code != http.StatusForbidden {
 		t.Fatalf("other-host accessing host event: %d, want 403", code)
@@ -232,31 +229,30 @@ func TestHTTPRoleMatrix(t *testing.T) {
 		t.Fatalf("launch empty quick game: %d, want 400", code)
 	}
 
-	// Cross-tenant ResetQuiz rejects a module belonging to another event.
-	if code := request("POST", "/events/"+hostEventID+"/modules/"+orgModuleID+"/quiz/reset", accounts["host"], `{}`); code != http.StatusNotFound {
+	// Cross-tenant ResetQuiz rejects a module belonging to another event (tested on host's quick game).
+	if code := request("POST", "/events/"+launched.EventID+"/modules/"+orgModuleID+"/quiz/reset", accounts["host"], `{}`); code != http.StatusNotFound {
 		t.Fatalf("cross-tenant ResetQuiz: %d, want 404", code)
 	}
 
-	// Owner can still update their own template even after an admin promotes it to public.
+	// Once an admin promotes a host's template to public (global library),
+	// the host can no longer mutate or delete it.
 	if code := request("PUT", "/templates/"+dupTpl.ID, accounts["admin"], `{"name":"Promoted Quiz","moduleType":"quiz","visibility":"public","data":{"questions":[{"text":"Q1"}]}}`); code != http.StatusOK {
 		t.Fatalf("admin promote template: %d, want 200", code)
 	}
-	if code := request("PUT", "/templates/"+dupTpl.ID, accounts["host"], `{"name":"Owner Edited","moduleType":"quiz","data":{"questions":[{"text":"Q1"}]}}`); code != http.StatusOK {
-		t.Fatalf("owner edit promoted template: %d, want 200", code)
+	if code := request("PUT", "/templates/"+dupTpl.ID, accounts["host"], `{"name":"Owner Edited","moduleType":"quiz","data":{"questions":[{"text":"Q1"}]}}`); code != http.StatusForbidden {
+		t.Fatalf("host edit promoted public template: %d, want 403", code)
 	}
-	// Non-admin cannot change visibility back to private via PUT.
+	if code := request("DELETE", "/templates/"+dupTpl.ID, accounts["host"], ""); code != http.StatusForbidden {
+		t.Fatalf("host delete promoted public template: %d, want 403", code)
+	}
 	promoted, err := db.TemplateByID(ctx, dupTpl.ID)
 	if err != nil || promoted.Visibility != models.TemplateVisibilityPublic {
 		t.Fatalf("promoted visibility unexpectedly changed: %+v %v", promoted, err)
 	}
 
-	// Admin can assign an owner to an unowned legacy org event; non-admin cannot.
-	if code := request("PUT", "/events/"+hostEventID, accounts["host"], `{"name":"Host Trivia","ownerUserId":"`+accounts["other-host"].id+`"}`); code != http.StatusOK {
-		t.Fatalf("host PUT own event: %d, want 200", code)
-	}
-	unchangedHostEv, err := db.GetEvent(ctx, hostEventID)
-	if err != nil || unchangedHostEv.OwnerUserID != accounts["host"].id {
-		t.Fatalf("non-admin changed event owner: %+v %v", unchangedHostEv, err)
+	// Admin can assign an owner to an unowned legacy org event; host is forbidden on PUT /events/{id}.
+	if code := request("PUT", "/events/"+hostEventID, accounts["host"], `{"name":"Host Trivia","ownerUserId":"`+accounts["other-host"].id+`"}`); code != http.StatusForbidden {
+		t.Fatalf("host PUT pro event: %d, want 403", code)
 	}
 	if code := request("PUT", "/events/"+orgEventID, accounts["admin"], `{"name":"Org Trivia","ownerUserId":"`+accounts["other-host"].id+`"}`); code != http.StatusOK {
 		t.Fatalf("admin assign event owner: %d, want 200", code)
