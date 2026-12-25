@@ -33,7 +33,7 @@ func TestWebSocketAdminCannotBeSelfAssigned(t *testing.T) {
 	if err := store.DB.CreateEvent(ctx, &models.Event{
 		ID:          eventID,
 		Pin:         "901234",
-		Kind:        models.EventKindEvent,
+		Kind:        models.EventKindQuickGame,
 		OwnerUserID: user.ID,
 		CreatedAt:   time.Now(),
 		Modules:     []models.Module{{ID: moduleID, Type: models.ModuleTypeQuiz, Name: "Owned Quiz"}},
@@ -48,6 +48,7 @@ func TestWebSocketAdminCannotBeSelfAssigned(t *testing.T) {
 	hub := NewQuizHub(Dependencies{AuthService: service, Events: services.NewEventService(store.DB)})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { ServeWs(hub, w, r) }))
 	defer server.Close()
+	defer hub.Shutdown()
 	service.Config.BaseURL = server.URL
 	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
 	connect := func(cookie string) *websocket.Conn {
@@ -172,15 +173,16 @@ func TestWebSocketHostRoleGate(t *testing.T) {
 
 	hostEventID, hostModuleID := uuid.NewString(), uuid.NewString()
 	otherEventID, otherModuleID := uuid.NewString(), uuid.NewString()
-	for i, spec := range []struct{ id, mod, owner, pin string }{
-		{hostEventID, hostModuleID, hostID, "902001"},
-		{otherEventID, otherModuleID, otherHostID, "902002"},
+	proEventID, proModuleID := uuid.NewString(), uuid.NewString()
+	for _, spec := range []struct{ id, mod, owner, kind, pin string }{
+		{hostEventID, hostModuleID, hostID, models.EventKindQuickGame, "902001"},
+		{otherEventID, otherModuleID, otherHostID, models.EventKindQuickGame, "902002"},
+		{proEventID, proModuleID, hostID, models.EventKindEvent, "902003"},
 	} {
-		_ = i
 		if err := store.DB.CreateEvent(ctx, &models.Event{
 			ID:          spec.id,
 			Pin:         spec.pin,
-			Kind:        models.EventKindEvent,
+			Kind:        spec.kind,
 			OwnerUserID: spec.owner,
 			CreatedAt:   time.Now(),
 			Modules: []models.Module{{
@@ -203,6 +205,7 @@ func TestWebSocketHostRoleGate(t *testing.T) {
 	hub := NewQuizHub(Dependencies{AuthService: service, Events: services.NewEventService(store.DB)})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { ServeWs(hub, w, r) }))
 	defer server.Close()
+	defer hub.Shutdown()
 	service.Config.BaseURL = server.URL
 	wsURL := "ws" + strings.TrimPrefix(server.URL, "http")
 	connect := func(cookie string) *websocket.Conn {
@@ -217,7 +220,7 @@ func TestWebSocketHostRoleGate(t *testing.T) {
 		return conn
 	}
 
-	// Host may manage their own event & module (including teams:admin_join without moduleId).
+	// Host may manage their own quick game module.
 	joinProbe := func(conn *websocket.Conn, kind, modID, evtID string) {
 		t.Helper()
 		if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"`+kind+`","payload":{"moduleId":"`+modID+`","eventId":"`+evtID+`"}}`)); err != nil {
@@ -238,32 +241,35 @@ func TestWebSocketHostRoleGate(t *testing.T) {
 	joinProbe(hostConn, "host:join", hostModuleID, hostEventID)
 	joinProbe(hostConn, "host:start_quiz", hostModuleID, hostEventID)
 
-	// Cross-tenant attempts by host are rejected with ClosePolicyViolation:
+	// Cross-tenant quick games and owned Pro events are rejected for hosts with ClosePolicyViolation:
 	for _, payload := range []string{
 		`{"type":"host:join","payload":{"moduleId":"` + otherModuleID + `"}}`,
+		`{"type":"host:join","payload":{"moduleId":"` + proModuleID + `"}}`,
 	} {
 		c := connect(hostToken)
 		if err := c.WriteMessage(websocket.TextMessage, []byte(payload)); err != nil {
 			t.Fatal(err)
 		}
 		if _, _, err := c.ReadMessage(); !websocket.IsCloseError(err, websocket.ClosePolicyViolation) {
-			t.Fatalf("cross-tenant payload %s not rejected: %v", payload, err)
+			t.Fatalf("forbidden host payload %s not rejected: %v", payload, err)
 		}
 		c.Close()
 	}
 
-	// Admins and owners may manage and reset any event.
+	// Admins and owners may manage and reset both quick games and Pro events.
 	for name, token := range map[string]string{"admin": adminToken, "owner": ownerToken} {
-		conn := connect(token)
-		if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:reset_quiz","payload":{"moduleId":"`+otherModuleID+`"}}`)); err != nil {
-			t.Fatal(err)
+		for _, modID := range []string{otherModuleID, proModuleID} {
+			conn := connect(token)
+			if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:reset_quiz","payload":{"moduleId":"`+modID+`"}}`)); err != nil {
+				t.Fatal(err)
+			}
+			if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:join","payload":{"moduleId":"`+modID+`"}}`)); err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err := conn.ReadMessage(); err != nil {
+				t.Fatalf("%s reset_quiz on %s closed connection: %v", name, modID, err)
+			}
+			conn.Close()
 		}
-		if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"host:join","payload":{"moduleId":"`+otherModuleID+`"}}`)); err != nil {
-			t.Fatal(err)
-		}
-		if _, _, err := conn.ReadMessage(); err != nil {
-			t.Fatalf("%s reset_quiz closed connection: %v", name, err)
-		}
-		conn.Close()
 	}
 }

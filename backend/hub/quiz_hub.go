@@ -192,7 +192,7 @@ func (h *QuizHub) HostActive(token string) bool {
 }
 
 // CanManageModule reports whether the session holder may control live hosting
-// actions for moduleID (admins always; regular users only for events they own).
+// actions for moduleID (admins always; regular users only for quick games they own).
 func (h *QuizHub) CanManageModule(token, moduleID string) bool {
 	user, ok := h.ActiveUser(token)
 	if !ok || !auth.HasRole(user.Role, auth.RoleHost) {
