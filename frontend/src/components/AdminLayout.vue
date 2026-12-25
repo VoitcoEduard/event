@@ -141,7 +141,8 @@
             </ol>
           </nav>
 
-          <div v-if="$slots.actions" class="admin-subbar-actions">
+          <div v-if="$slots.actions || showTimerPanel" class="admin-subbar-actions">
+            <EventTimerFloatingPanel v-if="showTimerPanel" :event-id="timerEventId" />
             <slot name="actions" />
           </div>
         </div>
@@ -160,6 +161,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import AdminThemeToggle from './AdminThemeToggle.vue'
+import EventTimerFloatingPanel from './EventTimerFloatingPanel.vue'
 import { session, signOut, isAdminOrAbove, isOwner } from '../session.js'
 import { safeLocalSet } from '../utils/storage.js'
 import {
@@ -212,7 +214,11 @@ const roleLabel = (role) => {
   return translated === key ? role : translated
 }
 
-const hasSecondaryBar = computed(() => props.breadcrumbs.length > 0 || Boolean(slots.actions))
+const TIMER_PANEL_ROUTES = new Set(['admin-event-details', 'admin-screen-manager'])
+const timerEventId = computed(() => String(route?.params?.eventId || ''))
+const showTimerPanel = computed(() => TIMER_PANEL_ROUTES.has(route?.name) && Boolean(timerEventId.value))
+
+const hasSecondaryBar = computed(() => props.breadcrumbs.length > 0 || Boolean(slots.actions) || showTimerPanel.value)
 
 watch(
   () => route?.fullPath,

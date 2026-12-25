@@ -54,6 +54,12 @@ func (r *EventRepository) SetScreensaver(ctx context.Context, id string, c model
 func (r *EventRepository) SetSlides(ctx context.Context, id string, v []models.Slide) error {
 	return r.DB.SetEventSlides(ctx, id, v)
 }
+func (r *EventRepository) SetTimerPresets(ctx context.Context, id string, v []models.EventTimerPreset) error {
+	return r.DB.SetTimerPresets(ctx, id, v)
+}
+func (r *EventRepository) MutateScreenState(ctx context.Context, id string, mutate func(current models.ScreenState) (models.ScreenState, error)) (models.ScreenState, error) {
+	return r.DB.MutateScreenState(ctx, id, mutate)
+}
 func (r *EventRepository) ParticipantStatus(ctx context.Context, eventID, id string) (*models.Participant, float64, error) {
 	p, err := r.DB.Participant(ctx, eventID, id)
 	if err != nil {

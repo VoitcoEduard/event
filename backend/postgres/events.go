@@ -18,19 +18,19 @@ type eventQuery interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
-const eventColumns = `id::text, pin, kind, COALESCE(owner_user_id, ''), COALESCE(source_template_id::text, ''), name, description, language, is_active, created_at, screensaver_config, screen_state, slides, participant_policy, scoring_policy`
+const eventColumns = `id::text, pin, kind, COALESCE(owner_user_id, ''), COALESCE(source_template_id::text, ''), name, description, language, is_active, created_at, screensaver_config, screen_state, slides, timer_presets, participant_policy, scoring_policy`
 const moduleColumns = `id::text, type, is_active, name, data, inputs, outputs, activation_rules`
 
 func scanEvent(row scanner) (*models.Event, error) {
 	var e models.Event
-	var screensaver, screen, slides, participant, scoring []byte
-	if err := row.Scan(&e.ID, &e.Pin, &e.Kind, &e.OwnerUserID, &e.SourceTemplateID, &e.Name, &e.Description, &e.Language, &e.IsActive, &e.CreatedAt, &screensaver, &screen, &slides, &participant, &scoring); err != nil {
+	var screensaver, screen, slides, timerPresets, participant, scoring []byte
+	if err := row.Scan(&e.ID, &e.Pin, &e.Kind, &e.OwnerUserID, &e.SourceTemplateID, &e.Name, &e.Description, &e.Language, &e.IsActive, &e.CreatedAt, &screensaver, &screen, &slides, &timerPresets, &participant, &scoring); err != nil {
 		return nil, translate(err)
 	}
 	for _, f := range []struct {
 		raw []byte
 		dst any
-	}{{screensaver, &e.ScreensaverConfig}, {screen, &e.ScreenState}, {slides, &e.Slides}, {participant, &e.ParticipantPolicy}, {scoring, &e.ScoringPolicy}} {
+	}{{screensaver, &e.ScreensaverConfig}, {screen, &e.ScreenState}, {slides, &e.Slides}, {timerPresets, &e.TimerPresets}, {participant, &e.ParticipantPolicy}, {scoring, &e.ScoringPolicy}} {
 		if err := unmarshal(f.raw, f.dst); err != nil {
 			return nil, fmt.Errorf("decode event %s: %w", e.ID, err)
 		}
@@ -109,6 +109,10 @@ func (s *Store) CreateEvent(ctx context.Context, e *models.Event) error {
 	if err != nil {
 		return err
 	}
+	timerPresets, err := marshal(e.TimerPresets)
+	if err != nil {
+		return err
+	}
 	participant, err := marshal(e.ParticipantPolicy)
 	if err != nil {
 		return err
@@ -127,7 +131,7 @@ func (s *Store) CreateEvent(ctx context.Context, e *models.Event) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	_, err = tx.Exec(ctx, `INSERT INTO events (id,pin,kind,owner_user_id,source_template_id,name,description,language,is_active,created_at,screensaver_config,screen_state,slides,participant_policy,scoring_policy) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,'')::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, e.ID, e.Pin, kind, e.OwnerUserID, e.SourceTemplateID, e.Name, e.Description, e.Language, e.IsActive, e.CreatedAt, screensaver, screen, slides, participant, scoring)
+	_, err = tx.Exec(ctx, `INSERT INTO events (id,pin,kind,owner_user_id,source_template_id,name,description,language,is_active,created_at,screensaver_config,screen_state,slides,timer_presets,participant_policy,scoring_policy) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,'')::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`, e.ID, e.Pin, kind, e.OwnerUserID, e.SourceTemplateID, e.Name, e.Description, e.Language, e.IsActive, e.CreatedAt, screensaver, screen, slides, timerPresets, participant, scoring)
 	if err != nil {
 		return translate(err)
 	}
@@ -292,6 +296,17 @@ func (s *Store) SetEventSlides(ctx context.Context, id string, value []models.Sl
 	tag, err := s.Pool.Exec(ctx, `UPDATE events SET slides=$2 WHERE id=$1`, id, raw)
 	return affected(tag, err)
 }
+func (s *Store) SetTimerPresets(ctx context.Context, id string, value []models.EventTimerPreset) error {
+	if value == nil {
+		value = []models.EventTimerPreset{}
+	}
+	raw, err := marshal(value)
+	if err != nil {
+		return err
+	}
+	tag, err := s.Pool.Exec(ctx, `UPDATE events SET timer_presets=$2 WHERE id=$1`, id, raw)
+	return affected(tag, err)
+}
 func (s *Store) SetScreenState(ctx context.Context, id string, value models.ScreenState) error {
 	raw, err := marshal(value)
 	if err != nil {
@@ -299,6 +314,39 @@ func (s *Store) SetScreenState(ctx context.Context, id string, value models.Scre
 	}
 	tag, err := s.Pool.Exec(ctx, `UPDATE events SET screen_state=$2 WHERE id=$1`, id, raw)
 	return affected(tag, err)
+}
+func (s *Store) MutateScreenState(ctx context.Context, id string, mutate func(current models.ScreenState) (models.ScreenState, error)) (models.ScreenState, error) {
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return models.ScreenState{}, err
+	}
+	defer tx.Rollback(ctx)
+	var raw []byte
+	if err = tx.QueryRow(ctx, `SELECT COALESCE(screen_state, '{}'::jsonb) FROM events WHERE id=$1 FOR UPDATE`, id).Scan(&raw); err != nil {
+		return models.ScreenState{}, translate(err)
+	}
+	var current models.ScreenState
+	if err = unmarshal(raw, &current); err != nil {
+		return models.ScreenState{}, err
+	}
+	if current.CurrentView == "" {
+		current.CurrentView = "screensaver"
+	}
+	next, err := mutate(current)
+	if err != nil {
+		return current, err
+	}
+	nextRaw, err := marshal(next)
+	if err != nil {
+		return models.ScreenState{}, err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE events SET screen_state=$2 WHERE id=$1`, id, nextRaw); err != nil {
+		return models.ScreenState{}, translate(err)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return models.ScreenState{}, translate(err)
+	}
+	return next, nil
 }
 func (s *Store) DeleteEvent(ctx context.Context, id string) error {
 	tx, err := s.Pool.Begin(ctx)

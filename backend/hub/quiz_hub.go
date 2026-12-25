@@ -794,9 +794,6 @@ func mustMarshal(v interface{}) []byte {
 }
 
 func (h *QuizHub) BroadcastScreenState(eventID string, state interface{}) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
 	jsonMsg, err := json.Marshal(ServerMessage{
 		Type:    "screen:state_update",
 		Payload: state,
@@ -805,6 +802,9 @@ func (h *QuizHub) BroadcastScreenState(eventID string, state interface{}) {
 		log.Println("Error marshalling broadcast message:", err)
 		return
 	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
 	for client := range h.clients {
 		if client.IsProjector && client.EventID == eventID {

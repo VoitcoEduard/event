@@ -474,10 +474,20 @@
     </template>
     <audio ref="bgMusicPlayer" :src="fullMusicUrl" loop id="bg-music-player"></audio>
     
-    <div v-if="showUnmuteButton" class="unmute-overlay">
+    <div v-if="showUnmuteButton && !isTimerOverlayVisible" class="unmute-overlay">
         <button @click="enableAudio" class="unmute-btn">
             {{ $t('projector.enable_sound') }}
         </button>
+    </div>
+
+    <div v-if="isTimerOverlayVisible" class="projector-timer-overlay">
+      <EventTimerDisplay
+        :timer="eventTimer.activeTimer.value"
+        :now-ms="eventTimer.adjustedNowMs.value"
+        :show-unmute="eventTimer.audioBlocked.value"
+        variant="fullscreen"
+        @unlock-audio="enableAudio"
+      />
     </div>
   </div>
 </template>
@@ -494,7 +504,9 @@ import { preloader } from '../utils/imagePreload'
 import WrongPictureTargetCrop from '../components/WrongPictureTargetCrop.vue'
 import SimpleQuizProjector from '../components/SimpleQuizProjector.vue'
 import TeamsProjector from '../components/TeamsProjector.vue'
+import EventTimerDisplay from '../components/EventTimerDisplay.vue'
 import AppIcon from '../components/AppIcon.vue'
+import { useEventTimer } from '../composables/useEventTimer'
 import { getOverviewSize } from '../utils/wrongPictureGeometry'
 
 const getScaledFontSize = (size) => {
@@ -505,6 +517,8 @@ const getScaledFontSize = (size) => {
 const { locale } = useI18n()
 const route = useRoute()
 const eventId = route.params.eventId
+const eventTimer = useEventTimer(eventId)
+const isTimerOverlayVisible = computed(() => Boolean(eventTimer.activeTimer.value))
 const activeModuleId = ref('')
 const currentEvent = ref(null)
 const activeModule = computed(() => currentEvent.value?.modules?.find(m => m.id === activeModuleId.value) || null)
@@ -894,6 +908,7 @@ const applyModuleConfig = (module) => {
 
 const manageAudioPlayback = async () => {
   const shouldPlay =
+    !isTimerOverlayVisible.value &&
     displayMode.value === 'module' &&
     backgroundMusicUrl.value &&
     (audioOutput.value === 'projector' || audioOutput.value === 'both') &&
@@ -919,15 +934,20 @@ const manageAudioPlayback = async () => {
   }
 }
 
-const enableAudio = () => {
+const enableAudio = async () => {
+  await eventTimer.unlockAudio()
   const player = bgMusicPlayer.value
-  if (player) {
+  if (player && !isTimerOverlayVisible.value) {
     player.play().then(() => {
       isMusicPlaying.value = true
       showUnmuteButton.value = false
     }).catch(err => console.error('Still cannot play:', err))
   }
 }
+
+watch(isTimerOverlayVisible, () => {
+  manageAudioPlayback()
+})
 
 const resetModuleState = () => {
   clearInterval(timerInterval)
@@ -1007,7 +1027,7 @@ const connectToModule = (module) => {
     if (payload.state === 'get-ready' || payload.state === 'question-active' || payload.state === 'question-presenting') {
       const player = bgMusicPlayer.value
       if (prevState !== 'get-ready' && prevState !== 'question-presenting' && prevState !== 'question-active') {
-        if (player && backgroundMusicUrl.value && (audioOutput.value === 'projector' || audioOutput.value === 'both')) {
+        if (!isTimerOverlayVisible.value && player && backgroundMusicUrl.value && (audioOutput.value === 'projector' || audioOutput.value === 'both')) {
           player.load()
           player.play().then(() => {
             isMusicPlaying.value = true
@@ -1030,6 +1050,10 @@ const connectToModule = (module) => {
     }
 
     manageAudioPlayback()
+  })
+
+  quizWS.on('screen:state_update', (payload) => {
+    eventTimer.applyIncomingState(payload, null)
   })
 
   quizWS.on('sync:minimal', (payload) => {
@@ -1217,3 +1241,11 @@ onUnmounted(() => {
 </script>
 
 <style scoped src="../styles/projector.css"></style>
+<style scoped>
+.projector-timer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  height: 100dvh;
+}
+</style>

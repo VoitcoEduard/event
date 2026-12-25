@@ -106,7 +106,7 @@ func TestScreenStreamRemovesMapEntryWhenLastSubscriberDisconnects(t *testing.T) 
 
 	ch2 := addScreenSubscriber(eventID)
 
-	notifyScreenSubscribers(eventID, models.ScreenState{CurrentView: "quiz"})
+	notifyScreenSubscribers(eventID, wrapScreenState(models.ScreenState{CurrentView: "quiz"}, time.Now()))
 	select {
 	case got := <-ch2:
 		if got.CurrentView != "quiz" {
