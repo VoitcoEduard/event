@@ -21,6 +21,10 @@ function hasNonEmptyText(value) {
   return String(value ?? '').trim().length > 0
 }
 
+function hasValidAudioClips(clips) {
+  return Array.isArray(clips) && clips.some((clip) => hasNonEmptyText(clip?.mediaId))
+}
+
 function parseFiniteNumber(value) {
   if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
     return NaN
@@ -232,7 +236,11 @@ export function validateQuizQuestion(question, index = 0, options = {}) {
   }
 
   if (type === 'simple_text') {
-    if (!hasNonEmptyText(question?.text) && !hasNonEmptyText(question?.imageId)) {
+    if (
+      !hasNonEmptyText(question?.text) &&
+      !hasNonEmptyText(question?.imageId) &&
+      !hasValidAudioClips(question?.audioClips)
+    ) {
       errors.push(createError(index, 'text', 'quiz_config.validation.simple_text_required'))
     }
     validatePoints(question, type, index, errors)

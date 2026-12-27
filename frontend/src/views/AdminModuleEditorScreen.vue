@@ -280,6 +280,15 @@
               </label>
               <p class="setting-help">{{ $t('simple_quiz.config.allow_reveal_hint') }}</p>
 
+              <div class="setting-field simple-quiz-audio-output">
+                <label for="sq-audio-output">{{ $t('quiz_config.settings.audio_output') }}</label>
+                <select id="sq-audio-output" v-model="audioOutput" class="setting-select">
+                  <option value="projector">{{ $t('quiz_config.settings.projector_only') }}</option>
+                  <option value="admin">{{ $t('quiz_config.settings.admin_only') }}</option>
+                  <option value="both">{{ $t('quiz_config.settings.both') }}</option>
+                </select>
+              </div>
+
               <div v-if="judgeToken" class="judge-link-bar">
                 <span class="judge-label">{{ $t('simple_quiz.config.judge_link') }}</span>
                 <code class="judge-link">{{ judgeUrl }}</code>
@@ -706,6 +715,11 @@ function normalizeSimpleQuizQuestion(raw, { regenerateId = false } = {}) {
     scoringConfig: q.scoringConfig || { mode: 'symmetric', maxPoints: 100, tolerance: 0, partialPercent: 0 },
     imageId: q.imageId || null,
     imageAlt: q.imageAlt || '',
+    audioClips: Array.isArray(q.audioClips)
+      ? q.audioClips
+          .filter(c => c && c.mediaId)
+          .map(c => ({ id: c.id || makeItemId(), mediaId: c.mediaId, label: c.label || '' }))
+      : [],
     judgeNotes: q.judgeNotes || '',
     correctAnswerText: q.correctAnswerText || ''
   }
@@ -761,6 +775,7 @@ function createDefaultQuestion(type = 'classic') {
     newQuestion.correctAnswerText = ''
     newQuestion.imageId = null
     newQuestion.imageAlt = ''
+    newQuestion.audioClips = []
   } else if (type === 'correct_picture') {
     newQuestion.imageOptions = [
       { id: makeItemId(), imageId: '', label: '' },
@@ -793,7 +808,8 @@ function serializeState(nameOverride = moduleName.value) {
     return JSON.stringify({
       ...base,
       questions: questions.value,
-      allowReveal: allowReveal.value
+      allowReveal: allowReveal.value,
+      audioOutput: audioOutput.value
     })
   }
   if (moduleType.value === 'form') {
@@ -900,6 +916,7 @@ async function loadEditorContext() {
       const rawQuestions = Array.isArray(rawData.questions) ? rawData.questions : []
       questions.value = rawQuestions.map(q => normalizeSimpleQuizQuestion(q))
       allowReveal.value = rawData.allowAnswerReveal !== false
+      audioOutput.value = rawData.audioOutput || 'projector'
       judgeToken.value = rawData.judgeToken || ''
       activeIndex.value = questions.value.length > 0 ? 0 : -1
     } else if (moduleType.value === 'wrong_pictures') {
@@ -1134,7 +1151,8 @@ async function handleSave() {
     } else if (moduleType.value === 'simple_quiz') {
       const dataPayload = {
         questions: questions.value,
-        allowAnswerReveal: allowReveal.value
+        allowAnswerReveal: allowReveal.value,
+        audioOutput: audioOutput.value
       }
       const modRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}`, {
         method: 'PUT',

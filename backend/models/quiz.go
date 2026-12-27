@@ -16,6 +16,7 @@ type QuizQuestion struct {
 	ExplainTime        int                 `json:"explainTime"`
 	ImageID            *string             `json:"imageId"`
 	ImageAlt           string              `json:"imageAlt"`
+	AudioClips         []AudioClip         `json:"audioClips,omitempty"`
 	ImageOptions       []ImageOption       `json:"imageOptions"`
 	WrongPictureConfig *WrongPictureConfig `json:"wrongPictureConfig"`
 	CorrectNumber      int                 `json:"correctNumber"`
@@ -63,6 +64,12 @@ const (
 	QuestionTypeNumber         = "number"
 	QuestionTypeSimpleText     = "simple_text"
 )
+
+type AudioClip struct {
+	ID      string `json:"id"`
+	MediaID string `json:"mediaId"`
+	Label   string `json:"label,omitempty"`
+}
 
 type ImageOption struct {
 	ID      string `json:"id"`

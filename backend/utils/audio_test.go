@@ -9,6 +9,7 @@ func TestValidateAudio(t *testing.T) {
 	validID3MP3 := []byte("ID3\x03\x00\x00\x00\x00\x00\x0f\xff\xfb\x90\x00")
 	validRawMP3 := []byte{0xFF, 0xFB, 0x90, 0x00, 0x00, 0x00}
 	validWAV := []byte("RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00")
+	validM4A := []byte{0x00, 0x00, 0x00, 0x14, 'f', 't', 'y', 'p', 'M', '4', 'A', ' ', 0x00, 0x00, 0x00, 0x00, 'i', 's', 'o', 'm'}
 
 	validCases := []struct {
 		name     string
@@ -19,6 +20,7 @@ func TestValidateAudio(t *testing.T) {
 		{name: "ogg", data: validOgg, wantType: "audio/ogg"},
 		{name: "mp3 with ID3v2", data: validID3MP3, wantType: "audio/mpeg"},
 		{name: "mp3 raw frame sync", data: validRawMP3, wantType: "audio/mpeg"},
+		{name: "m4a ftyp", data: validM4A, wantType: "audio/mp4"},
 	}
 
 	for _, tc := range validCases {
@@ -48,6 +50,8 @@ func TestValidateAudio(t *testing.T) {
 		{name: "malformed ID3v2 non-synchsafe", data: []byte{'I', 'D', '3', 0x03, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00}},
 		{name: "truncated ogg", data: []byte("OggS\x00")},
 		{name: "invalid mpeg reserved bitrate", data: []byte{0xFF, 0xFB, 0xF0, 0x00}},
+		{name: "m4a bad brand", data: []byte{0x00, 0x00, 0x00, 0x10, 'f', 't', 'y', 'p', 'a', 'v', 'i', 'f', 0x00, 0x00, 0x00, 0x00}},
+		{name: "m4a truncated box", data: []byte{0x00, 0x00, 0x00, 0x40, 'f', 't', 'y', 'p', 'M', '4', 'A', ' '}},
 	}
 
 	for _, tc := range invalidCases {

@@ -9,6 +9,7 @@ var SupportedAudioTypes = map[string]string{
 	"audio/mpeg": ".mp3",
 	"audio/wav":  ".wav",
 	"audio/ogg":  ".ogg",
+	"audio/mp4":  ".m4a",
 }
 
 func ValidateAudio(data []byte) (string, error) {
@@ -52,6 +53,17 @@ func audioTypeFromBytes(data []byte) string {
 		(data[2]>>4)&0x0F != 0x0F &&
 		(data[2]>>2)&0x03 != 0x03 {
 		return "audio/mpeg"
+	}
+
+	if len(data) >= 12 && bytes.Equal(data[4:8], []byte("ftyp")) {
+		boxSize := uint32(data[0])<<24 | uint32(data[1])<<16 | uint32(data[2])<<8 | uint32(data[3])
+		if boxSize >= 12 && int(boxSize) <= len(data) {
+			brand := string(data[8:12])
+			switch brand {
+			case "M4A ", "M4B ", "mp41", "mp42", "isom", "iso2", "F4A ":
+				return "audio/mp4"
+			}
+		}
 	}
 
 	return ""

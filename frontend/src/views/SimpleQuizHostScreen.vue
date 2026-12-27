@@ -54,7 +54,57 @@
               <div class="image-overlay-gradient"></div>
             </div>
             <div class="question-text-overlay">
-              <h2 class="question-text">{{ currentQuestion?.text }}</h2>
+              <h2 v-if="currentQuestion?.text" class="question-text">{{ currentQuestion.text }}</h2>
+              <h2 v-else-if="currentAudioClips.length" class="question-text">{{ $t('simple_quiz.audio.listen_title') }}</h2>
+            </div>
+          </div>
+          <div v-if="currentAudioClips.length && (stateStatus === 'question_open' || stateStatus === 'answers_locked')" class="sq-audio-panel">
+            <div class="sq-audio-header">
+              <span class="sq-audio-title">
+                <AppIcon name="music" :size="16" aria-hidden="true" />
+                <span>{{ $t('simple_quiz.audio.controls_title') }}</span>
+              </span>
+              <span class="sq-audio-output-badge">{{ audioOutputLabel }}</span>
+            </div>
+            <div class="sq-audio-controls">
+              <button
+                type="button"
+                class="control-btn primary sq-audio-btn"
+                @click="triggerPlayAll"
+              >
+                <AppIcon name="play" :size="15" aria-hidden="true" />
+                <span>{{ currentAudioClips.length > 1 ? $t('simple_quiz.audio.play_all') : $t('simple_quiz.audio.play') }}</span>
+              </button>
+              <button
+                v-if="audio.isPlaying.value || audio.isPaused.value || !shouldPlayLocally"
+                type="button"
+                class="control-btn sq-audio-btn"
+                @click="triggerStopAudio"
+              >
+                <AppIcon name="stop" :size="15" aria-hidden="true" />
+                <span>{{ $t('simple_quiz.audio.stop') }}</span>
+              </button>
+              <button
+                v-if="audio.autoplayBlocked.value"
+                type="button"
+                class="control-btn sq-audio-btn"
+                @click="audio.unlockAudio()"
+              >
+                <span>{{ $t('simple_quiz.audio.enable_sound') }}</span>
+              </button>
+            </div>
+            <div v-if="currentAudioClips.length > 1" class="sq-audio-clips-grid">
+              <button
+                v-for="(clip, idx) in currentAudioClips"
+                :key="clip.id || clip.mediaId || idx"
+                type="button"
+                class="sq-clip-btn"
+                :class="{ 'is-active': audio.activeClipIndex.value === idx && audio.isPlaying.value }"
+                @click="triggerPlayClip(idx)"
+              >
+                <AppIcon name="play" :size="13" aria-hidden="true" />
+                <span>{{ clip.label ? `${idx + 1}. ${clip.label}` : $t('simple_quiz.audio.clip_n', { n: idx + 1 }) }}</span>
+              </button>
             </div>
           </div>
           <div v-if="revealedAnswer" class="reveal-card"><AppIcon name="check" :size="16" aria-hidden="true" /> {{ revealedAnswer }}</div>
@@ -123,6 +173,7 @@ import { getImageUrl } from '../services/media'
 import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
+import { useSimpleQuizAudio } from '../composables/useSimpleQuizAudio'
 
 const props = defineProps({
   eventName: { type: String, default: '' },
@@ -169,6 +220,7 @@ const revealed = ref({})
 const deadlineUnix = ref(0)
 const deadlineLeft = ref(null)
 const allowReveal = ref(true)
+const audioOutput = ref('projector')
 const judgeToken = ref('')
 const pinCode = ref(eventId)
 const error = ref('')
@@ -176,6 +228,45 @@ const actionBusy = ref(false)
 
 const currentQuestion = computed(() => questions.value[currentIndex.value] || null)
 const currentImage = computed(() => currentQuestion.value?.imageId ? getImageUrl(currentQuestion.value.imageId) : null)
+const currentAudioClips = computed(() => Array.isArray(currentQuestion.value?.audioClips) ? currentQuestion.value.audioClips : [])
+const shouldPlayLocally = computed(() => audioOutput.value === 'admin' || audioOutput.value === 'both')
+const audioOutputLabel = computed(() => {
+  if (audioOutput.value === 'admin') return t('quiz_config.settings.admin_only')
+  if (audioOutput.value === 'both') return t('quiz_config.settings.both')
+  return t('quiz_config.settings.projector_only')
+})
+const audio = useSimpleQuizAudio({ clips: currentAudioClips, shouldPlay: shouldPlayLocally })
+
+const sendAudioCommand = (action, clipIndex = 0) => {
+  quizWS.send('simple:audio', {
+    moduleId,
+    action,
+    questionIndex: currentIndex.value,
+    clipIndex
+  })
+}
+
+const triggerPlayAll = () => {
+  if (!currentAudioClips.value.length) return
+  audio.playAll(0)
+  sendAudioCommand('play_all', 0)
+}
+
+const triggerPlayClip = (idx) => {
+  if (idx < 0 || idx >= currentAudioClips.value.length) return
+  audio.playClip(idx)
+  sendAudioCommand('play', idx)
+}
+
+const triggerStopAudio = () => {
+  audio.stop()
+  sendAudioCommand('stop', 0)
+}
+
+const onRemoteAudioCommand = (payload) => {
+  if (!payload || payload.questionIndex !== currentIndex.value) return
+  audio.applyRemoteCommand(payload)
+}
 const revealedAnswer = computed(() => {
   if (!allowReveal.value || !revealed.value[currentIndex.value]) return ''
   return currentQuestion.value?.correctAnswer || ''
@@ -197,8 +288,11 @@ const applyState = (s) => {
   if (!s || s.status === 'inactive') {
     launched.value = false
     stateStatus.value = 'inactive'
+    audio.stop()
     return
   }
+  const prevStatus = stateStatus.value
+  const prevIdx = currentIndex.value
   launched.value = true
   stateStatus.value = s.status
   currentIndex.value = s.currentIndex || 0
@@ -213,6 +307,15 @@ const applyState = (s) => {
   revealed.value = s.revealed || {}
   deadlineUnix.value = s.deadlineUnix || 0
   allowReveal.value = s.allowReveal !== false
+  audioOutput.value = s.audioOutput || 'projector'
+  const isAudioPhase = (st) => st === 'question_open' || st === 'answers_locked'
+  if (
+    prevIdx !== currentIndex.value ||
+    !isAudioPhase(stateStatus.value) ||
+    (prevStatus === 'question_open' && stateStatus.value === 'answers_locked')
+  ) {
+    audio.stop()
+  }
   tick()
 }
 
@@ -333,12 +436,14 @@ onMounted(async () => {
   await refresh()
   if (stopped) return
   quizWS.on('simple:state', refresh)
+  quizWS.on('simple:audio', onRemoteAudioCommand)
   quizWS.connect(moduleId, '', true, false, eventId, { type: 'simple:host_join', payload: { moduleId } })
   deadlineTimer = setInterval(tick, 1000)
 })
 
 onUnmounted(() => {
   stopped = true
+  audio.stop()
   if (deadlineTimer) clearInterval(deadlineTimer)
   quizWS.disconnect()
   quizWS.clearHandlers()
@@ -351,6 +456,15 @@ onUnmounted(() => {
 .lobby-actions { flex-wrap: wrap; gap: 10px; }
 .judge-url { font-size: 11px; color: #0A84FF; word-break: break-all; overflow-wrap: anywhere; }
 .reveal-card { background: rgba(50,215,75,0.15); border: 1px solid #32D74B; border-radius: 8px; padding: 12px; margin-top: 12px; font-weight: 700; }
+.sq-audio-panel { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 12px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sq-audio-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sq-audio-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+.sq-audio-output-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(10,132,255,0.2); color: #5ac8fa; font-weight: 600; }
+.sq-audio-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.sq-audio-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.sq-audio-clips-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.sq-clip-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sq-clip-btn.is-active { background: #0A84FF; border-color: #0A84FF; color: #fff; }
 .grading-card { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 12px; margin-top: 12px; }
 .grading-card h4 { margin: 0 0 8px; }
 .prog-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; }

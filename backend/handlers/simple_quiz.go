@@ -88,7 +88,7 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	snaps, allowReveal, _, title, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)
+	snaps, allowReveal, _, title, audioOutput, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)
 	if err != nil {
 		http.Error(w, "No simple-text questions in template", http.StatusBadRequest)
 		return
@@ -115,6 +115,7 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		Grades:       make(map[string]*models.SimpleQuizGrade),
 		Revealed:     make(map[int]bool),
 		AllowReveal:  allowReveal,
+		AudioOutput:  audioOutput,
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}

@@ -41,6 +41,10 @@
         <div v-if="deadlineLeft !== null" class="q-timer" :class="{ low: deadlineLeft <= 10 }">{{ deadlineLeft }}s</div>
       </div>
       <h2 v-if="question?.text" class="sq-q-text">{{ question.text }}</h2>
+      <div v-if="question?.hasAudio" class="sq-audio-badge">
+        <AppIcon name="music" :size="18" aria-hidden="true" />
+        <span>{{ $t('simple_quiz.player.listen_audio') }}</span>
+      </div>
       <img v-if="questionImage" :src="questionImage" class="sq-q-image" alt="" />
       <div class="sq-points">{{ question?.points }} {{ $t('simple_quiz.player.points') }}</div>
 
@@ -391,6 +395,7 @@ onUnmounted(() => {
 .q-timer { background: var(--app-card); color: var(--app-ink); border: 1px solid var(--app-border-strong); border-radius: 999px; padding: 5px 14px; font-weight: 800; }
 .q-timer.low { background: var(--app-rose-bg); color: var(--app-rose-ink); border-color: var(--app-rose-ink); }
 .sq-q-text { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; text-align: center; color: var(--app-ink); }
+.sq-audio-badge { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center; padding: 8px 16px; border-radius: 999px; background: var(--app-accent-soft); color: var(--app-accent-deep); border: 1px solid var(--app-accent-border); font-weight: 700; font-size: 0.95rem; }
 .sq-q-image { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; margin: 0 auto; }
 .sq-points { text-align: center; color: var(--app-muted); font-weight: 700; }
 .sq-answer-box { display: flex; flex-direction: column; gap: 8px; }

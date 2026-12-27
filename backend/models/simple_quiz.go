@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 const (
 	SimpleQuizStateLobby             = "lobby"
@@ -21,17 +24,22 @@ const (
 	SimpleQuizVerdictMissing     = "missing"
 )
 
-const SimpleQuizMaxAnswerChars = 2000
+const (
+	SimpleQuizMaxAnswerChars   = 2000
+	SimpleQuizMaxAudioClips    = 20
+	SimpleQuizMaxAudioLabelLen = 80
+)
 
 type SimpleQuizQuestionSnapshot struct {
-	ID                string  `json:"id"`
-	Text              string  `json:"text"`
-	ImageID           *string `json:"imageId,omitempty"`
-	ImageAlt          string  `json:"imageAlt,omitempty"`
-	Points            int     `json:"points"`
-	TimeLimit         int     `json:"timeLimit"`
-	JudgeNotes        string  `json:"judgeNotes,omitempty"`
-	CorrectAnswerText string  `json:"correctAnswerText,omitempty"`
+	ID                string      `json:"id"`
+	Text              string      `json:"text"`
+	ImageID           *string     `json:"imageId,omitempty"`
+	ImageAlt          string      `json:"imageAlt,omitempty"`
+	AudioClips        []AudioClip `json:"audioClips,omitempty"`
+	Points            int         `json:"points"`
+	TimeLimit         int         `json:"timeLimit"`
+	JudgeNotes        string      `json:"judgeNotes,omitempty"`
+	CorrectAnswerText string      `json:"correctAnswerText,omitempty"`
 }
 
 type SimpleQuizPlayer struct {
@@ -102,6 +110,7 @@ type SimpleQuizSession struct {
 	Published        *SimpleQuizPublishedSnapshot `json:"published,omitempty"`
 	PublishedVer     int                          `json:"publishedVersion"`
 	AllowReveal      bool                         `json:"allowReveal"`
+	AudioOutput      string                       `json:"audioOutput,omitempty"`
 	DeadlineUnix     int64                        `json:"deadlineUnix,omitempty"`
 	QuestionOpenedAt time.Time                    `json:"questionOpenedAt,omitempty"`
 	PausedFrom       string                       `json:"pausedFrom,omitempty"`
@@ -111,11 +120,31 @@ type SimpleQuizSession struct {
 
 func SnapshotSimpleQuizQuestion(q QuizQuestion) SimpleQuizQuestionSnapshot {
 	points := q.ScoringConfig.MaxPoints
+	var clips []AudioClip
+	for _, c := range q.AudioClips {
+		if len(clips) >= SimpleQuizMaxAudioClips {
+			break
+		}
+		mediaID := strings.TrimSpace(c.MediaID)
+		if mediaID == "" {
+			continue
+		}
+		label := strings.TrimSpace(c.Label)
+		if runes := []rune(label); len(runes) > SimpleQuizMaxAudioLabelLen {
+			label = string(runes[:SimpleQuizMaxAudioLabelLen])
+		}
+		clips = append(clips, AudioClip{
+			ID:      strings.TrimSpace(c.ID),
+			MediaID: mediaID,
+			Label:   label,
+		})
+	}
 	return SimpleQuizQuestionSnapshot{
 		ID:                q.ID,
 		Text:              q.Text,
 		ImageID:           q.ImageID,
 		ImageAlt:          q.ImageAlt,
+		AudioClips:        clips,
 		Points:            points,
 		TimeLimit:         q.TimeLimit,
 		JudgeNotes:        q.JudgeNotes,

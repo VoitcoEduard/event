@@ -107,6 +107,7 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"PUT /templates/{templateID}", h.UpdateTemplate, auth.RoleHost},
 		{"DELETE /templates/{templateID}", h.DeleteTemplate, auth.RoleHost},
 		{"POST /media/upload", h.UploadMedia, auth.RoleHost},
+		{"POST /media/upload-audio", h.UploadAudioMedia, auth.RoleHost},
 		{"GET /media/{mediaID}/file", h.ServeMedia, ""},
 		{"GET /media/{mediaID}", h.GetMedia, auth.RoleHost},
 		{"DELETE /media/{mediaID}", h.DeleteMedia, auth.RoleAdmin},

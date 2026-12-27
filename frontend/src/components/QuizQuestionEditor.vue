@@ -366,6 +366,12 @@
     </div>
 
     <div v-if="localQuestion.type === 'simple_text'" class="simple-text-config">
+      <AudioClipsEditor
+        v-model="localQuestion.audioClips"
+        :event-id="eventId"
+        :module-id="moduleId"
+        @update:modelValue="emitUpdate"
+      />
       <div class="input-group">
         <label>{{ $t('quiz_config.question_editor.simple_text.judge_notes') }}</label>
         <textarea
@@ -397,6 +403,7 @@ import { reactive, ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RangeComponent from './RangeComponent.vue'
 import ImageUploader from './ImageUploader.vue'
+import AudioClipsEditor from './AudioClipsEditor.vue'
 import ImageOptionEditor from './ImageOptionEditor.vue'
 import CoordinatePicker from './CoordinatePicker.vue'
 import AppIcon from './AppIcon.vue'
@@ -490,6 +497,7 @@ const localQuestion = reactive({
   correctNumber: props.question.correctNumber !== undefined ? props.question.correctNumber : 0,
   imageId: props.question.imageId || null,
   imageAlt: props.question.imageAlt || '',
+  audioClips: Array.isArray(props.question.audioClips) ? props.question.audioClips.map(c => ({ ...c })) : [],
   imageOptions: props.question.imageOptions || [
     { id: '1', imageId: '', label: '' },
     { id: '2', imageId: '', label: '' }
@@ -556,6 +564,7 @@ watch(() => props.question, (newVal) => {
           correctNumber: newVal.correctNumber !== undefined ? newVal.correctNumber : 0,
           imageId: newVal.imageId || null,
           imageAlt: newVal.imageAlt || '',
+          audioClips: Array.isArray(newVal.audioClips) ? newVal.audioClips.map(c => ({ ...c })) : [],
           imageOptions: newVal.imageOptions || [{ id: '1', imageId: '', label: '' }, { id: '2', imageId: '', label: '' }],
           wrongPictureConfig: newVal.wrongPictureConfig || { targets: [], tolerancePercent: 5, maxPoints: 50 },
           judgeNotes: newVal.judgeNotes || '',
@@ -609,6 +618,7 @@ const handleTypeChange = (previousType = null) => {
         }
         if (localQuestion.judgeNotes === undefined) localQuestion.judgeNotes = ''
         if (localQuestion.correctAnswerText === undefined) localQuestion.correctAnswerText = ''
+        if (!Array.isArray(localQuestion.audioClips)) localQuestion.audioClips = []
         if (localQuestion.timeLimit === undefined) localQuestion.timeLimit = 0
     } else {
         if (previousType === 'true_false') {

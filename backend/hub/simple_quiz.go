@@ -10,6 +10,7 @@ import (
 	"github.com/user/go-expo-sample/backend/postgres"
 	"hash/fnv"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -269,13 +270,22 @@ func (h *QuizHub) autoLockSimpleQuiz(moduleID string, generation uint64, created
 	}
 }
 
-func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, error) {
+func hasValidAudioClips(clips []models.AudioClip) bool {
+	for _, c := range clips {
+		if strings.TrimSpace(c.MediaID) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, string, error) {
 	if h.eventByModule == nil {
-		return nil, false, "", "", errSimpleNoLookup()
+		return nil, false, "", "", "", errSimpleNoLookup()
 	}
 	event, err := h.eventByModule(ctx, moduleID)
 	if err != nil || event == nil {
-		return nil, false, "", "", err
+		return nil, false, "", "", "", err
 	}
 	for _, mod := range event.Modules {
 		if mod.ID != moduleID {
@@ -283,25 +293,31 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 		}
 		data, err := json.Marshal(mod.Data)
 		if err != nil {
-			return nil, false, "", "", err
+			return nil, false, "", "", "", err
 		}
 		var qd models.QuizModuleData
 		if err := json.Unmarshal(data, &qd); err != nil {
-			return nil, false, "", "", err
+			return nil, false, "", "", "", err
 		}
 		snaps := make([]models.SimpleQuizQuestionSnapshot, 0, len(qd.Questions))
 		for _, q := range qd.Questions {
 			if q.Type != "" && q.Type != models.QuestionTypeSimpleText {
 				continue
 			}
-			if q.Text == "" && (q.ImageID == nil || *q.ImageID == "") {
+			if q.Text == "" && (q.ImageID == nil || *q.ImageID == "") && !hasValidAudioClips(q.AudioClips) {
 				continue
 			}
 			snaps = append(snaps, models.SnapshotSimpleQuizQuestion(q))
 		}
-		return snaps, qd.AllowAnswerReveal, qd.JudgeToken, mod.Name, nil
+		audioOutput := qd.AudioOutput
+		switch audioOutput {
+		case "projector", "admin", "both":
+		default:
+			audioOutput = "projector"
+		}
+		return snaps, qd.AllowAnswerReveal, qd.JudgeToken, mod.Name, audioOutput, nil
 	}
-	return nil, false, "", "", errSimpleNotFound()
+	return nil, false, "", "", "", errSimpleNotFound()
 }
 
 type simpleErr string
@@ -465,6 +481,69 @@ func (h *QuizHub) processSimpleJudgeJoin(client *Client, msg ClientMessage) {
 		return
 	}
 	h.sendToClient(client, mustMarshal(ServerMessage{Type: "simple:state", Payload: simpleStatePayload(s)}))
+}
+
+func (h *QuizHub) broadcastSimpleToDisplays(moduleID string, exclude *Client, message ServerMessage) {
+	jsonMsg, err := json.Marshal(message)
+	if err != nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for client := range h.clients {
+		if client == exclude {
+			continue
+		}
+		if client.ModuleID == moduleID && (client.IsHost || client.IsProjector) {
+			select {
+			case client.send <- jsonMsg:
+			default:
+				close(client.send)
+				delete(h.clients, client)
+			}
+		}
+	}
+}
+
+func (h *QuizHub) processSimpleAudio(client *Client, msg ClientMessage) {
+	if !client.IsHost {
+		return
+	}
+	data, ok := msg.Payload.(map[string]interface{})
+	if !ok {
+		return
+	}
+	moduleID, _ := data["moduleId"].(string)
+	if moduleID == "" {
+		moduleID = client.ModuleID
+	}
+	if moduleID == "" || (client.ModuleID != "" && client.ModuleID != moduleID) || !h.simpleJoinModule(moduleID) {
+		return
+	}
+	action, _ := data["action"].(string)
+	switch action {
+	case "play", "play_all", "pause", "stop":
+	default:
+		return
+	}
+	qIdx := 0
+	if v, ok := data["questionIndex"].(float64); ok && v >= 0 {
+		qIdx = int(v)
+	}
+	clipIdx := 0
+	if v, ok := data["clipIndex"].(float64); ok && v >= 0 {
+		clipIdx = int(v)
+	}
+	h.broadcastSimpleToDisplays(moduleID, client, ServerMessage{
+		Type: "simple:audio",
+		Payload: map[string]interface{}{
+			"moduleId":      moduleID,
+			"action":        action,
+			"questionIndex": qIdx,
+			"clipIndex":     clipIdx,
+			"sentAt":        time.Now().UnixMilli(),
+		},
+	})
 }
 
 func simpleStatePayload(s *models.SimpleQuizSession) map[string]interface{} {

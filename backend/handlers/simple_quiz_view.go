@@ -8,7 +8,7 @@ import (
 	"github.com/user/go-expo-sample/backend/models"
 )
 
-func simpleQuizCurrentPublicQuestion(s *models.SimpleQuizSession) map[string]any {
+func simpleQuizCurrentPublicQuestion(s *models.SimpleQuizSession, includeAudioClips bool) map[string]any {
 	if s.Status != models.SimpleQuizStateQuestionOpen && s.Status != models.SimpleQuizStateAnswersLocked {
 		return nil
 	}
@@ -19,7 +19,12 @@ func simpleQuizCurrentPublicQuestion(s *models.SimpleQuizSession) map[string]any
 	cq := map[string]any{
 		"text": q.Text, "imageId": q.ImageID, "imageAlt": q.ImageAlt,
 		"points": q.Points, "timeLimit": q.TimeLimit,
-		"revealed": s.Revealed[s.CurrentIndex],
+		"revealed":   s.Revealed[s.CurrentIndex],
+		"hasAudio":   len(q.AudioClips) > 0,
+		"audioCount": len(q.AudioClips),
+	}
+	if includeAudioClips && len(q.AudioClips) > 0 {
+		cq["audioClips"] = q.AudioClips
 	}
 	if s.AllowReveal && s.Revealed[s.CurrentIndex] && strings.TrimSpace(q.CorrectAnswerText) != "" {
 		cq["correctAnswer"] = q.CorrectAnswerText
@@ -37,6 +42,10 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 			answered++
 		}
 	}
+	audioOutput := s.AudioOutput
+	if audioOutput == "" {
+		audioOutput = "projector"
+	}
 	base := map[string]any{
 		"eventId":          s.EventID,
 		"moduleId":         s.ModuleID,
@@ -49,6 +58,7 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 		"revealed":         s.Revealed,
 		"deadlineUnix":     s.DeadlineUnix,
 		"allowReveal":      s.AllowReveal,
+		"audioOutput":      audioOutput,
 		"publishedVersion": s.PublishedVer,
 		"published":        s.Published,
 		"updatedAt":        s.UpdatedAt,
@@ -66,7 +76,9 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 			item := map[string]any{
 				"id": i, "questionId": q.ID, "text": q.Text,
 				"imageId": q.ImageID, "imageAlt": q.ImageAlt,
-				"points": q.Points, "timeLimit": q.TimeLimit,
+				"audioClips": q.AudioClips,
+				"hasAudio":   len(q.AudioClips) > 0,
+				"points":     q.Points, "timeLimit": q.TimeLimit,
 				"hasCorrectAnswer": strings.TrimSpace(q.CorrectAnswerText) != "",
 				"revealed":         s.Revealed[i],
 			}
@@ -95,7 +107,7 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 		base["working"] = s.ComputeWorkingResults()
 		return base
 	case "player":
-		if cur := simpleQuizCurrentPublicQuestion(s); cur != nil {
+		if cur := simpleQuizCurrentPublicQuestion(s, false); cur != nil {
 			base["question"] = cur
 		} else {
 			base["question"] = nil
@@ -112,7 +124,7 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 		}
 		return base
 	default:
-		if cur := simpleQuizCurrentPublicQuestion(s); cur != nil {
+		if cur := simpleQuizCurrentPublicQuestion(s, true); cur != nil {
 			base["question"] = cur
 		} else {
 			base["question"] = nil

@@ -384,7 +384,7 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		client.quizBinding = nil
 		h.mu.Unlock()
 	}
-	if strings.HasPrefix(msg.Type, "host:") || msg.Type == "simple:host_join" {
+	if strings.HasPrefix(msg.Type, "host:") || msg.Type == "simple:host_join" || msg.Type == "simple:audio" {
 		targetModuleID := client.ModuleID
 		if data, ok := msg.Payload.(map[string]interface{}); ok {
 			if mID, _ := data["moduleId"].(string); mID != "" {
@@ -417,6 +417,9 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		return
 	case "simple:judge_join":
 		h.processSimpleJudgeJoin(client, msg)
+		return
+	case "simple:audio":
+		h.processSimpleAudio(client, msg)
 		return
 	}
 

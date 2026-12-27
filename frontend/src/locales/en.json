@@ -379,7 +379,7 @@
       "tf_options": "True/False questions must have both True and False options.",
       "cp_options": "Correct Picture questions must have at least 2 image options.",
       "number_required": "Correct answer for number question is required.",
-      "simple_text_required": "Text questions need question text or an image.",
+      "simple_text_required": "Questions need text, an image, or at least one audio clip.",
       "simple_points": "Text questions need positive points.",
       "points_positive": "Points must be greater than 0.",
       "mc_min_answers": "Please provide at least {min} non-empty answer options.",
@@ -476,7 +476,16 @@
         "judge_notes_hint": "Visible only to the judge. Never shown to players or projector.",
         "correct_answer": "Public correct answer (optional)",
         "correct_answer_placeholder": "e.g. Paris",
-        "correct_answer_hint": "Shown only when revealed and revealing is enabled."
+        "correct_answer_hint": "Shown only when revealed and revealing is enabled.",
+        "audio_clips": "Audio clips (optional)",
+        "audio_clips_hint": "Add one or more MP3, WAV, OGG, or M4A clips. Played in order in the room.",
+        "add_audio": "Add audio",
+        "uploading_audio": "Uploading…",
+        "audio_upload_failed": "Failed to upload audio",
+        "audio_label_placeholder": "Optional label for clip {index} (shown on projector)",
+        "move_up": "Move up",
+        "move_down": "Move down",
+        "remove_audio": "Remove audio clip"
       }
     }
   },
@@ -774,7 +783,8 @@
       "missing": "Missing",
       "points": "Points",
       "leaderboard": "Leaderboard",
-      "published": "Results are out!"
+      "published": "Results are out!",
+      "listen_audio": "Listen to the audio"
     },
     "judge": {
       "title": "Judge workspace",
@@ -800,6 +810,19 @@
       "join_title": "Join the Simple Quiz!",
       "grading": "Grading in progress…",
       "results": "Results"
+    },
+    "audio": {
+      "controls_title": "Question audio",
+      "listen_title": "Listen carefully!",
+      "play": "Play sound",
+      "play_all": "Play all in sequence",
+      "stop": "Stop",
+      "clip_n": "Sound {n}",
+      "playing_single": "Playing sound…",
+      "playing_of": "Playing sound {current} of {total}",
+      "sound_ready": "Audio question — listen in the room",
+      "clips_ready": "{count} sounds — listen in the room",
+      "enable_sound": "Click to enable sound"
     }
   },
   "map_coordinate_picker": {

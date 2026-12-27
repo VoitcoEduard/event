@@ -379,7 +379,7 @@
       "tf_options": "Întrebările Adevărat/Fals trebuie să aibă ambele opțiuni.",
       "cp_options": "Întrebările Imagine Corectă trebuie să aibă cel puțin 2 opțiuni de imagine.",
       "number_required": "Răspunsul corect pentru întrebarea de tip număr este obligatoriu.",
-      "simple_text_required": "Întrebările text necesită text sau imagine.",
+      "simple_text_required": "Întrebările necesită text, imagine sau cel puțin un fișier audio.",
       "simple_points": "Întrebările text necesită puncte pozitive.",
       "points_positive": "Punctajul trebuie să fie mai mare de 0.",
       "mc_min_answers": "Oferă cel puțin {min} variante de răspuns completate.",
@@ -476,7 +476,16 @@
         "judge_notes_hint": "Vizibil doar arbitrului.",
         "correct_answer": "Răspuns corect public (opțional)",
         "correct_answer_placeholder": "ex. Paris",
-        "correct_answer_hint": "Afișat doar la dezvăluire, dacă este permis."
+        "correct_answer_hint": "Afișat doar la dezvăluire, dacă este permis.",
+        "audio_clips": "Clipuri audio (opțional)",
+        "audio_clips_hint": "Adaugă unul sau mai multe fișiere MP3, WAV, OGG sau M4A. Redate în ordine în sală.",
+        "add_audio": "Adaugă audio",
+        "uploading_audio": "Se încarcă…",
+        "audio_upload_failed": "Încărcarea audio a eșuat",
+        "audio_label_placeholder": "Etichetă opțională pentru clipul {index} (afișată pe proiector)",
+        "move_up": "Mută sus",
+        "move_down": "Mută jos",
+        "remove_audio": "Elimină clipul audio"
       }
     }
   },
@@ -774,7 +783,8 @@
       "missing": "Lipsă",
       "points": "Puncte",
       "leaderboard": "Clasament",
-      "published": "Rezultate publicate!"
+      "published": "Rezultate publicate!",
+      "listen_audio": "Ascultă sunetul"
     },
     "judge": {
       "title": "Arbitru",
@@ -800,6 +810,19 @@
       "join_title": "Alătură-te!",
       "grading": "Se notează…",
       "results": "Rezultate"
+    },
+    "audio": {
+      "controls_title": "Audio întrebare",
+      "listen_title": "Ascultă cu atenție!",
+      "play": "Redă sunetul",
+      "play_all": "Redă tot în ordine",
+      "stop": "Oprește",
+      "clip_n": "Sunet {n}",
+      "playing_single": "Se redă sunetul…",
+      "playing_of": "Se redă sunetul {current} din {total}",
+      "sound_ready": "Întrebare audio — ascultă în sală",
+      "clips_ready": "{count} sunete — ascultă în sală",
+      "enable_sound": "Apasă pentru a activa sunetul"
     }
   },
   "map_coordinate_picker": {

@@ -64,10 +64,12 @@ func safeServedMediaType(raw string) (string, bool) {
 	}
 	switch strings.ToLower(mediaType) {
 	case "image/jpeg", "image/png", "image/gif", "image/webp",
-		"audio/mpeg", "audio/wav", "audio/ogg":
+		"audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4":
 		return strings.ToLower(mediaType), true
 	case "audio/x-wav", "audio/wave":
 		return "audio/wav", true
+	case "audio/x-m4a", "audio/m4a":
+		return "audio/mp4", true
 	case "application/ogg":
 		return "audio/ogg", true
 	default:
@@ -107,7 +109,7 @@ func (h *Handler) uploadMedia(w http.ResponseWriter, r *http.Request, kind strin
 	}
 	var mediaType, ext string
 	width, height := 0, 0
-	if kind != "track" {
+	if kind != "track" && kind != "audio" {
 		if _, err = utils.ValidateImage(data); err != nil {
 			writeRequestError(w, err, http.StatusBadRequest)
 			return
@@ -131,7 +133,11 @@ func (h *Handler) uploadMedia(w http.ResponseWriter, r *http.Request, kind strin
 			return
 		}
 	}
-	in := filestore.Upload{OriginalName: header.Filename, Filename: uuid.NewString() + ext, MimeType: mediaType, Width: width, Height: height, EventID: r.FormValue("eventId"), ModuleID: r.FormValue("moduleId"), Data: data, Kind: kind, Name: name}
+	storeKind := kind
+	if storeKind == "audio" {
+		storeKind = ""
+	}
+	in := filestore.Upload{OriginalName: header.Filename, Filename: uuid.NewString() + ext, MimeType: mediaType, Width: width, Height: height, EventID: r.FormValue("eventId"), ModuleID: r.FormValue("moduleId"), Data: data, Kind: storeKind, Name: name}
 	mediaAccessMu.RLock()
 	result, err := h.deps.Files.Save(r.Context(), in)
 	if err == nil {
@@ -155,7 +161,8 @@ func (h *Handler) uploadMedia(w http.ResponseWriter, r *http.Request, kind strin
 		_ = json.NewEncoder(w).Encode(mediaResponse(result.Media))
 	}
 }
-func (h *Handler) UploadMedia(w http.ResponseWriter, r *http.Request) { h.uploadMedia(w, r, "") }
+func (h *Handler) UploadMedia(w http.ResponseWriter, r *http.Request)      { h.uploadMedia(w, r, "") }
+func (h *Handler) UploadAudioMedia(w http.ResponseWriter, r *http.Request) { h.uploadMedia(w, r, "audio") }
 func (h *Handler) CreateScreensaver(w http.ResponseWriter, r *http.Request) {
 	h.uploadMedia(w, r, "screensaver")
 }

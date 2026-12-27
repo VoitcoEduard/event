@@ -26,8 +26,29 @@
               <div class="image-overlay-gradient"></div>
             </div>
             <div class="question-text-overlay">
-              <h2 class="question-text">{{ question?.text }}</h2>
+              <h2 v-if="question?.text" class="question-text">{{ question.text }}</h2>
+              <h2 v-else-if="audioClips.length" class="question-text">{{ $t('simple_quiz.audio.listen_title') }}</h2>
             </div>
+          </div>
+          <div v-if="audioClips.length" class="sq-projector-audio" :class="{ 'is-playing': audio.isPlaying.value }">
+            <div class="sq-audio-visual" aria-hidden="true">
+              <div v-if="audio.isPlaying.value" class="sq-eq-bars">
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <AppIcon v-else name="music" :size="28" />
+            </div>
+            <div class="sq-audio-status">
+              <div class="sq-audio-status-main">{{ projectorAudioLabel }}</div>
+              <div v-if="activeClipLabel" class="sq-audio-status-sub">{{ activeClipLabel }}</div>
+            </div>
+            <button
+              v-if="audio.autoplayBlocked.value"
+              type="button"
+              class="sq-unlock-audio-btn"
+              @click="audio.unlockAudio()"
+            >
+              {{ $t('simple_quiz.audio.enable_sound') }}
+            </button>
           </div>
           <div v-if="revealedAnswer" class="reveal-card"><AppIcon name="check" :size="16" /> {{ revealedAnswer }}</div>
         </div>
@@ -79,10 +100,14 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { simpleQuizApi } from '../services/simpleQuiz'
 import { getImageUrl } from '../services/media'
 import { quizWS } from '../services/websocket'
 import AppIcon from './AppIcon.vue'
+import { useSimpleQuizAudio } from '../composables/useSimpleQuizAudio'
+
+const { t } = useI18n()
 
 const props = defineProps({
   eventId: { type: String, required: true },
@@ -101,13 +126,37 @@ const revealedAnswer = ref('')
 const leaderboard = ref([])
 const deadlineUnix = ref(0)
 const deadlineLeft = ref(null)
+const audioOutput = ref('projector')
 
 const image = computed(() => question.value?.imageId ? getImageUrl(question.value.imageId) : null)
+const audioClips = computed(() => Array.isArray(question.value?.audioClips) ? question.value.audioClips : [])
+const shouldPlayOnProjector = computed(() => audioOutput.value === 'projector' || audioOutput.value === 'both')
+const audio = useSimpleQuizAudio({ clips: audioClips, shouldPlay: shouldPlayOnProjector })
+
+const activeClipLabel = computed(() => {
+  const idx = audio.activeClipIndex.value
+  if (idx < 0 || idx >= audioClips.value.length) return ''
+  return audioClips.value[idx]?.label || ''
+})
+
+const projectorAudioLabel = computed(() => {
+  const count = audioClips.value.length
+  if (!count) return ''
+  if (audio.isPlaying.value && audio.activeClipIndex.value >= 0) {
+    return count > 1
+      ? t('simple_quiz.audio.playing_of', { current: audio.activeClipIndex.value + 1, total: count })
+      : t('simple_quiz.audio.playing_single')
+  }
+  return count > 1
+    ? t('simple_quiz.audio.clips_ready', { count })
+    : t('simple_quiz.audio.sound_ready')
+})
 
 let refreshSeq = 0
 let unmounted = false
 let poll = null
 let deadlineTimer = null
+let pendingAudioCommand = null
 
 const tickDeadline = () => {
   if (!deadlineUnix.value) {
@@ -124,15 +173,39 @@ const refresh = async () => {
   try {
     const s = await simpleQuizApi.state(props.eventId, activeModuleId, { view: 'projector' })
     if (unmounted || reqSeq !== refreshSeq || props.moduleId !== activeModuleId) return
+    const prevStatus = status.value
+    const prevIdx = currentIndex.value
     status.value = s.status || 'lobby'
     currentIndex.value = s.currentIndex || 0
     total.value = s.total || 0
     players.value = s.players || 0
     answeredCount.value = s.answeredCount || 0
     deadlineUnix.value = s.deadlineUnix || 0
+    audioOutput.value = s.audioOutput || 'projector'
     tickDeadline()
     question.value = s.question || null
     revealedAnswer.value = question.value?.correctAnswer || ''
+    const isAudioPhase = (st) => st === 'question_open' || st === 'answers_locked'
+    if (
+      prevIdx !== currentIndex.value ||
+      !isAudioPhase(status.value) ||
+      (prevStatus === 'question_open' && status.value === 'answers_locked')
+    ) {
+      audio.stop()
+    }
+    if (pendingAudioCommand) {
+      if (
+        isAudioPhase(status.value) &&
+        pendingAudioCommand.questionIndex === currentIndex.value &&
+        audioClips.value.length > 0
+      ) {
+        const cmd = pendingAudioCommand
+        pendingAudioCommand = null
+        audio.applyRemoteCommand(cmd)
+      } else if (pendingAudioCommand.questionIndex !== currentIndex.value && !isAudioPhase(status.value)) {
+        pendingAudioCommand = null
+      }
+    }
     if (s.status === 'results_published' || s.status === 'completed') {
       const r = await simpleQuizApi.results(props.eventId, activeModuleId, { view: 'projector' })
       if (unmounted || reqSeq !== refreshSeq || props.moduleId !== activeModuleId) return
@@ -144,18 +217,40 @@ const refresh = async () => {
 }
 
 const onStateUpdate = () => refresh()
+const onAudioCommand = (payload) => {
+  if (!payload) return
+  const isAudioPhase = status.value === 'question_open' || status.value === 'answers_locked'
+  if (
+    !isAudioPhase ||
+    payload.questionIndex !== currentIndex.value ||
+    audioClips.value.length === 0
+  ) {
+    pendingAudioCommand = payload.action === 'stop' ? null : { ...payload }
+    if (payload.action === 'stop') audio.stop()
+    return
+  }
+  pendingAudioCommand = null
+  audio.applyRemoteCommand(payload)
+}
 
-watch(() => [props.moduleId, props.visible], () => refresh())
+watch(() => [props.moduleId, props.visible], () => {
+  pendingAudioCommand = null
+  audio.stop()
+  refresh()
+})
 
 onMounted(() => {
   refresh()
   quizWS.on('simple:state', onStateUpdate)
+  quizWS.on('simple:audio', onAudioCommand)
   poll = setInterval(refresh, 4000)
   deadlineTimer = setInterval(tickDeadline, 1000)
 })
 onUnmounted(() => {
   unmounted = true
+  audio.stop()
   quizWS.off('simple:state', onStateUpdate)
+  quizWS.off('simple:audio', onAudioCommand)
   if (poll) clearInterval(poll)
   if (deadlineTimer) clearInterval(deadlineTimer)
 })
@@ -164,4 +259,18 @@ onUnmounted(() => {
 <style scoped>
 .sq-projector { width: 100%; }
 .reveal-card { background: rgba(50,215,75,0.15); border: 1px solid #32D74B; border-radius: 8px; padding: 16px; margin-top: 12px; font-weight: 800; font-size: 1.4rem; text-align: center; }
+.sq-projector-audio { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; padding: 16px 24px; border-radius: 14px; background: rgba(10,132,255,0.14); border: 1px solid rgba(10,132,255,0.4); }
+.sq-projector-audio.is-playing { background: rgba(10,132,255,0.26); border-color: #5ac8fa; }
+.sq-audio-visual { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; color: #5ac8fa; }
+.sq-eq-bars { display: flex; align-items: flex-end; gap: 4px; height: 28px; }
+.sq-eq-bars span { width: 5px; border-radius: 3px; background: #5ac8fa; animation: sqEqPulse 0.75s ease-in-out infinite alternate; }
+.sq-eq-bars span:nth-child(1) { height: 12px; animation-delay: 0s; }
+.sq-eq-bars span:nth-child(2) { height: 26px; animation-delay: 0.15s; }
+.sq-eq-bars span:nth-child(3) { height: 18px; animation-delay: 0.3s; }
+.sq-eq-bars span:nth-child(4) { height: 24px; animation-delay: 0.45s; }
+@keyframes sqEqPulse { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+.sq-audio-status { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.sq-audio-status-main { font-size: 1.35rem; font-weight: 800; }
+.sq-audio-status-sub { font-size: 1.05rem; opacity: 0.85; }
+.sq-unlock-audio-btn { margin-left: auto; padding: 10px 16px; border-radius: 10px; border: none; background: #0A84FF; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
 </style>

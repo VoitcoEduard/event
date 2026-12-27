@@ -70,9 +70,34 @@ export async function uploadImage(file, eventId, moduleId) {
   return response.json()
 }
 
+export async function uploadAudio(file, eventId, moduleId) {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('eventId', eventId || '')
+  formData.append('moduleId', moduleId || '')
+
+  const response = await fetch(`${API_BASE_URL}/media/upload-audio`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders() },
+    body: formData
+  })
+
+  if (!response.ok) {
+    const error = await response.text()
+    throw new Error(error || 'Failed to upload audio')
+  }
+
+  return response.json()
+}
+
 export function getImageUrl(imageId) {
   if (!imageId) return null
   return `${API_BASE_URL}/media/${imageId}/file`
+}
+
+export function getMediaUrl(mediaId) {
+  if (!mediaId) return null
+  return `${API_BASE_URL}/media/${mediaId}/file`
 }
 
 export async function getScreensavers() {
