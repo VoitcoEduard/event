@@ -226,6 +226,22 @@
               </button>
 
               <div v-show="audioSettingsOpen" class="settings-collapse-body">
+                <div class="auto-advance-setting">
+                  <label class="checkbox-setting-label">
+                    <input v-model="autoAdvance" type="checkbox" />
+                    <span>{{ $t('quiz_config.settings.auto_advance') }}</span>
+                  </label>
+                  <p class="setting-help">{{ $t('quiz_config.settings.auto_advance_hint') }}</p>
+                  <button
+                    v-if="autoAdvance && hasNon15sQuestions"
+                    type="button"
+                    class="editor-btn editor-btn--secondary set-all-15-btn"
+                    @click="setAllQuestionsTo15s"
+                  >
+                    {{ $t('quiz_config.settings.set_all_15s') }}
+                  </button>
+                </div>
+
                 <div class="settings-grid">
                   <div class="setting-field">
                     <label for="quiz-bg-music">{{ $t('quiz_config.settings.bg_music') }}</label>
@@ -331,6 +347,22 @@
               </button>
 
               <div v-show="audioSettingsOpen" class="settings-collapse-body">
+                <div class="auto-advance-setting">
+                  <label class="checkbox-setting-label">
+                    <input v-model="autoAdvance" type="checkbox" />
+                    <span>{{ $t('quiz_config.settings.auto_advance') }}</span>
+                  </label>
+                  <p class="setting-help">{{ $t('quiz_config.settings.auto_advance_hint') }}</p>
+                  <button
+                    v-if="autoAdvance && hasNon15sQuestions"
+                    type="button"
+                    class="editor-btn editor-btn--secondary set-all-15-btn"
+                    @click="setAllQuestionsTo15s"
+                  >
+                    {{ $t('quiz_config.settings.set_all_15s') }}
+                  </button>
+                </div>
+
                 <div class="settings-grid">
                   <div class="setting-field">
                     <label for="wp-bg-music">{{ $t('quiz_config.settings.bg_music') }}</label>
@@ -554,6 +586,7 @@ const activeIndex = ref(-1)
 const tracks = ref([])
 const selectedMusicId = ref('')
 const audioOutput = ref('projector')
+const autoAdvance = ref(false)
 const audioSettingsOpen = ref(false)
 const allowReveal = ref(true)
 const judgeToken = ref('')
@@ -611,8 +644,20 @@ const audioSummaryText = computed(() => {
     admin: t('quiz_config.settings.admin_only'),
     both: t('quiz_config.settings.both')
   }
-  return `${trackName} · ${outputMap[audioOutput.value] || audioOutput.value}`
+  const base = `${trackName} · ${outputMap[audioOutput.value] || audioOutput.value}`
+  if (moduleType.value === 'quiz' && autoAdvance.value) {
+    return `${t('quiz_config.settings.auto_advance_badge')} · ${base}`
+  }
+  return base
 })
+
+const hasNon15sQuestions = computed(() => (
+  questions.value.some(q => Number(q?.timeLimit) !== 15)
+))
+
+function setAllQuestionsTo15s() {
+  questions.value = questions.value.map(q => ({ ...q, timeLimit: 15 }))
+}
 
 const topLevelValidationMessage = computed(() => {
   const topErr = validationErrors.value.find(err => err.index < 0) || validationErrors.value[0]
@@ -756,7 +801,7 @@ function createDefaultQuestion(type = 'classic') {
     text: '',
     answers: ['', '', '', ''],
     correctIndex: 0,
-    timeLimit: 20,
+    timeLimit: moduleType.value === 'quiz' && autoAdvance.value ? 15 : 20,
     explainTime: 5
   }
 
@@ -801,7 +846,8 @@ function serializeState(nameOverride = moduleName.value) {
       ...base,
       questions: questions.value,
       backgroundMusicId: selectedMusicId.value,
-      audioOutput: audioOutput.value
+      audioOutput: audioOutput.value,
+      ...(moduleType.value === 'quiz' ? { autoAdvance: autoAdvance.value } : {})
     })
   }
   if (moduleType.value === 'simple_quiz') {
@@ -910,6 +956,7 @@ async function loadEditorContext() {
       questions.value = rawQuestions.map(q => normalizeQuizQuestion(q))
       selectedMusicId.value = rawData.backgroundMusicId || ''
       audioOutput.value = rawData.audioOutput || 'projector'
+      autoAdvance.value = Boolean(rawData.autoAdvance)
       activeIndex.value = questions.value.length > 0 ? 0 : -1
       await fetchTracks()
     } else if (moduleType.value === 'simple_quiz') {
@@ -924,6 +971,7 @@ async function loadEditorContext() {
       questions.value = rawRounds.map(r => normalizeWrongPicturesRound(r))
       selectedMusicId.value = rawData.backgroundMusicId || ''
       audioOutput.value = rawData.audioOutput || 'projector'
+      autoAdvance.value = Boolean(rawData.autoAdvance)
       activeIndex.value = questions.value.length > 0 ? 0 : -1
       await fetchTracks()
     } else if (moduleType.value === 'form') {
@@ -1123,7 +1171,8 @@ async function handleSave() {
         questions: questionsPayload,
         backgroundMusicId: musicId,
         backgroundMusicUrl: musicUrl,
-        audioOutput: audioOutputValue
+        audioOutput: audioOutputValue,
+        ...(moduleType.value === 'quiz' ? { autoAdvance: autoAdvance.value } : {})
       }
       const questionsRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}/quiz/questions`, {
         method: 'PUT',
@@ -1146,7 +1195,8 @@ async function handleSave() {
         ...moduleData.value,
         backgroundMusicId: musicId,
         backgroundMusicUrl: musicUrl,
-        audioOutput: audioOutputValue
+        audioOutput: audioOutputValue,
+        ...(moduleType.value === 'quiz' ? { autoAdvance: autoAdvance.value } : {})
       }
     } else if (moduleType.value === 'simple_quiz') {
       const dataPayload = {
@@ -1907,6 +1957,20 @@ onUnmounted(() => {
 
 .simple-quiz-audio-output {
   margin-top: 14px;
+}
+
+.auto-advance-setting {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--admin-border, #dde1e7);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.set-all-15-btn {
+  margin: 6px 0 0 28px;
 }
 
 .judge-link-bar {

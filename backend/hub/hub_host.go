@@ -47,13 +47,16 @@ func (h *QuizHub) processHostJoin(client *Client, msg ClientMessage) {
 		DebugLog("host:join: Session exists for module: %s, state: %s, players: %d", moduleID, h.sessions[moduleID].State, len(h.sessions[moduleID].Players))
 	}
 
+	statePayload := map[string]interface{}{
+		"state":          h.sessions[moduleID].State,
+		"currentIndex":   h.sessions[moduleID].CurrentIndex,
+		"totalQuestions": len(h.sessions[moduleID].Questions),
+		"runId":          h.sessions[moduleID].RunID,
+	}
+	h.cmdStateTimingLocked(moduleID, h.sessions[moduleID], statePayload)
 	jsonMsg, _ := json.Marshal(ServerMessage{
-		Type: "cmd:state",
-		Payload: map[string]interface{}{
-			"state":        h.sessions[moduleID].State,
-			"currentIndex": h.sessions[moduleID].CurrentIndex,
-			"runId":        h.sessions[moduleID].RunID,
-		},
+		Type:    "cmd:state",
+		Payload: statePayload,
 	})
 	if !h.sendToClientLocked(client, jsonMsg) {
 		return
@@ -91,7 +94,7 @@ func (h *QuizHub) WrongPictureAspects(ctx context.Context, questions []models.Qu
 	return aspects, nil
 }
 
-func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64) error {
+func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool) error {
 	if session == nil {
 		return ErrQuizNotActive
 	}
@@ -107,7 +110,7 @@ func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, 
 
 	session.RunID = uuid.NewString()
 	session.EventID = eventID
-	session.State = "question-presenting"
+	session.AutoAdvance = autoAdvance
 	session.CurrentIndex = 0
 	session.PlayerSignals = []models.PlayerSignal{}
 	session.AnswerCounts = make(map[int]int)
@@ -124,7 +127,7 @@ func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, 
 	session.Batches = CalculateBatches(questions)
 	session.StartTime = time.Now().Unix()
 
-	firstLimit := EffectiveTimeLimit(questions[0])
+	firstLimit := effectiveSessionTimeLimit(session, questions[0])
 	qWindow := models.QuestionWindow{
 		QuestionIndex: int64(session.CurrentIndex),
 		StartTime:     session.StartTime,
@@ -141,6 +144,16 @@ func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, 
 		})
 	}
 
+	if autoAdvance {
+		h.enterActiveQuestionLocked(session, session.CurrentIndex)
+		h.broadcastToSessionLocked(moduleID, ServerMessage{
+			Type:    "state:update",
+			Payload: session,
+		})
+		return nil
+	}
+
+	session.State = "question-presenting"
 	explainTime := session.Questions[session.CurrentIndex].ExplainTime
 	if explainTime == 0 {
 		explainTime = 5
@@ -187,7 +200,7 @@ func (h *QuizHub) nextQuizQuestionLocked(session *models.QuizSession, eventID st
 	session.AnsweredPlayerIDs = make(map[string]struct{})
 	session.StartTime = time.Now().Unix()
 
-	limit := EffectiveTimeLimit(session.Questions[session.CurrentIndex])
+	limit := effectiveSessionTimeLimit(session, session.Questions[session.CurrentIndex])
 	qWindow := models.QuestionWindow{
 		QuestionIndex: int64(session.CurrentIndex),
 		StartTime:     session.StartTime,
@@ -201,6 +214,15 @@ func (h *QuizHub) nextQuizQuestionLocked(session *models.QuizSession, eventID st
 		h.broadcastToSessionLocked(session.ModuleID, ServerMessage{
 			Type: "data:batch", Payload: session.Batches[batchIndex],
 		})
+	}
+
+	if session.AutoAdvance {
+		h.enterActiveQuestionLocked(session, session.CurrentIndex)
+		h.broadcastToSessionLocked(session.ModuleID, ServerMessage{
+			Type:    "state:update",
+			Payload: session,
+		})
+		return nil
 	}
 
 	session.State = "question-presenting"
@@ -218,6 +240,10 @@ func (h *QuizHub) nextQuizQuestionLocked(session *models.QuizSession, eventID st
 }
 
 func (h *QuizHub) StartQuizSession(moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64) (*models.QuizSession, error) {
+	return h.StartQuizSessionWithMode(moduleID, eventID, questions, aspects, false)
+}
+
+func (h *QuizHub) StartQuizSessionWithMode(moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool) (*models.QuizSession, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed {
@@ -235,7 +261,7 @@ func (h *QuizHub) StartQuizSession(moduleID, eventID string, questions []models.
 		}
 		h.sessions[moduleID] = session
 	}
-	if err := h.startQuizSessionLocked(session, moduleID, eventID, questions, aspects); err != nil {
+	if err := h.startQuizSessionLocked(session, moduleID, eventID, questions, aspects, autoAdvance); err != nil {
 		return nil, err
 	}
 	return snapshotSession(session), nil
@@ -288,13 +314,13 @@ func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 		h.sendToClient(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{"code": "start_failed", "message": "Could not load quiz event. Please try again."}}))
 		return
 	}
-	questions, err := questionsForModule(event, moduleID)
+	quizData, err := quizDataForModule(event, moduleID)
 	if err != nil {
 		log.Printf("Cannot start quiz for module %s: %v", moduleID, err)
 		h.sendToClient(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{"code": "start_failed", "message": "Cannot start quiz: " + err.Error()}}))
 		return
 	}
-	aspects, err := h.WrongPictureAspects(ctx, questions)
+	aspects, err := h.WrongPictureAspects(ctx, quizData.Questions)
 	if err != nil {
 		log.Printf("Cannot start Wrong Pictures for module %s: %v", moduleID, err)
 		h.sendToClient(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{"code": "invalid_image_metadata", "message": "This image has no dimensions. Reupload it before starting the quiz."}}))
@@ -306,7 +332,7 @@ func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 		return
 	}
 
-	if err := h.startQuizSessionLocked(h.sessions[moduleID], client.ModuleID, event.ID, questions, aspects); err != nil {
+	if err := h.startQuizSessionLocked(h.sessions[moduleID], client.ModuleID, event.ID, quizData.Questions, aspects, quizData.AutoAdvance); err != nil {
 		if errors.Is(err, ErrQuizFinishing) {
 			h.sendToClientLocked(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{
 				"code": "quiz_finishing", "message": "Quiz results are being saved. Wait a moment and try again.",
@@ -319,25 +345,25 @@ func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 	}
 }
 
-func questionsForModule(event *models.Event, moduleID string) ([]models.QuizQuestion, error) {
+func quizDataForModule(event *models.Event, moduleID string) (models.QuizModuleData, error) {
 	for _, mod := range event.Modules {
 		if mod.ID != moduleID {
 			continue
 		}
 		data, err := json.Marshal(mod.Data)
 		if err != nil {
-			return nil, err
+			return models.QuizModuleData{}, err
 		}
 		var quiz models.QuizModuleData
 		if err := json.Unmarshal(data, &quiz); err != nil {
-			return nil, err
+			return models.QuizModuleData{}, err
 		}
 		if len(quiz.Questions) == 0 {
-			return nil, fmt.Errorf("no questions")
+			return models.QuizModuleData{}, fmt.Errorf("no questions")
 		}
-		return quiz.Questions, nil
+		return quiz, nil
 	}
-	return nil, fmt.Errorf("module not found in event")
+	return models.QuizModuleData{}, fmt.Errorf("module not found in event")
 }
 
 func (h *QuizHub) processHostNextQuestion(client *Client, msg ClientMessage) {
@@ -353,30 +379,7 @@ func (h *QuizHub) processHostShowResults(client *Client, msg ClientMessage) {
 	if !client.IsHost {
 		return
 	}
-	session := h.sessions[client.ModuleID]
-	if session != nil {
-		if session.State == "finishing" || session.State == "finished" {
-			return
-		}
-		h.cancelQuizTransitionLocked(client.ModuleID)
-		session.State = "results"
-		if session.CurrentIndex >= 0 && session.CurrentIndex < len(session.Questions) {
-			q := session.Questions[session.CurrentIndex]
-			h.broadcastToSessionLocked(session.ModuleID, ServerMessage{
-				Type: "data:reveal", Payload: revealQuestionPayload(q, session.CurrentIndex),
-			})
-		}
-
-		h.broadcastToSessionLocked(session.ModuleID, ServerMessage{
-			Type:    "cmd:state",
-			Payload: map[string]interface{}{"state": session.State, "currentIndex": session.CurrentIndex, "totalQuestions": len(session.Questions), "runId": session.RunID},
-		})
-
-		h.broadcastToSessionLocked(session.ModuleID, ServerMessage{
-			Type:    "state:update",
-			Payload: session,
-		})
-	}
+	h.showResultsLocked(h.sessions[client.ModuleID])
 }
 
 func (h *QuizHub) processHostShowLeaderboard(client *Client, msg ClientMessage) {
@@ -410,6 +413,10 @@ func (h *QuizHub) processHostEndQuiz(client *Client, msg ClientMessage) {
 	}
 	moduleID := client.ModuleID
 	session := h.sessions[moduleID]
+	h.finishQuizSessionLocked(moduleID, session, client)
+}
+
+func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizSession, notifyClient *Client) {
 	if session == nil || session.State == "finishing" || session.State == "finished" {
 		h.mu.Unlock()
 		return
@@ -425,10 +432,10 @@ func (h *QuizHub) processHostEndQuiz(client *Client, msg ClientMessage) {
 	snapshot := snapshotSession(session)
 	h.mu.Unlock()
 	var err error
-	if h.quizResults == nil {
+	if h.saveQuiz == nil {
 		err = fmt.Errorf("quiz result store unavailable")
 	} else {
-		err = h.saveQuizResults(snapshot)
+		err = h.saveQuiz(snapshot)
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -442,13 +449,21 @@ func (h *QuizHub) processHostEndQuiz(client *Client, msg ClientMessage) {
 			h.scheduleQuizTransitionLocked(current, time.Until(pending.deadline))
 		}
 		log.Printf("Error saving quiz results for module %s: %v", moduleID, err)
-		if _, ok := h.clients[client]; ok {
-			h.sendToClientLocked(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]interface{}{"code": "save_failed", "message": "Could not save results. Retry ending the quiz."}}))
+		if notifyClient != nil {
+			if _, ok := h.clients[notifyClient]; ok {
+				h.sendToClientLocked(notifyClient, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]interface{}{"code": "save_failed", "message": "Could not save results. Retry ending the quiz."}}))
+			}
+		} else {
+			h.broadcastToHostsAndProjectorsLocked(moduleID, ServerMessage{Type: "cmd:error", Payload: map[string]interface{}{"code": "save_failed", "message": "Could not save results. Retry ending the quiz."}})
 		}
 		return
 	}
 	current.State = "finished"
-	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "cmd:state", Payload: map[string]interface{}{"state": "finished", "currentIndex": current.CurrentIndex, "runId": current.RunID}})
+	payload := map[string]interface{}{"state": "finished", "currentIndex": current.CurrentIndex, "totalQuestions": len(current.Questions), "runId": current.RunID}
+	if current.AutoAdvance {
+		payload["autoAdvance"] = true
+	}
+	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "cmd:state", Payload: payload})
 	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "state:update", Payload: current})
 }
 

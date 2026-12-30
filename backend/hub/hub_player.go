@@ -162,12 +162,13 @@ func (h *QuizHub) processPlayerJoin(client *Client, msg ClientMessage) {
 		}
 	}
 
-	statePayload := map[string]interface{}{"state": session.State, "currentIndex": session.CurrentIndex, "runId": session.RunID}
-	if session.State == "question-active" && session.CurrentIndex >= 0 && session.CurrentIndex < len(session.QuestionWindows) && session.CurrentIndex < len(session.Questions) {
-		statePayload["timeLimit"] = EffectiveTimeLimit(session.Questions[session.CurrentIndex])
-		statePayload["serverNow"] = time.Now().UnixMilli()
-		statePayload["deadline"] = windowDeadlineMillis(session.QuestionWindows, session.CurrentIndex)
+	statePayload := map[string]interface{}{
+		"state":          session.State,
+		"currentIndex":   session.CurrentIndex,
+		"totalQuestions": len(session.Questions),
+		"runId":          session.RunID,
 	}
+	h.cmdStateTimingLocked(moduleID, session, statePayload)
 	if jsonMsg, err := json.Marshal(ServerMessage{
 		Type:    "cmd:state",
 		Payload: statePayload,
@@ -296,8 +297,12 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 		if session.Questions[questionIndex].Type != models.QuestionTypeWrongPictures {
 			aspect = 1
 		}
+		scoredQ := session.Questions[questionIndex]
+		if scoredQ.TimeLimit <= 0 && session.AutoAdvance {
+			scoredQ.TimeLimit = int(AutoAdvanceDefaultQuestionSeconds)
+		}
 		awarded, answerIndices, answerValue, guesses, validAnswer := scoreQuizAnswer(
-			session.Questions[questionIndex], data, qWindow, time.Now(), session.Streaks[client.PlayerID], aspect,
+			scoredQ, data, qWindow, time.Now(), session.Streaks[client.PlayerID], aspect,
 		)
 		if !validAnswer {
 			ack(false, "invalid_answer", 0)

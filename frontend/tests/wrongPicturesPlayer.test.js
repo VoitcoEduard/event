@@ -26,7 +26,7 @@ test('player timer auto-submits placed wrong-pictures pins on expiry', () => {
   const script = scriptSetupOf('src/views/QuizPlayerScreen.vue')
 
   assert.match(script, /const autoSubmitOnTimeout = \(\) => \{/)
-  assert.match(script, /timeRemaining\.value = Math\.max\(0, Math\.ceil\(\(deadline - Date\.now\(\)\) \/ 1000\)\)\s+if \(timeRemaining\.value <= 0\) \{\s+clearInterval\(timerInterval\)\s+autoSubmitOnTimeout\(\)/)
+  assert.match(script, /useSmoothCountdown\(\{\s*onExpire:\s*\(\) => \{\s*autoSubmitOnTimeout\(\)/)
 
   assert.match(script, /question\?\.type === 'wrong_pictures'/)
   assert.match(script, /!hasSubmitted\.value/)

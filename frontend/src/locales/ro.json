@@ -356,6 +356,10 @@
       "none": "Niciuna",
       "track_unavailable": "Melodia selectată anterior (indisponibilă)",
       "audio_output": "Ieșire Audio",
+      "auto_advance": "Avansare automată quiz",
+      "auto_advance_hint": "Rulează automat: timer întrebare (implicit 15s) → 3s afișare răspuns corect → întrebarea următoare, cu podiumul la final.",
+      "auto_advance_badge": "Auto (15s → 3s)",
+      "set_all_15s": "Setează toate întrebările la 15s",
       "projector_only": "Doar Proiector",
       "admin_only": "Doar Admin",
       "both": "Ambele"
@@ -671,6 +675,20 @@
       "answer_rejected": "Răspuns respins: {reason}",
       "answer_rejected_retry": "încearcă din nou",
       "answer_confirmed": "Răspuns confirmat"
+    },
+    "timer": {
+      "answering": "Se răspunde",
+      "hurry": "Grăbește-te",
+      "auto_badge": "Auto",
+      "seconds_remaining": "{sec}s rămase",
+      "next_in": "Următoarea întrebare în {sec}s",
+      "results_in": "Rezultatele finale în {sec}s",
+      "locked_badge": "Blocat",
+      "locked_waiting": "Blocat · răspunsul apare în {sec}s",
+      "correct_answer_label": "Răspuns corect",
+      "next_question_label": "Următoarea întrebare",
+      "final_results_label": "Rezultate finale",
+      "next_in_short": "în {sec}s"
     },
     "host": {
       "join_title": "Alătură-te la Quiz!",

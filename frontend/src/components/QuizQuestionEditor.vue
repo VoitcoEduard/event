@@ -527,7 +527,7 @@ const localMaxPoints = computed({
   }
 })
 
-const BASE_TIME_LIMITS = [5, 10, 20, 30, 45, 60, 90, 120]
+const BASE_TIME_LIMITS = [5, 10, 15, 20, 30, 45, 60, 90, 120]
 const timeLimitOptions = computed(() => {
   const options = [...BASE_TIME_LIMITS]
   const current = Number(localQuestion.timeLimit)

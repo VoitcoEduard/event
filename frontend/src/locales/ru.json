@@ -356,6 +356,10 @@
       "none": "Нет",
       "track_unavailable": "Ранее выбранная композиция (недоступна)",
       "audio_output": "Аудиовыход",
+      "auto_advance": "Автоматический режим викторины",
+      "auto_advance_hint": "Идёт автоматически: таймер вопроса (15с по умолчанию) → показ правильного ответа 3с → следующий вопрос, пьедестал в конце.",
+      "auto_advance_badge": "Авто (15с → 3с)",
+      "set_all_15s": "Установить 15с для всех вопросов",
       "projector_only": "Только Проектор",
       "admin_only": "Только Админ",
       "both": "Оба"
@@ -671,6 +675,20 @@
       "answer_rejected": "Ответ отклонён: {reason}",
       "answer_rejected_retry": "попробуйте ещё раз",
       "answer_confirmed": "Ответ подтверждён"
+    },
+    "timer": {
+      "answering": "Идёт ответ",
+      "hurry": "Осталось мало",
+      "auto_badge": "Авто",
+      "seconds_remaining": "Осталось {sec}с",
+      "next_in": "Следующий вопрос через {sec}с",
+      "results_in": "Итоги через {sec}с",
+      "locked_badge": "Принято",
+      "locked_waiting": "Ответ принят · показ ответа через {sec}с",
+      "correct_answer_label": "Правильный ответ",
+      "next_question_label": "Следующий вопрос",
+      "final_results_label": "Финальные итоги",
+      "next_in_short": "через {sec}с"
     },
     "host": {
       "join_title": "Присоединяйтесь к викторине!",

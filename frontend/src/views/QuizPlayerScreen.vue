@@ -58,9 +58,12 @@
       <div class="question-header-area">
         <div class="question-number-badge">{{ currentQuestionIndex + 1 }}</div>
         <h2 class="question-text">{{ currentQuestion?.text }}</h2>
-        <div class="timer-bar">
-          <div class="timer-progress" :style="{ width: (timeRemaining / (currentQuestion?.timeLimit || 20)) * 100 + '%' }"></div>
-        </div>
+        <QuizPromptTimerRail
+          :progress="countdown.progress.value"
+          :seconds="timeRemaining"
+          :is-hurry="countdown.isHurry.value"
+          :is-critical="countdown.isCritical.value"
+        />
       </div>
 
       <div class="carousel-zone">
@@ -95,9 +98,12 @@
       <div class="question-header-area">
         <div class="question-number-badge">{{ currentQuestionIndex + 1 }}</div>
         <h2 class="question-text">{{ currentQuestion?.text }}</h2>
-        <div class="timer-bar">
-          <div class="timer-progress" :style="{ width: (timeRemaining / (currentQuestion?.timeLimit || 20)) * 100 + '%' }"></div>
-        </div>
+        <QuizPromptTimerRail
+          :progress="countdown.progress.value"
+          :seconds="timeRemaining"
+          :is-hurry="countdown.isHurry.value"
+          :is-critical="countdown.isCritical.value"
+        />
       </div>
 
       <div class="wp-interactive-zone-modern" ref="wpOuterContainer">
@@ -133,7 +139,13 @@
       v-else-if="state === States.QUESTION_ACTIVE && isRange"
       class="state-container range-container"
     >
-      <div class="question-prompt-bar">
+      <div class="question-prompt-bar has-prompt-timer">
+        <QuizPromptTimerRail
+          :progress="countdown.progress.value"
+          :seconds="timeRemaining"
+          :is-hurry="countdown.isHurry.value"
+          :is-critical="countdown.isCritical.value"
+        />
         <div class="question-info">
           <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
         </div>
@@ -167,7 +179,13 @@
       v-else-if="state === States.QUESTION_ACTIVE && isNumber"
       class="state-container number-container"
     >
-      <div class="question-prompt-bar">
+      <div class="question-prompt-bar has-prompt-timer">
+        <QuizPromptTimerRail
+          :progress="countdown.progress.value"
+          :seconds="timeRemaining"
+          :is-hurry="countdown.isHurry.value"
+          :is-critical="countdown.isCritical.value"
+        />
         <div class="question-info">
           <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
         </div>
@@ -201,7 +219,13 @@
     </div>
 
     <div v-else-if="state === States.QUESTION_ACTIVE" class="state-container question-container">
-      <div class="question-prompt-bar">
+      <div class="question-prompt-bar has-prompt-timer">
+        <QuizPromptTimerRail
+          :progress="countdown.progress.value"
+          :seconds="timeRemaining"
+          :is-hurry="countdown.isHurry.value"
+          :is-critical="countdown.isCritical.value"
+        />
         <div class="question-info">
           <div class="q-number">{{ currentQuestionIndex + 1 }}</div>
         </div>
@@ -233,8 +257,13 @@
                <AppIcon class="shape-icon" :name="shape" :size="28" />
                <span v-if="isTrueFalse" class="tf-label">{{ idx === 0 ? $t('quiz.player.true') : $t('quiz.player.false') }}</span>
                <span v-else-if="currentQuestion?.answers?.[idx]" class="answer-text">{{ currentQuestion.answers[idx] }}</span>
+               <span v-if="autoAdvance && hasSubmitted && isSelected(idx) && !isMultiSelect" class="mob-locked-tag">{{ $t('quiz.timer.locked_badge') }}</span>
             </div>
          </button>
+      </div>
+
+      <div v-if="autoAdvance && hasSubmitted" class="mob-status-note" role="status">
+        {{ answerStatus || $t('quiz.timer.locked_waiting', { sec: timeRemaining }) }}
       </div>
 
       <div v-if="isMultiSelect && !hasSubmitted" class="action-bar">
@@ -270,7 +299,7 @@
     <div v-else-if="state === States.RESULTS" class="state-container result-container" :class="isCorrect ? 'bg-correct' : 'bg-wrong'">
        <div class="result-content">
           <div class="result-icon" :class="isCorrect ? 'icon-correct' : 'icon-wrong'"><AppIcon :name="isCorrect ? 'check' : 'close'" :size="52" /></div>
-          <h1 class="result-title">{{ isCorrect ? $t('quiz.player.correct') : $t('quiz.player.incorrect') }}</h1>
+          <h1 class="result-title">{{ resultHeadline }}</h1>
 
           <div class="score-summary">
              <div class="score-delta" v-if="isCorrect">
@@ -282,6 +311,23 @@
              </div>
           </div>
 
+          <div v-if="autoAdvance && revealedAnswerText" class="mob-correct-answer-card">
+            <span class="mob-correct-answer-card__label">{{ $t('quiz.timer.correct_answer_label') }}</span>
+            <div class="mob-correct-pill">
+              <AppIcon name="check" :size="16" />
+              <span>{{ revealedAnswerText }}</span>
+            </div>
+          </div>
+
+       </div>
+       <div v-if="autoAdvance" class="mob-next-banner" role="timer">
+          <div class="mob-next-banner__row">
+            <span>{{ isLastQuestion ? $t('quiz.timer.final_results_label') : $t('quiz.timer.next_question_label') }}</span>
+            <span>{{ $t('quiz.timer.next_in_short', { sec: revealRemainingLabel }) }}</span>
+          </div>
+          <div class="mob-next-banner__track">
+            <div class="mob-next-banner__fill" :style="{ width: `${revealCountdown.progress.value * 100}%` }"></div>
+          </div>
        </div>
        <div class="footer-score">
           {{ $t('quiz.player.total_score', { score: score.toLocaleString() }) }}
@@ -329,6 +375,8 @@ import HorizontalCarousel from '../components/HorizontalCarousel.vue'
 import MapCoordinatePicker from '../components/MapCoordinatePicker.vue'
 import WrongPictureAnswerReview from '../components/WrongPictureAnswerReview.vue'
 import AppIcon from '../components/AppIcon.vue'
+import QuizPromptTimerRail from '../components/QuizPromptTimerRail.vue'
+import { useSmoothCountdown } from '../composables/useSmoothCountdown'
 import { questionCache } from '../utils/questionCache'
 import { signalQueue } from '../utils/signalQueue'
 import * as appUtils from '../utils'
@@ -389,7 +437,57 @@ const formattedRank = computed(() => {
 })
 const timeRemaining = ref(5)
 const explainTimeRemaining = ref(0)
+const autoAdvance = ref(false)
+const serverTotalQuestions = ref(0)
 const numberValue = ref(null)
+
+const countdown = useSmoothCountdown({
+    onExpire: () => {
+        autoSubmitOnTimeout()
+    }
+})
+const revealCountdown = useSmoothCountdown()
+
+watch(() => countdown.remainingSec.value, (sec) => {
+    if (state.value === States.QUESTION_ACTIVE) {
+        timeRemaining.value = sec
+    }
+})
+
+const isLastQuestion = computed(() => (
+    serverTotalQuestions.value > 0 && currentQuestionIndex.value >= serverTotalQuestions.value - 1
+))
+const revealRemainingLabel = computed(() => (revealCountdown.remainingMs.value / 1000).toFixed(1))
+const resultHeadline = computed(() => {
+    if (isCorrect.value) return t('quiz.player.correct')
+    if (autoAdvance.value && !hasSubmitted.value) return t('quiz.player.times_up')
+    return t('quiz.player.incorrect')
+})
+const revealedAnswerText = computed(() => {
+    const q = currentQuestion.value
+    if (!q) return ''
+    if (q.type === 'true_false') {
+        return q.correctIndex === 0 ? t('quiz.player.true') : (q.correctIndex === 1 ? t('quiz.player.false') : '')
+    }
+    if (q.type === 'multi_select' && Array.isArray(q.correctIndices) && Array.isArray(q.answers)) {
+        return q.correctIndices.map(idx => q.answers[idx]).filter(Boolean).join(', ')
+    }
+    if (q.type === 'number' && q.correctNumber !== undefined && q.correctNumber !== null) {
+        return String(q.correctNumber)
+    }
+    if (q.type === 'range' && q.correctValue !== undefined && q.correctValue !== null) {
+        const unit = q.rangeConfig?.unit ? ` ${q.rangeConfig.unit}` : ''
+        return `${q.correctValue}${unit}`
+    }
+    if (q.type === 'correct_picture' && Number.isInteger(q.correctIndex)) {
+        const opt = q.imageOptions?.[q.correctIndex]
+        return opt?.label || t('solo.play.picture_option_number', { number: q.correctIndex + 1 })
+    }
+    if (Array.isArray(q.answers) && Number.isInteger(q.correctIndex) && q.answers[q.correctIndex]) {
+        return q.answers[q.correctIndex]
+    }
+    return ''
+})
 
 const preselectedIndex = ref(0)
 const isSubmitting = ref(false)
@@ -638,6 +736,7 @@ const handleAnswerClick = (idx) => {
             selectedIndices.value.push(idx)
         }
     } else {
+        selectedAnswer.value = idx
         submitAnswer(idx)
     }
 }
@@ -662,8 +761,10 @@ const submitAnswer = (answerData) => {
     if (hasSubmitted.value) return
     if (!questionCache.get(currentQuestionIndex.value)) return
     hasSubmitted.value = true
-    clearInterval(timerInterval)
-    transition(States.ANSWERED)
+    if (!autoAdvance.value) {
+        countdown.stop()
+        transition(States.ANSWERED)
+    }
 
     validateAndScore(answerData)
 }
@@ -677,7 +778,6 @@ const goHome = () => {
     router.push({ path: '/event', query: { id: eventId } })
 }
 
-let timerInterval
 let explainTimerInterval
 let confirmSelectionTimeout = null
 
@@ -709,17 +809,9 @@ const validateAndScore = (answerData) => {
 }
 
 const startLocalTimer = (timeLimit, serverDeadline = 0, serverNow = 0) => {
-    clearInterval(timerInterval)
     timeRemaining.value = timeLimit
-	const offset = serverNow ? serverNow - Date.now() : 0
-    const deadline = serverDeadline ? serverDeadline - offset : Date.now() + timeLimit * 1000
-    timerInterval = setInterval(() => {
-        timeRemaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-        if (timeRemaining.value <= 0) {
-            clearInterval(timerInterval)
-            autoSubmitOnTimeout()
-        }
-    }, 1000)
+    countdown.start(timeLimit, serverDeadline, serverNow)
+    timeRemaining.value = countdown.remainingSec.value
 }
 
 const autoSubmitOnTimeout = () => {
@@ -730,6 +822,9 @@ const autoSubmitOnTimeout = () => {
         wpGuesses.value.some((guess) => guess.isPlaced)
     ) {
         submitWrongPictures()
+        return
+    }
+    if (autoAdvance.value && hasSubmitted.value) {
         return
     }
     streak.value = streakAfterTimeout({ hasSubmitted: hasSubmitted.value, streak: streak.value })
@@ -758,7 +853,8 @@ onMounted(async () => {
     quizWS.on('cmd:error', (payload) => {
         if (!['join_closed', 'join_failed', 'invalid_identity', 'upgrade_required'].includes(payload?.code)) return
         joinError.value = payload.message
-        clearInterval(timerInterval)
+        countdown.stop()
+        revealCountdown.stop()
         clearInterval(explainTimerInterval)
         clearTimeout(confirmSelectionTimeout)
         quizWS.disconnect()
@@ -766,8 +862,17 @@ onMounted(async () => {
 
     quizWS.on('cmd:state', (payload) => {
         const newState = payload.state
+        if (typeof payload.autoAdvance === 'boolean') {
+            autoAdvance.value = payload.autoAdvance
+        }
+        if (typeof payload.totalQuestions === 'number' && payload.totalQuestions > 0) {
+            serverTotalQuestions.value = payload.totalQuestions
+        }
 		if (newState === States.LOBBY && payload.reset === true) {
-			clearInterval(timerInterval)
+			countdown.stop()
+			revealCountdown.stop()
+			autoAdvance.value = false
+			serverTotalQuestions.value = 0
 			clearInterval(explainTimerInterval)
 			clearTimeout(confirmSelectionTimeout)
 			confirmSelectionTimeout = null
@@ -808,7 +913,10 @@ onMounted(async () => {
 			questionCacheVersion.value++
 		}
 		if (newState !== States.QUESTION_ACTIVE || questionChanged) {
-			clearInterval(timerInterval)
+			countdown.stop()
+		}
+		if (newState !== States.RESULTS) {
+			revealCountdown.stop()
 		}
 		if (newState !== States.QUESTION_PRESENTING) {
 			clearInterval(explainTimerInterval)
@@ -872,9 +980,11 @@ onMounted(async () => {
             transition(newState, payload, { authoritative: true })
 
             if (newState === States.QUESTION_ACTIVE) {
-				 startLocalTimer(payload?.timeLimit || 20, payload?.deadline, payload?.serverNow)
+				 startLocalTimer(payload?.timeLimit || (autoAdvance.value ? 15 : 20), payload?.deadline, payload?.serverNow)
             } else if (newState === States.QUESTION_PRESENTING) {
                  startExplainTimer(payload?.timeLimit || 5)
+            } else if (newState === States.RESULTS && autoAdvance.value) {
+                 revealCountdown.start(payload?.timeLimit || 3, payload?.deadline, payload?.serverNow)
             }
         } else {
             console.warn('Invalid state transition attempted:', state.value, '->', newState)
@@ -957,6 +1067,12 @@ onMounted(async () => {
 	quizWS.on('disconnect', () => { connectionReady.value = false })
 
     quizWS.on('state:update', (session) => {
+        if (typeof session.autoAdvance === 'boolean') {
+            autoAdvance.value = session.autoAdvance
+        }
+        if (typeof session.totalQuestions === 'number' && session.totalQuestions > 0) {
+            serverTotalQuestions.value = session.totalQuestions
+        }
         const playersMap = session.Players || session.players
         if (!playersMap) return
 
@@ -977,7 +1093,8 @@ onMounted(async () => {
 
 onUnmounted(() => {
     aspectLoadGeneration++
-    clearInterval(timerInterval)
+    countdown.stop()
+    revealCountdown.stop()
     clearInterval(explainTimerInterval)
     clearTimeout(confirmSelectionTimeout)
     quizWS.disconnect()
@@ -1221,12 +1338,14 @@ onUnmounted(() => {
 }
 
 .question-prompt-bar {
+    position: relative;
+    overflow: hidden;
     width: 100%;
     max-width: 760px;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 15px;
+    padding: 13px 15px 17px;
     box-sizing: border-box;
     flex-shrink: 0;
     background: var(--app-card);
@@ -1237,7 +1356,7 @@ onUnmounted(() => {
 }
 
 .question-info {
-    position: static;
+    position: relative;
     flex-shrink: 0;
     background: var(--app-accent-soft);
     border: 1px solid var(--app-accent-border);
@@ -1251,10 +1370,12 @@ onUnmounted(() => {
     font-size: 0.95rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    z-index: 2;
+    z-index: 1;
 }
 
 .player-question-text {
+    position: relative;
+    z-index: 1;
     margin: 0;
     flex: 1;
     font-size: clamp(1rem, 2.3vw, 1.25rem);
@@ -1623,6 +1744,106 @@ onUnmounted(() => {
     font-weight: 800;
 }
 
+.mob-locked-tag {
+    margin-left: auto;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--app-accent-solid);
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.mob-status-note {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--app-muted);
+    background: var(--app-card);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    padding: 8px 14px;
+    box-shadow: var(--app-shadow-soft);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.mob-correct-answer-card {
+    width: min(100%, 340px);
+    background: var(--app-card);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-lg);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+    box-shadow: var(--app-shadow-soft);
+}
+
+.mob-correct-answer-card__label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--app-dim);
+}
+
+.mob-correct-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--app-mint-bg);
+    border: 1.5px solid color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
+    color: var(--app-mint-ink);
+    font-size: 0.96rem;
+    font-weight: 800;
+}
+
+.mob-next-banner {
+    width: min(100%, 340px);
+    background: var(--app-card);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-lg);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: var(--app-shadow-soft);
+}
+
+.mob-next-banner__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--app-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.mob-next-banner__track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--app-surface);
+    overflow: hidden;
+}
+
+.mob-next-banner__fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--app-mint-ink);
+    transition: width 110ms linear;
+}
+
 .footer-score {
     padding: 11px 22px;
     background: var(--app-card);
@@ -1827,13 +2048,14 @@ onUnmounted(() => {
 
 .question-header-area {
     flex: 0 0 auto;
-    padding: calc(52px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px));
+    padding: calc(52px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 18px max(16px, env(safe-area-inset-left, 0px));
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 6px;
     position: relative;
+    overflow: hidden;
     width: 100%;
     z-index: 20;
     background: var(--app-card);
@@ -1842,6 +2064,8 @@ onUnmounted(() => {
 }
 
 .question-number-badge {
+    position: relative;
+    z-index: 1;
     background: var(--app-accent-soft);
     border: 1px solid var(--app-accent-border);
     color: var(--app-accent-deep);
@@ -1853,6 +2077,8 @@ onUnmounted(() => {
 }
 
 .question-text {
+    position: relative;
+    z-index: 1;
     font-size: 1.12rem;
     font-weight: 800;
     letter-spacing: -0.015em;

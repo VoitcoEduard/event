@@ -83,6 +83,7 @@ type QuizHub struct {
 	eventByModule   func(context.Context, string) (*models.Event, error)
 	eventByID       func(context.Context, string) (*models.Event, error)
 	teamsByEvent    func(context.Context, string) ([]models.Team, error)
+	saveQuiz        func(*models.QuizSession) error
 	saveTeams       func(string, string, string) (*models.TeamResult, error)
 	clients         map[*Client]bool
 	closed          bool
@@ -287,6 +288,9 @@ func NewQuizHub(deps Dependencies) *QuizHub {
 	}
 	if deps.Teams != nil {
 		h.teamsByEvent = deps.Teams.GetByEventID
+	}
+	if deps.QuizResults != nil {
+		h.saveQuiz = h.saveQuizResults
 	}
 	h.saveTeams = h.saveTeamResults
 	return h
@@ -560,6 +564,7 @@ func publicSessionMessage(message interface{}, original []byte, session *models.
 		"players": players, "rank": rank,
 		"answerCounts": s.AnswerCounts, "answeredCount": len(s.AnsweredPlayerIDs),
 		"questionWindows": s.QuestionWindows, "startTime": s.StartTime,
+		"autoAdvance": s.AutoAdvance,
 	}})
 	if err != nil {
 		return nil
@@ -658,8 +663,7 @@ func (h *QuizHub) UpdateSession(moduleID string, updater func(*models.QuizSessio
 	session, ok := h.sessions[moduleID]
 	if ok && session.State != "finishing" {
 		updater(session)
-		if timer := h.quizTimers[moduleID]; timer != nil &&
-			(session.State != "question-presenting" || timer.runID != session.RunID || timer.index != session.CurrentIndex) {
+		if timer := h.quizTimers[moduleID]; timer != nil && !h.timerCompatibleLocked(session, timer) {
 			h.cancelQuizTransitionLocked(moduleID)
 		}
 		h.broadcastToSessionLocked(moduleID, ServerMessage{
@@ -721,6 +725,7 @@ func (h *QuizHub) resetSessionLocked(moduleID string) {
 	session.Batches = nil
 	session.QuestionWindows = nil
 	session.StartTime = 0
+	session.AutoAdvance = false
 
 	h.broadcastToSessionLocked(moduleID, ServerMessage{
 		Type:    "cmd:state",

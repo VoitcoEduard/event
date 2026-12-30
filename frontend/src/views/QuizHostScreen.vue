@@ -12,7 +12,17 @@
       </div>
       <AdminThemeToggle variant="inline" />
     </header>
-    
+
+    <QuizTimerEdgeBar
+      v-if="showStageTimerBar"
+      theme="adaptive"
+      :progress="stageTimerProgress"
+      :duration-sec="stageTimerDuration"
+      :phase="stageTimerPhase"
+      :is-hurry="gameState === 'question-active' && countdown.isHurry.value"
+      :is-critical="gameState === 'question-active' && countdown.isCritical.value"
+    />
+
     <main v-if="gameState === 'lobby'" class="state-container lobby-container">
       <div class="lobby-header">
         <h1 class="game-title">{{ $t('quiz.host.join_title') }}</h1>
@@ -72,13 +82,46 @@
 
     <div v-else-if="gameState === 'question-active' || gameState === 'question-presenting'" class="state-container question-container">
       <div class="question-header">
-        <div class="timer" :class="{ 'timer-low': timeRemaining <= 5 }" v-if="gameState === 'question-active'">
-          {{ timeRemaining }}
-        </div>
-        <div class="timer" v-else-if="gameState === 'question-presenting'" :style="explainTimeRemaining > 0 ? '' : 'font-size: 1.5rem'">
-          {{ explainTimeRemaining > 0 ? explainTimeRemaining : $t('quiz.player.get_ready') }}
+        <div class="question-header-left">
+          <QuizTimerRing
+            theme="adaptive"
+            :progress="stageTimerProgress"
+            :phase="stageTimerPhase"
+            :is-hurry="gameState === 'question-active' && countdown.isHurry.value"
+            :is-critical="gameState === 'question-active' && countdown.isCritical.value"
+            :size="62"
+          >
+            <div class="timer" :class="{ 'timer-low': gameState === 'question-active' && timeRemaining <= 5 }" v-if="gameState === 'question-active'">
+              {{ timeRemaining }}
+            </div>
+            <div class="timer timer--presenting" v-else-if="gameState === 'question-presenting'" :style="explainTimeRemaining > 0 ? '' : 'font-size: 0.9rem'">
+              {{ explainTimeRemaining > 0 ? explainTimeRemaining : $t('quiz.player.get_ready') }}
+            </div>
+          </QuizTimerRing>
+          <div class="quiz-phase-meta">
+            <div class="quiz-phase-meta__row">
+              <span
+                class="quiz-phase-badge"
+                :class="{ 'is-hurry': gameState === 'question-active' && timeRemaining <= 5 }"
+              >
+                {{ gameState === 'question-presenting' ? $t('quiz.player.get_ready') : (timeRemaining <= 5 ? $t('quiz.timer.hurry') : $t('quiz.timer.answering')) }}
+              </span>
+              <span v-if="autoAdvance" class="quiz-auto-chip">{{ $t('quiz.timer.auto_badge') }}</span>
+            </div>
+            <span class="quiz-phase-sub" v-if="gameState === 'question-active'">
+              {{ $t('quiz.timer.seconds_remaining', { sec: timeRemaining }) }}
+            </span>
+          </div>
         </div>
         <div class="question-header-right">
+          <div v-if="showStepPips" class="quiz-step-pips" aria-hidden="true">
+            <span
+              v-for="n in totalQuestions"
+              :key="n"
+              class="quiz-step-pip"
+              :class="{ 'is-done': n - 1 < currentQuestionIndex, 'is-current': n - 1 === currentQuestionIndex }"
+            ></span>
+          </div>
           <div class="answer-counter-widget">
             <div class="counter-value">{{ totalAnswered }}</div>
             <div class="counter-label">{{ $t('quiz.host.answers_label') }}</div>
@@ -159,7 +202,7 @@
                 :class="getAnswerColorClass(idx)"
                 v-show="!isTrueFalse || idx < 2"
             >
-                <AppIcon class="answer-icon" :name="getShapeIcon(idx)" :size="28" aria-hidden="true" />
+                <span class="answer-shape-chip"><AppIcon class="answer-icon" :name="getShapeIcon(idx)" :size="24" aria-hidden="true" /></span>
                 <div class="answer-text" :style="{ fontSize: getAnswerFontSize(answer) }">{{ isTrueFalse ? (idx === 0 ? $t('quiz.player.true') : $t('quiz.player.false')) : answer }}</div>
             </div>
           </template>
@@ -168,14 +211,44 @@
       
       <div class="host-controls">
          <button v-if="timeRemaining > 0" type="button" class="control-btn" @click="endQuestionEarly">{{ $t('quiz.host.skip_timer') }}</button>
-         <button v-else type="button" class="control-btn primary" @click="goToResults">{{ $t('quiz.host.go_to_results') }}</button>
+         <button v-else-if="!autoAdvance" type="button" class="control-btn primary" @click="goToResults">{{ $t('quiz.host.go_to_results') }}</button>
       </div>
     </div>
 
     <div v-else-if="gameState === 'results'" class="state-container results-container-new">
        <div class="results-content-wrapper">
          <div class="question-header" style="margin-bottom: 1rem;">
-             <div class="results-mode-title">{{ $t('quiz.host.results_title', { num: currentQuestionIndex + 1 }) }}</div>
+             <div class="question-header-left">
+               <QuizTimerRing
+                 v-if="autoAdvance"
+                 theme="adaptive"
+                 :progress="revealCountdown.progress.value"
+                 phase="reveal"
+                 :size="54"
+               >
+                 <div class="timer timer--reveal">{{ revealDisplaySeconds }}</div>
+               </QuizTimerRing>
+               <div class="quiz-phase-meta">
+                 <div class="results-mode-title">{{ $t('quiz.host.results_title', { num: currentQuestionIndex + 1 }) }}</div>
+                 <div v-if="autoAdvance" class="quiz-next-inline">
+                   <span>{{ isLastQuestion ? $t('quiz.timer.results_in', { sec: revealRemainingLabel }) : $t('quiz.timer.next_in', { sec: revealRemainingLabel }) }}</span>
+                   <span class="quiz-next-inline__track">
+                     <span class="quiz-next-inline__fill" :style="{ width: `${revealCountdown.progress.value * 100}%` }"></span>
+                   </span>
+                 </div>
+               </div>
+             </div>
+             <div class="question-header-right">
+               <div v-if="showStepPips" class="quiz-step-pips" aria-hidden="true">
+                 <span
+                   v-for="n in totalQuestions"
+                   :key="n"
+                   class="quiz-step-pip"
+                   :class="{ 'is-done': n - 1 <= currentQuestionIndex }"
+                 ></span>
+               </div>
+               <div class="question-counter">{{ currentQuestionIndex + 1 }} / {{ totalQuestions }}</div>
+             </div>
          </div>
 
          <div v-if="isCorrectPicture" class="correct-picture-results-host">
@@ -325,9 +398,9 @@
                   ]"
                   v-show="!isTrueFalse || idx < 2"
                 >
-                  <AppIcon class="answer-icon" :name="getShapeIcon(idx)" :size="28" aria-hidden="true" />
+                  <span class="answer-shape-chip"><AppIcon class="answer-icon" :name="getShapeIcon(idx)" :size="24" aria-hidden="true" /></span>
                   <div class="answer-text" :style="{ fontSize: getAnswerFontSize(answer) }">{{ isTrueFalse ? (idx === 0 ? $t('quiz.player.true') : $t('quiz.player.false')) : answer }}</div>
-                  <AppIcon v-if="isAnswerCorrect(idx)" class="result-check-icon" name="check" :size="18" aria-hidden="true" />
+                  <AppIcon v-if="isAnswerCorrect(idx)" class="result-check-icon" name="check" :size="20" aria-hidden="true" />
                 </div>
             </div>
           </div>
@@ -335,7 +408,7 @@
 
        <div class="host-controls">
          <button type="button" class="control-btn primary" @click="nextState">
-           {{ $t('quiz.host.show_leaderboard') }}
+           {{ autoAdvance ? (isLastQuestion ? $t('quiz.host.end_quiz') : $t('quiz.host.next_question')) : $t('quiz.host.show_leaderboard') }}
          </button>
        </div>
     </div>
@@ -464,6 +537,9 @@ import { copyTextToClipboard } from '../utils/clipboard'
 import WrongPictureTargetCrop from '../components/WrongPictureTargetCrop.vue'
 import AppIcon from '../components/AppIcon.vue'
 import AdminThemeToggle from '../components/AdminThemeToggle.vue'
+import QuizTimerEdgeBar from '../components/QuizTimerEdgeBar.vue'
+import QuizTimerRing from '../components/QuizTimerRing.vue'
+import { useSmoothCountdown } from '../composables/useSmoothCountdown'
 import { session, isHostOrAbove } from '../session'
 import { endQuickGame } from '../services/quickGames'
 
@@ -504,7 +580,53 @@ const questions = ref([])
 const currentQuestionIndex = ref(0)
 const timeRemaining = ref(20)
 const explainTimeRemaining = ref(0)
-const answerCounts = ref({ 0: 0, 1: 0, 2: 0, 3: 0 }) 
+const autoAdvance = ref(false)
+const answerCounts = ref({ 0: 0, 1: 0, 2: 0, 3: 0 })
+
+const countdown = useSmoothCountdown({
+    onExpire: () => {
+        if (gameState.value === 'question-active' && !autoAdvance.value) {
+            goToResults()
+        }
+    }
+})
+const explainCountdown = useSmoothCountdown()
+const revealCountdown = useSmoothCountdown()
+
+watch(() => countdown.remainingSec.value, (sec) => {
+    if (gameState.value === 'question-active') {
+        timeRemaining.value = sec
+    }
+})
+watch(() => explainCountdown.remainingSec.value, (sec) => {
+    if (gameState.value === 'question-presenting') {
+        explainTimeRemaining.value = sec
+    }
+})
+
+const showStageTimerBar = computed(() => (
+    gameState.value === 'question-presenting' ||
+    gameState.value === 'question-active' ||
+    (gameState.value === 'results' && autoAdvance.value)
+))
+const showStepPips = computed(() => totalQuestions.value > 0 && totalQuestions.value <= 20)
+const stageTimerPhase = computed(() => {
+    if (gameState.value === 'results') return 'reveal'
+    if (gameState.value === 'question-presenting') return 'presenting'
+    return 'active'
+})
+const stageTimerProgress = computed(() => {
+    if (gameState.value === 'results') return revealCountdown.progress.value
+    if (gameState.value === 'question-presenting') return explainCountdown.progress.value
+    return countdown.progress.value
+})
+const stageTimerDuration = computed(() => {
+    if (gameState.value === 'results') return revealCountdown.durationSec.value || 3
+    if (gameState.value === 'question-presenting') return explainCountdown.durationSec.value || 5
+    return countdown.durationSec.value || (currentQuestion.value?.timeLimit || (autoAdvance.value ? 15 : 20))
+})
+const revealRemainingLabel = computed(() => (revealCountdown.remainingMs.value / 1000).toFixed(1))
+const revealDisplaySeconds = computed(() => Math.max(1, Math.ceil(revealCountdown.remainingMs.value / 1000)))
 const playerSignals = ref([])
 const realTimeAnsweredCount = ref(0)
 const totalAnswered = computed(() => {
@@ -772,37 +894,21 @@ const isAnswerCorrect = (idx) => {
   return q.correctIndex === idx
 }
 
-let timerInterval
-let explainTimerInterval
-
-const startLocalTimer = (duration) => {
-    clearInterval(timerInterval)
+const startLocalTimer = (duration, deadline = 0, serverNow = 0) => {
     timeRemaining.value = duration
-    const deadline = Date.now() + duration * 1000
     if (gameState.value !== 'question-active') return
-    
-    timerInterval = setInterval(() => {
-        timeRemaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-        if (timeRemaining.value === 0) {
-            clearInterval(timerInterval)
-            if (gameState.value === 'question-active') {
-                goToResults()
-            }
-        }
-    }, 1000)
+    countdown.start(duration, deadline, serverNow)
+    timeRemaining.value = countdown.remainingSec.value
 }
 
 const startExplainTimer = (duration) => {
-    clearInterval(explainTimerInterval)
     explainTimeRemaining.value = duration
-    if (duration <= 0) return
-    const deadline = Date.now() + duration * 1000
-    explainTimerInterval = setInterval(() => {
-        explainTimeRemaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-        if (explainTimeRemaining.value === 0) {
-            clearInterval(explainTimerInterval)
-        }
-    }, 1000)
+    if (duration <= 0) {
+        explainCountdown.stop()
+        return
+    }
+    explainCountdown.start(duration)
+    explainTimeRemaining.value = explainCountdown.remainingSec.value
 }
 
 const startQuiz = () => {
@@ -819,6 +925,14 @@ const goToResults = () => {
 
 const nextState = () => {
     if (gameState.value === 'results') {
+        if (autoAdvance.value) {
+            if (isLastQuestion.value) {
+                quizWS.send('host:end_quiz', { moduleId })
+            } else {
+                quizWS.send('host:next_question', { moduleId })
+            }
+            return
+        }
         quizWS.send('host:show_leaderboard', { moduleId })
     } else if (gameState.value === 'leaderboard') {
         if (isLastQuestion.value) {
@@ -953,6 +1067,7 @@ onMounted(async () => {
             }
             backgroundMusicUrl.value = mod.data.backgroundMusicUrl || ''
             audioOutput.value = mod.data.audioOutput || 'projector'
+            autoAdvance.value = Boolean(mod.data.autoAdvance)
             manageAudioPlayback()
         }
     } catch (e) {
@@ -976,28 +1091,50 @@ onMounted(async () => {
         const prevState = gameState.value
         const prevIndex = currentQuestionIndex.value
         gameState.value = payload.state
+        if (typeof payload.autoAdvance === 'boolean') {
+            autoAdvance.value = payload.autoAdvance
+        }
         
         if (payload.currentIndex !== undefined) {
             currentQuestionIndex.value = payload.currentIndex
         }
+        const questionChanged = payload.currentIndex !== undefined && payload.currentIndex !== prevIndex
         
         if (payload.state === 'question-active') {
-            if (prevState !== 'question-active' || (payload.currentIndex !== undefined && payload.currentIndex !== prevIndex)) {
-                startLocalTimer(currentQuestion.value?.timeLimit || 20)
+            explainCountdown.stop()
+            revealCountdown.stop()
+            if (prevState !== 'question-active' || questionChanged) {
+                if (questionChanged || prevState === 'results' || prevState === 'lobby') {
+                    realTimeAnsweredCount.value = 0
+                    answerCounts.value = { 0: 0, 1: 0, 2: 0, 3: 0 }
+                    playerSignals.value = []
+                }
+                const limit = payload.timeLimit || currentQuestion.value?.timeLimit || (autoAdvance.value ? 15 : 20)
+                startLocalTimer(limit, payload.deadline, payload.serverNow)
             }
         } else if (payload.state === 'question-presenting') {
-            clearInterval(timerInterval)
+            countdown.stop()
+            revealCountdown.stop()
             if (currentQuestionIndex.value === 0) {
                 displayedScores.value = {}
             }
-            timeRemaining.value = currentQuestion.value?.timeLimit || 20
+            timeRemaining.value = currentQuestion.value?.timeLimit || (autoAdvance.value ? 15 : 20)
             startExplainTimer(payload.timeLimit || 5)
             realTimeAnsweredCount.value = 0
             answerCounts.value = { 0: 0, 1: 0, 2: 0, 3: 0 }
             playerSignals.value = []
+        } else if (payload.state === 'results') {
+            countdown.stop()
+            explainCountdown.stop()
+            if (autoAdvance.value) {
+                revealCountdown.start(payload.timeLimit || 3, payload.deadline, payload.serverNow)
+            } else {
+                revealCountdown.stop()
+            }
         } else {
-            clearInterval(timerInterval)
-            clearInterval(explainTimerInterval)
+            countdown.stop()
+            explainCountdown.stop()
+            revealCountdown.stop()
         }
         
         if ((payload.state === 'get-ready' || payload.state === 'question-presenting') && 
@@ -1045,6 +1182,9 @@ onMounted(async () => {
              realTimeAnsweredCount.value = playerSignals.value.length
         }
 
+        if (typeof session.autoAdvance === 'boolean') {
+            autoAdvance.value = session.autoAdvance
+        }
         if (session.AnswerCounts || session.answerCounts) {
              const counts = session.AnswerCounts || session.answerCounts
              answerCounts.value = {
@@ -1063,8 +1203,9 @@ onUnmounted(() => {
     clearTimeout(revealTimer)
     stopLeaderboardFrames()
     stopped = true
-    clearInterval(timerInterval)
-    clearInterval(explainTimerInterval)
+    countdown.stop()
+    explainCountdown.stop()
+    revealCountdown.stop()
     preloader.clear()
     quizWS.disconnect()
     quizWS.clearHandlers()

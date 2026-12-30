@@ -356,6 +356,10 @@
       "none": "None",
       "track_unavailable": "Previously selected track (unavailable)",
       "audio_output": "Audio Output",
+      "auto_advance": "Auto-advance quiz",
+      "auto_advance_hint": "Runs automatically: question timer (15s default) → 3s answer reveal → next question, with the final podium at the end.",
+      "auto_advance_badge": "Auto (15s → 3s)",
+      "set_all_15s": "Set all questions to 15s",
       "projector_only": "Projector Only",
       "admin_only": "Admin Only",
       "both": "Both"
@@ -671,6 +675,20 @@
       "answer_rejected": "Answer rejected: {reason}",
       "answer_rejected_retry": "please try again",
       "answer_confirmed": "Answer confirmed"
+    },
+    "timer": {
+      "answering": "Answering",
+      "hurry": "Hurry",
+      "auto_badge": "Auto",
+      "seconds_remaining": "{sec}s remaining",
+      "next_in": "Next question in {sec}s",
+      "results_in": "Final results in {sec}s",
+      "locked_badge": "Locked",
+      "locked_waiting": "Locked in · revealing answer in {sec}s",
+      "correct_answer_label": "Correct answer",
+      "next_question_label": "Next question",
+      "final_results_label": "Final results",
+      "next_in_short": "in {sec}s"
     },
     "host": {
       "join_title": "Join the Quiz!",

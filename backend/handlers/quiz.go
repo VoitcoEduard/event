@@ -84,6 +84,7 @@ func (h *Handler) GetQuizState(w http.ResponseWriter, r *http.Request) {
 			"state": session.State, "currentIndex": session.CurrentIndex,
 			"startTime": session.StartTime, "questionWindows": session.QuestionWindows,
 			"totalPlayers": len(session.Players), "answeredCount": len(session.AnsweredPlayerIDs),
+			"autoAdvance": session.AutoAdvance,
 		})
 		return
 	}
@@ -131,6 +132,7 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var questions []models.QuizQuestion
+	var autoAdvance bool
 	foundModule := false
 	for _, mod := range event.Modules {
 		if mod.ID == moduleID {
@@ -150,6 +152,7 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			questions = qData.Questions
+			autoAdvance = qData.AutoAdvance
 			break
 		}
 	}
@@ -169,7 +172,7 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	started, err := h.deps.QuizHub.StartQuizSession(moduleID, eventID, questions, aspects)
+	started, err := h.deps.QuizHub.StartQuizSessionWithMode(moduleID, eventID, questions, aspects, autoAdvance)
 	if err != nil {
 		switch {
 		case errors.Is(err, hub.ErrQuizEventMismatch):

@@ -1307,35 +1307,54 @@ html[data-admin-appearance="true"] .quiz-host-screen .results-mode-title {
 }
 html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked {
   background: var(--admin-surface) !important;
+  border: 1.5px solid var(--admin-border) !important;
   color: var(--admin-text) !important;
   box-shadow: var(--admin-shadow) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-0,
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-false {
-  border-color: #e11d48 !important;
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-0 .answer-shape-chip {
+  background: var(--app-violet-bg) !important;
+  color: var(--app-violet-ink) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-1,
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-true {
-  border-color: #0a84ff !important;
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-1 .answer-shape-chip {
+  background: var(--app-accent-soft) !important;
+  color: var(--app-accent-deep) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-2 {
-  border-color: #d97706 !important;
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-2 .answer-shape-chip {
+  background: var(--app-amber-bg) !important;
+  color: var(--app-amber-ink) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-3 {
-  border-color: #16a34a !important;
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-3 .answer-shape-chip {
+  background: var(--app-peach-bg) !important;
+  color: var(--app-peach-ink) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked :is(.answer-text, .answer-icon) {
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-true .answer-shape-chip {
+  background: var(--app-mint-bg) !important;
+  color: var(--app-mint-ink) !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-false .answer-shape-chip {
+  background: var(--app-rose-bg) !important;
+  color: var(--app-rose-ink) !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked .answer-text {
   color: var(--admin-text) !important;
+  text-shadow: none !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked .answer-icon {
+  color: inherit !important;
   text-shadow: none !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result-correct {
   background: var(--admin-success-soft) !important;
-  border-color: var(--admin-success) !important;
+  border: 2px solid var(--admin-success) !important;
   color: var(--admin-text) !important;
   opacity: 1 !important;
-  box-shadow: 0 0 0 2px var(--admin-success) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-success) 20%, transparent) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result-correct :is(.answer-text, .answer-icon) {
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result-correct .answer-shape-chip {
+  background: var(--admin-success-solid) !important;
+  color: #ffffff !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result-correct .answer-text {
   color: var(--admin-text) !important;
   text-shadow: none !important;
 }
@@ -1346,10 +1365,10 @@ html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result
 html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result-wrong {
   background: var(--admin-surface-subtle) !important;
   border-color: var(--admin-border) !important;
-  opacity: 0.72 !important;
-  filter: grayscale(35%) !important;
+  opacity: 0.4 !important;
+  filter: none !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result-wrong :is(.answer-text, .answer-icon) {
+html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.result-wrong .answer-text {
   color: var(--admin-text-muted) !important;
   text-shadow: none !important;
 }
@@ -1419,6 +1438,20 @@ html[data-admin-appearance="true"] .quiz-host-screen .timer.timer-low {
   background: var(--admin-danger-soft) !important;
   border-color: var(--admin-danger) !important;
   color: var(--admin-danger) !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .quiz-timer-ring .timer {
+  background: transparent !important;
+  border: none !important;
+  color: var(--admin-text) !important;
+  box-shadow: none !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .quiz-timer-ring .timer.timer-low {
+  background: transparent !important;
+  border: none !important;
+  color: var(--admin-danger) !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .quiz-timer-ring .timer.timer--reveal {
+  color: var(--admin-success) !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen .answer-counter-widget {
   background: var(--admin-surface) !important;

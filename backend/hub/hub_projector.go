@@ -35,14 +35,16 @@ func (h *QuizHub) processProjectorJoin(client *Client, msg ClientMessage) {
 			return
 		}
 
+		statePayload := map[string]interface{}{
+			"state":          s.State,
+			"currentIndex":   s.CurrentIndex,
+			"totalQuestions": len(s.Questions),
+			"runId":          s.RunID,
+		}
+		h.cmdStateTimingLocked(moduleID, s, statePayload)
 		jsonMsg, _ := json.Marshal(ServerMessage{
-			Type: "cmd:state",
-			Payload: map[string]interface{}{
-				"state":          s.State,
-				"currentIndex":   s.CurrentIndex,
-				"totalQuestions": len(s.Questions),
-				"runId":          s.RunID,
-			},
+			Type:    "cmd:state",
+			Payload: statePayload,
 		})
 		if !h.sendToClientLocked(client, jsonMsg) {
 			return
@@ -57,6 +59,7 @@ func (h *QuizHub) processProjectorJoin(client *Client, msg ClientMessage) {
 				"players":        s.Players, "answerCounts": s.AnswerCounts,
 				"answeredCount":   len(s.AnsweredPlayerIDs),
 				"questionWindows": s.QuestionWindows, "startTime": s.StartTime,
+				"autoAdvance": s.AutoAdvance,
 			},
 		})
 		if !h.sendToClientLocked(client, jsonMsg2) {

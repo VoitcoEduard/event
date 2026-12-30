@@ -82,6 +82,7 @@ type QuizModuleData struct {
 	BackgroundMusicURL string         `json:"backgroundMusicUrl"`
 	BackgroundMusicID  string         `json:"backgroundMusicId"`
 	AudioOutput        string         `json:"audioOutput"`
+	AutoAdvance        bool           `json:"autoAdvance,omitempty"`
 	AllowAnswerReveal  bool           `json:"allowAnswerReveal,omitempty"`
 	JudgeToken         string         `json:"judgeToken,omitempty"`
 }
@@ -145,6 +146,7 @@ type QuizSession struct {
 	WrongPictureAspects map[int]float64     `json:"-"`
 	QuestionWindows     []QuestionWindow    `json:"questionWindows"`
 	StartTime           int64               `json:"startTime"`
+	AutoAdvance         bool                `json:"autoAdvance,omitempty"`
 
 	Batches []QuestionBatch `json:"-"`
 
