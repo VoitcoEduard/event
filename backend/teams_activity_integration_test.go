@@ -182,7 +182,7 @@ func TestTeamsActivityHTTPAndPersistence(t *testing.T) {
 	if view["myPoints"] != float64(15) || view["totalPoints"] != float64(42) {
 		t.Fatalf("wrong player view %v", view)
 	}
-	eventBody := must(request("GET", "/events/event?userId=anna", "", "", false)).Body.String()
+	eventBody := must(request("GET", "/events/"+eventID+"?userId=anna", "", "", false)).Body.String()
 	for _, secret := range []string{`"participantId"`, `"actorId"`, `"recipients"`, `"requestId"`, `"joinSecret"`} {
 		if strings.Contains(eventBody, secret) {
 			t.Fatalf("event participantStatus leaked %s: %s", secret, eventBody)
