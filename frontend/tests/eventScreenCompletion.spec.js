@@ -96,4 +96,13 @@ describe('EventScreen module completion timer (Bug #10)', () => {
     expect(wrapper.find('.form-module-stub').exists()).toBe(true)
     expect(wrapper.find('.form-module-stub').attributes('data-id')).toBe('f2')
   })
+
+  it('does not expose a legacy user theme selector or theme classes on EventScreen', async () => {
+    localStorage.setItem('userTheme', 'material')
+    wrapper = mount(EventScreen, mountOpts)
+    await flushPromises()
+
+    expect(wrapper.find('.theme-toggle').exists()).toBe(false)
+    expect(wrapper.find('.event-screen').classes()).toEqual(['event-screen'])
+  })
 })

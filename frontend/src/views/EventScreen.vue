@@ -1,10 +1,7 @@
 <template>
-  <div class="event-screen" :class="'theme-' + theme">
+  <div class="event-screen">
     <div class="responsive-wrapper">
       <div class="top-controls">
-        <button @click="toggleTheme" class="theme-toggle" :title="$t('event.toggle_theme')">
-          <AppIcon :name="theme === 'bold' ? 'palette' : 'settings'" :size="20" />
-        </button>
         <div class="language-switcher-container">
           <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
             <option value="en">English</option>
@@ -128,12 +125,6 @@ const readStoredEvent = () => {
   return null
 }
 const currentEvent = ref(readStoredEvent())
-const theme = ref((() => { try { return localStorage.getItem('userTheme') || 'bold' } catch { return 'bold' } })())
-
-const toggleTheme = () => {
-  theme.value = theme.value === 'bold' ? 'material' : 'bold'
-  try { localStorage.setItem('userTheme', theme.value) } catch {  }
-}
 
 const moduleIcon = (type) => ({
   form: 'form',
@@ -325,8 +316,15 @@ const goToMain = () => {
 }
 </script>
 
-<style>
-:root {
+<style scoped>
+
+* {
+  font-family: var(--ops-font);
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.event-screen {
   --bg-primary: var(--ops-bg);
   --bg-secondary: var(--ops-surface);
   --surface-layer: var(--ops-surface-raised);
@@ -337,31 +335,7 @@ const goToMain = () => {
   --gold: var(--ops-amber);
   --radius-main: var(--ops-radius-lg);
   --shadow-main: 0 8px 24px rgba(0, 0, 0, 0.2);
-}
 
-.theme-material {
-  --bg-primary: var(--ops-bg);
-  --bg-secondary: var(--ops-surface);
-  --surface-layer: var(--ops-surface-raised);
-  --accent: var(--ops-blue);
-  --text-main: var(--ops-text);
-  --text-dim: var(--ops-text-muted);
-  --border-solid: var(--ops-border);
-  --gold: var(--ops-amber);
-  --radius-main: var(--ops-radius-md);
-  --shadow-main: 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-</style>
-
-<style scoped>
-
-* {
-  font-family: var(--ops-font);
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.event-screen {
   height: 100vh;
   width: 100vw;
   background: var(--bg-primary);
@@ -384,30 +358,11 @@ const goToMain = () => {
 .top-controls {
   position: relative;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   padding: 14px 20px 8px;
   flex-shrink: 0;
   z-index: 100;
-}
-
-.theme-toggle {
-  background: var(--surface-layer);
-  border: 1px solid var(--border-solid);
-  color: var(--text-main);
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 18px;
-  transition: all 0.2s;
-}
-
-.theme-toggle:hover {
-  border-color: var(--accent);
 }
 
 .language-switcher-container {
