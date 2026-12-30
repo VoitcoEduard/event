@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"time"
 
@@ -120,9 +121,19 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 	if userID != "" {
 		participant, points, err := eventService.ParticipantStatus(r.Context(), id, userID)
 		if err == nil {
-			response.ParticipantStatus = &ParticipantStatusResponse{
+			status := &ParticipantStatusResponse{
 				DisplayName: participant.DisplayName, TotalPoints: points,
 			}
+			if team, teamCacheable, teamErr := h.resolveParticipantTeam(r.Context(), event, userID); teamErr == nil {
+				status.Team = team
+				if !teamCacheable {
+					cacheResponse = false
+				}
+			} else {
+				log.Printf("GetEvent: failed to resolve team status for event %s: %v", id, teamErr)
+				cacheResponse = false
+			}
+			response.ParticipantStatus = status
 		} else {
 			cacheResponse = false
 		}

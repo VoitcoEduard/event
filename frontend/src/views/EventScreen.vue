@@ -1,27 +1,39 @@
 <template>
-  <div class="event-screen">
+  <div class="event-screen" :style="teamStyle">
     <div class="responsive-wrapper">
-      <div class="top-controls">
-        <div class="language-switcher-container">
-          <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
-            <option value="en">English</option>
-            <option value="ru">Русский</option>
-            <option value="ro">Română</option>
-          </select>
-        </div>
-      </div>
-
       <div v-if="!currentEvent" class="error-container">
-        <p class="error-text">{{ $t('event.no_data') }}</p>
-        <button class="back-button" @click="goToMain">{{ $t('event.go_back') }}</button>
+        <div class="error-topbar">
+          <label class="lang-control">
+            <AppIcon name="globe" :size="15" aria-hidden="true" />
+            <select :value="$i18n.locale" :aria-label="$t('event.language_label')" @change="changeLanguage">
+              <option value="en">English</option>
+              <option value="ru">Русский</option>
+              <option value="ro">Română</option>
+            </select>
+            <AppIcon name="chevronDown" :size="14" aria-hidden="true" />
+          </label>
+        </div>
+        <div class="error-body">
+          <p class="error-text">{{ $t('event.no_data') }}</p>
+          <button type="button" class="primary-btn" @click="goToMain">{{ $t('event.go_back') }}</button>
+        </div>
       </div>
 
       <div v-else-if="selectedModule" class="module-view">
         <div class="module-header">
-          <button class="back-link" @click="closeSelectedModule">
-            <AppIcon class="back-arrow" name="arrowLeft" :size="18" />
+          <button type="button" class="back-link" @click="closeSelectedModule">
+            <AppIcon name="arrowLeft" :size="18" aria-hidden="true" />
             <span>{{ $t('event.back_to_event') }}</span>
           </button>
+          <label class="lang-control">
+            <AppIcon name="globe" :size="15" aria-hidden="true" />
+            <select :value="$i18n.locale" :aria-label="$t('event.language_label')" @change="changeLanguage">
+              <option value="en">English</option>
+              <option value="ru">Русский</option>
+              <option value="ro">Română</option>
+            </select>
+            <AppIcon name="chevronDown" :size="14" aria-hidden="true" />
+          </label>
         </div>
         <FormModule
           v-if="selectedModule.type === 'form'"
@@ -33,68 +45,254 @@
         />
       </div>
 
-      <div v-else class="content">
-        <div class="user-profile">
-          <div class="user-main">
-            <div class="avatar">
-              {{ userName ? userName.charAt(0).toUpperCase() : '?' }}
-            </div>
-            <div class="user-details">
-              <h2 class="user-name">{{ userName || $t('event.guest') }}</h2>
-            </div>
-          </div>
-          <div v-if="participantStatus" class="points-badge">
-            <span class="points-value">{{ participantStatus.totalPoints || 0 }}</span>
-              <span class="points-label">{{ $t('event.points_short') }}</span>
-          </div>
-        </div>
-
-        <div class="event-header">
-          <p class="connected-label">{{ $t('event.connected_to') }}</p>
-          <h1 class="event-title">{{ currentEvent.name }}</h1>
-        </div>
-
-        <p v-if="registrationNotice" class="registration-notice">{{ registrationNotice }}</p>
-
-        <div class="list-container">
-          <template v-if="activeModules.length > 0">
-            <p class="section-title">{{ $t('event.active_activities') }}</p>
-            <div
-              v-for="module in activeModules"
-              :key="module.id"
-              class="module-card"
-              @click="selectModule(module)"
+      <main v-else class="content">
+        <header class="event-topbar">
+          <p class="eyebrow">{{ $t('event.eyebrow') }}</p>
+          <div class="topbar-controls">
+            <label class="lang-control">
+              <AppIcon name="globe" :size="15" aria-hidden="true" />
+              <select :value="$i18n.locale" :aria-label="$t('event.language_label')" @change="changeLanguage">
+                <option value="en">English</option>
+                <option value="ru">Русский</option>
+                <option value="ro">Română</option>
+              </select>
+              <AppIcon name="chevronDown" :size="14" aria-hidden="true" />
+            </label>
+            <button
+              ref="leaveBtnRef"
+              type="button"
+              class="leave-icon-btn"
+              :aria-label="$t('event.leave_btn')"
+              :title="$t('event.leave_btn')"
+              @click="openLeaveSheet"
             >
-              <div class="module-icon-box">
-                <AppIcon class="module-emoji" :name="moduleIcon(module.type)" :size="24" />
-              </div>
-              <div class="module-main">
-                <p class="module-name">{{ module.name }}</p>
-                <p class="module-call">{{ $t('event.tap_to_start') }}</p>
-              </div>
-              <AppIcon class="module-arrow" name="arrowRight" :size="20" />
-            </div>
-          </template>
+              <AppIcon name="logOut" :size="18" aria-hidden="true" />
+            </button>
+          </div>
+        </header>
 
-          <template v-else>
-            <div class="waiting-state">
-              <div class="spinner"></div>
-              <p class="wait-title">{{ $t('event.waiting_msg') }}</p>
-              <p class="wait-sub">{{ $t('event.waiting_submsg') }}</p>
+        <h1 class="event-title">{{ currentEvent.name }}</h1>
+        <p class="connection-line">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>{{ $t('event.connected_status') }} · <b>{{ userName || $t('event.guest') }}</b></span>
+        </p>
+
+        <p v-if="registrationNotice" class="registration-notice" role="status">{{ registrationNotice }}</p>
+
+        <section
+          v-if="participantStatus"
+          class="scoreboard"
+          :class="{ 'scoreboard--solo': !team }"
+        >
+          <div class="score-cell score-cell--me">
+            <div class="score-stack">
+              <span class="score-label">{{ $t('event.your_points') }}</span>
+              <span class="score-caption">{{ $t('event.for_whole_event') }}</span>
             </div>
-          </template>
+            <span class="score-value">{{ formatPoints(participantStatus.totalPoints || 0) }}</span>
+          </div>
+
+          <button
+            v-if="team"
+            type="button"
+            class="score-cell score-cell--team"
+            :aria-current="activeTab === 'team' ? 'true' : undefined"
+            :aria-label="$t('event.team_cell_aria', { name: team.name, score: formatPoints(team.score || 0) })"
+            @click="openTeamTab"
+          >
+            <span class="score-label">
+              <i class="team-swatch" aria-hidden="true"></i>
+              <span class="score-label-text">{{ $t('event.team_prefix') }} · {{ team.name }}</span>
+            </span>
+            <span class="score-value">{{ formatPoints(team.score || 0) }}</span>
+            <span class="score-caption score-caption--link">
+              <span>{{ $t('event.my_team') }}</span>
+              <AppIcon name="chevronRight" :size="14" aria-hidden="true" />
+            </span>
+          </button>
+        </section>
+
+        <div
+          v-if="team"
+          class="segmented-tabs"
+          role="tablist"
+          :aria-label="$t('event.tabs_label')"
+          @keydown="onTabsKeydown"
+        >
+          <button
+            id="event-tab-activities"
+            ref="activitiesTabRef"
+            type="button"
+            role="tab"
+            aria-controls="event-panel-activities"
+            :aria-selected="activeTab === 'activities' ? 'true' : 'false'"
+            :tabindex="activeTab === 'activities' ? 0 : -1"
+            @click="activeTab = 'activities'"
+          >
+            <span>{{ $t('event.activities_tab') }}</span>
+            <span class="tab-count" :class="{ 'is-zero': activeModules.length === 0 }">{{ activeModules.length }}</span>
+          </button>
+          <button
+            id="event-tab-team"
+            ref="teamTabRef"
+            type="button"
+            role="tab"
+            aria-controls="event-panel-team"
+            :aria-selected="activeTab === 'team' ? 'true' : 'false'"
+            :tabindex="activeTab === 'team' ? 0 : -1"
+            @click="activeTab = 'team'"
+          >
+            <i class="team-swatch team-swatch--round" aria-hidden="true"></i>
+            <span>{{ $t('event.my_team') }}</span>
+          </button>
+        </div>
+        <div v-else class="solo-head">
+          <h2>{{ $t('event.activities_tab') }}</h2>
+          <span class="tab-count" :class="{ 'is-zero': activeModules.length === 0 }">{{ activeModules.length }}</span>
         </div>
 
-        <button class="exit-button" @click="goToMain">
-          {{ $t('event.leave_btn') }}
-        </button>
+        <section
+          v-show="!team || activeTab === 'activities'"
+          id="event-panel-activities"
+          class="panel"
+          :role="team ? 'tabpanel' : undefined"
+          :aria-labelledby="team ? 'event-tab-activities' : undefined"
+        >
+          <template v-if="activeModules.length > 0">
+            <p class="section-label">{{ $t('event.active_activities') }}</p>
+            <ul class="activity-rows">
+              <li v-for="(module, index) in activeModules" :key="module.id">
+                <button
+                  type="button"
+                  class="module-card activity-row"
+                  @click="selectModule(module)"
+                >
+                  <span class="module-icon-box" :class="`tone-${moduleTone(module.type)}`">
+                    <AppIcon :name="moduleIcon(module.type)" :size="20" aria-hidden="true" />
+                  </span>
+                  <span class="module-main">
+                    <span class="module-kicker">
+                      <span class="row-live">{{ $t('event.live_now') }}</span>
+                      <span class="kicker-sep" aria-hidden="true">·</span>
+                      <span class="kicker-type">{{ moduleKicker(module) }}</span>
+                    </span>
+                    <span class="module-name">{{ module.name }}</span>
+                  </span>
+                  <span class="activity-cue" :class="index === 0 ? 'activity-cue--primary' : 'activity-cue--quiet'">
+                    <span>{{ index === 0 ? $t('event.start_btn') : $t('event.open_btn') }}</span>
+                    <AppIcon v-if="index === 0" name="arrowRight" :size="15" aria-hidden="true" />
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </template>
+
+          <div v-else class="waiting-state">
+            <span class="pulse" aria-hidden="true"><span class="pulse-core"></span></span>
+            <h3 class="wait-title">{{ $t('event.waiting_msg') }}</h3>
+            <p class="wait-sub">{{ $t('event.waiting_submsg') }}</p>
+          </div>
+        </section>
+
+        <section
+          v-if="team"
+          v-show="activeTab === 'team'"
+          id="event-panel-team"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="event-tab-team"
+        >
+          <header class="team-band">
+            <div class="team-band-top">
+              <p class="eyebrow">{{ $t('event.your_team') }}</p>
+              <span class="status-pill" :class="team.moduleActive ? 'is-on' : 'is-off'">
+                {{ team.moduleActive ? $t('event.team_module_active') : $t('event.team_module_completed') }}
+              </span>
+            </div>
+            <div class="team-band-main">
+              <div class="team-band-info">
+                <h2 class="team-name">{{ team.name }}</h2>
+                <p v-if="team.moduleName" class="team-source">
+                  <AppIcon name="clipboard" :size="14" aria-hidden="true" />
+                  <span>{{ $t('event.from_module') }} <b>{{ team.moduleName }}</b></span>
+                </p>
+              </div>
+              <div class="team-band-score">
+                <span class="score-value">{{ formatPoints(team.score || 0) }}</span>
+                <span class="team-score-caption">{{ $t('event.team_event_points') }}</span>
+              </div>
+            </div>
+          </header>
+
+          <div class="roster-wrap">
+            <p class="section-label">
+              <span>{{ $t('event.roster') }}</span>
+              <span class="section-aside">{{ $t('event.members_count', { count: teamMembers.length }) }}</span>
+            </p>
+            <ol class="team-roster">
+              <li
+                v-for="(memberName, index) in teamMembers"
+                :key="`${index}-${memberName}`"
+                :class="{ 'is-me': index === team.myMemberIndex }"
+              >
+                <span class="member-avatar" aria-hidden="true">{{ memberInitial(memberName) }}</span>
+                <span class="member-name">{{ memberName }}</span>
+                <span v-if="index === team.myMemberIndex" class="you-badge">{{ $t('event.you_badge') }}</span>
+                <span v-else></span>
+              </li>
+            </ol>
+          </div>
+
+          <button
+            v-if="team.moduleActive"
+            type="button"
+            class="primary-btn open-team-btn"
+            @click="openTeamModule"
+          >
+            <span>{{ $t('event.open_team_activity') }}</span>
+            <AppIcon name="arrowRight" :size="18" aria-hidden="true" />
+          </button>
+          <p v-else class="team-done-note">
+            <AppIcon name="info" :size="16" aria-hidden="true" />
+            <span>{{ $t('event.team_completed_note', { module: team.moduleName }) }}</span>
+          </p>
+        </section>
+      </main>
+
+      <div
+        v-if="currentEvent"
+        class="leave-scrim"
+        :class="{ 'is-open': leaveSheetOpen }"
+        :aria-hidden="leaveSheetOpen ? 'false' : 'true'"
+        @click="onScrimClick"
+      >
+        <div
+          v-if="leaveSheetOpen"
+          class="leave-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="event-leave-title"
+          @keydown="onSheetKeydown"
+        >
+          <div class="sheet-grab" aria-hidden="true"></div>
+          <h3 id="event-leave-title">{{ $t('event.leave_confirm_title') }}</h3>
+          <p>{{ $t('event.leave_confirm_desc') }}</p>
+          <div class="sheet-actions">
+            <button ref="cancelLeaveRef" type="button" class="sheet-btn-ghost" @click="closeLeaveSheet">
+              {{ $t('event.stay_btn') }}
+            </button>
+            <button ref="confirmLeaveRef" type="button" class="sheet-btn-danger" @click="confirmLeave">
+              {{ $t('event.leave_btn') }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '../locale.js'
@@ -108,6 +306,13 @@ const route = useRoute()
 const userId = ref(getUserId())
 const userName = ref(getUserName())
 const registrationNotice = ref('')
+const activeTab = ref('activities')
+const leaveSheetOpen = ref(false)
+const leaveBtnRef = ref(null)
+const cancelLeaveRef = ref(null)
+const confirmLeaveRef = ref(null)
+const activitiesTabRef = ref(null)
+const teamTabRef = ref(null)
 
 const changeLanguage = (event) => {
   setLocale(event?.target?.value || locale.value)
@@ -134,9 +339,131 @@ const moduleIcon = (type) => ({
   teams: 'teams'
 }[type] || 'chart')
 
+const moduleTone = (type) => ({
+  quiz: 'violet',
+  simple_quiz: 'violet',
+  wrong_pictures: 'amber',
+  teams: 'peach',
+  form: 'sky'
+}[type] || 'sky')
+
 const activeModules = ref([])
 const participantStatus = ref(null)
 const selectedModule = ref(null)
+
+const team = computed(() => {
+  const value = participantStatus.value?.team
+  return value && value.name ? value : null
+})
+
+const teamColor = computed(() => {
+  const color = team.value?.color
+  return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3B82F6'
+})
+
+const teamStyle = computed(() => ({
+  '--team-color': teamColor.value
+}))
+
+const teamMembers = computed(() => (
+  Array.isArray(team.value?.members) ? team.value.members : []
+))
+
+const formatPoints = (value) => {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return '0'
+  return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)))
+}
+
+const memberInitial = (name) => {
+  const trimmed = String(name || '').trim()
+  if (!trimmed) return '?'
+  const first = Array.from(trimmed)[0]
+  return first ? first.toLocaleUpperCase() : '?'
+}
+
+const moduleKicker = (module) => {
+  if (module.type === 'teams' && team.value && team.value.moduleId === module.id) {
+    return t('event.team_kicker', { name: team.value.name })
+  }
+  const typeKey = ['quiz', 'simple_quiz', 'wrong_pictures', 'teams', 'form'].includes(module.type)
+    ? module.type
+    : 'default'
+  return t(`event.module_types.${typeKey}`)
+}
+
+watch(team, (value) => {
+  if (!value && activeTab.value === 'team') {
+    activeTab.value = 'activities'
+  }
+})
+
+const openTeamTab = () => {
+  if (!team.value) return
+  activeTab.value = 'team'
+  nextTick(() => {
+    teamTabRef.value?.focus({ preventScroll: true })
+  })
+}
+
+const onTabsKeydown = (event) => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  event.preventDefault()
+  const next = activeTab.value === 'activities' ? 'team' : 'activities'
+  activeTab.value = next
+  nextTick(() => {
+    ;(next === 'team' ? teamTabRef.value : activitiesTabRef.value)?.focus()
+  })
+}
+
+const openLeaveSheet = () => {
+  leaveSheetOpen.value = true
+  nextTick(() => {
+    cancelLeaveRef.value?.focus({ preventScroll: true })
+  })
+}
+
+const closeLeaveSheet = (restoreFocus = true) => {
+  if (!leaveSheetOpen.value) return
+  leaveSheetOpen.value = false
+  if (restoreFocus) {
+    nextTick(() => {
+      leaveBtnRef.value?.focus({ preventScroll: true })
+    })
+  }
+}
+
+const onSheetKeydown = (event) => {
+  if (event.key !== 'Tab') return
+  const first = cancelLeaveRef.value
+  const last = confirmLeaveRef.value
+  if (!first || !last) return
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+const onScrimClick = (event) => {
+  if (event.target === event.currentTarget) {
+    closeLeaveSheet()
+  }
+}
+
+const confirmLeave = () => {
+  closeLeaveSheet(false)
+  goToMain()
+}
+
+const onGlobalKeydown = (event) => {
+  if (event.key === 'Escape' && leaveSheetOpen.value) {
+    closeLeaveSheet()
+  }
+}
+
 let pollingTimer = null
 let completionTimer = null
 let activeRequest = null
@@ -145,11 +472,11 @@ let stopped = false
 let fetchGeneration = 0
 
 const fetchEvent = async () => {
-	if (stopped || !currentEvent.value?.id) return
-	if (pollingTimer) clearTimeout(pollingTimer)
-	if (activeRequest) activeRequest.abort()
-	const controller = new AbortController()
-	activeRequest = controller
+  if (stopped || !currentEvent.value?.id) return
+  if (pollingTimer) clearTimeout(pollingTimer)
+  if (activeRequest) activeRequest.abort()
+  const controller = new AbortController()
+  activeRequest = controller
   const generation = ++fetchGeneration
   const eventId = currentEvent.value.id
 
@@ -186,36 +513,37 @@ const fetchEvent = async () => {
         }
 
         if (!selectedModule.value && !routeModuleId) {
-            const mandatoryModule = active.find(m => {
-              if (!m.data?.mandatoryOnEntry) return false
-              try { return sessionStorage.getItem(`completed_module_${m.id}`) !== 'true' } catch { return true }
-            })
-            if (mandatoryModule) {
-               selectModule(mandatoryModule)
-            }
+          const mandatoryModule = active.find(m => {
+            if (!m.data?.mandatoryOnEntry) return false
+            try { return sessionStorage.getItem(`completed_module_${m.id}`) !== 'true' } catch { return true }
+          })
+          if (mandatoryModule) {
+            selectModule(mandatoryModule)
+          }
         }
       }
     }
   } catch (error) {
-	if (error?.name !== 'AbortError') console.error('Polling error:', error)
+    if (error?.name !== 'AbortError') console.error('Polling error:', error)
   } finally {
-	if (activeRequest === controller) {
-		activeRequest = null
-		if (!stopped) pollingTimer = setTimeout(fetchEvent, 3000)
-	}
+    if (activeRequest === controller) {
+      activeRequest = null
+      if (!stopped) pollingTimer = setTimeout(fetchEvent, 3000)
+    }
   }
 }
 
 onMounted(async () => {
+  document.addEventListener('keydown', onGlobalKeydown)
   if (currentEvent.value?.id) {
-	joinController = new AbortController()
+    joinController = new AbortController()
     try {
       const eventId = currentEvent.value.id
       const previousSecret = getParticipantSecret(eventId)
       const join = (id, secret) => fetch(`${API_BASE_URL}/events/${eventId}/participants/join`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ userId: id, displayName: userName.value, joinSecret: secret }),
-		signal: joinController.signal,
+        body: JSON.stringify({ userId: id, displayName: userName.value, joinSecret: secret }),
+        signal: joinController.signal,
       })
       let response = await join(userId.value, previousSecret)
       let replacementId = ''
@@ -224,8 +552,8 @@ onMounted(async () => {
         response = await join(replacementId, '')
       }
       if (!response.ok) throw new Error('Participant registration failed')
-		const participant = await response.json()
-		if (participant.joinSecret) setParticipantSecret(eventId, participant.joinSecret)
+      const participant = await response.json()
+      if (participant.joinSecret) setParticipantSecret(eventId, participant.joinSecret)
       if (replacementId && !stopped) {
         setUserId(replacementId)
         userId.value = replacementId
@@ -240,10 +568,11 @@ onMounted(async () => {
 onUnmounted(() => {
   stopped = true
   fetchGeneration++
-	if (pollingTimer) clearTimeout(pollingTimer)
-	if (completionTimer) clearTimeout(completionTimer)
-	if (activeRequest) activeRequest.abort()
-	if (joinController) joinController.abort()
+  document.removeEventListener('keydown', onGlobalKeydown)
+  if (pollingTimer) clearTimeout(pollingTimer)
+  if (completionTimer) clearTimeout(completionTimer)
+  if (activeRequest) activeRequest.abort()
+  if (joinController) joinController.abort()
 })
 
 const clearCompletionTimer = () => {
@@ -256,6 +585,11 @@ const clearCompletionTimer = () => {
 const closeSelectedModule = () => {
   clearCompletionTimer()
   selectedModule.value = null
+}
+
+const openTeamModule = () => {
+  if (!currentEvent.value?.id || !team.value?.moduleId || !team.value?.moduleActive) return
+  router.push(`/teams/${currentEvent.value.id}/${team.value.moduleId}/player`)
 }
 
 const selectModule = (module) => {
@@ -298,14 +632,14 @@ const handleModuleComplete = async (data) => {
       }
     }
   }
-	if (selectedModule.value) {
+  if (selectedModule.value) {
     try { sessionStorage.setItem(`completed_module_${selectedModule.value.id}`, 'true') } catch {  }
   }
-	const isWelcomeOnboarding = Boolean(selectedModule.value?.data?.mandatoryOnEntry && selectedModule.value?.name === 'Welcome')
-	clearCompletionTimer()
+  const isWelcomeOnboarding = Boolean(selectedModule.value?.data?.mandatoryOnEntry && selectedModule.value?.name === 'Welcome')
+  clearCompletionTimer()
   completionTimer = setTimeout(() => {
     completionTimer = null
-	if (stopped) return
+    if (stopped) return
     selectedModule.value = null
     fetchEvent()
   }, isWelcomeOnboarding ? 600 : 2000)
@@ -317,28 +651,25 @@ const goToMain = () => {
 </script>
 
 <style scoped>
-
-* {
-  font-family: var(--ops-font);
+.event-screen,
+.event-screen *,
+.event-screen *::before,
+.event-screen *::after {
+  font-family: var(--app-font);
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
 
 .event-screen {
-  --bg-primary: var(--ops-bg);
-  --bg-secondary: var(--ops-surface);
-  --surface-layer: var(--ops-surface-raised);
-  --accent: var(--ops-blue);
-  --text-main: var(--ops-text);
-  --text-dim: var(--ops-text-muted);
-  --border-solid: var(--ops-border);
-  --gold: var(--ops-amber);
-  --radius-main: var(--ops-radius-lg);
-  --shadow-main: 0 8px 24px rgba(0, 0, 0, 0.2);
+  --team-color: var(--app-accent);
+  --team-tint: color-mix(in srgb, var(--team-color) 11%, var(--app-card));
+  --scrim: rgba(20, 33, 61, 0.36);
 
   height: 100vh;
-  width: 100vw;
-  background: var(--bg-primary);
+  height: 100dvh;
+  width: 100%;
+  background: var(--app-bg);
+  color: var(--app-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -346,315 +677,912 @@ const goToMain = () => {
   overflow: hidden;
 }
 
+:global(html[data-app-theme="dark"]) .event-screen {
+  --team-tint: color-mix(in srgb, var(--team-color) 15%, var(--app-card));
+  --scrim: rgba(0, 0, 0, 0.56);
+}
+
 .responsive-wrapper {
+  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg-primary);
-  position: relative;
-}
-
-.top-controls {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding: 14px 20px 8px;
-  flex-shrink: 0;
-  z-index: 100;
-}
-
-.language-switcher-container {
-  position: relative;
-  z-index: 100;
-}
-
-.lang-select {
-  background: var(--surface-layer);
-  color: var(--text-dim);
-  border: 1px solid var(--border-solid);
-  padding: 6px 12px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  outline: none;
-  transition: all 0.2s;
-}
-
-.lang-select:hover {
-  border-color: var(--accent);
-  color: var(--text-main);
+  background: var(--app-bg);
+  overflow: hidden;
 }
 
 @media (min-width: 500px) {
+  .event-screen {
+    padding: 20px 16px;
+  }
+
   .responsive-wrapper {
     max-width: 480px;
-    height: calc(100% - 40px);
-    max-height: 850px;
-    border-radius: 32px;
-    box-shadow: 0 50px 100px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--border-solid);
-    overflow: hidden;
+    height: min(820px, calc(100dvh - 40px));
+    max-height: calc(100dvh - 40px);
+    border-radius: 28px;
+    border: 1px solid var(--app-border-strong);
+    box-shadow: var(--app-shadow-lift);
   }
 }
 
 @media (min-width: 768px) {
   .responsive-wrapper {
-    max-width: 680px;
-    max-height: 920px;
+    max-width: 520px;
+    height: min(860px, calc(100dvh - 40px));
   }
 }
 
 .content {
-  width: 100%;
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 12px 24px 24px;
-  overflow: hidden;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px));
 }
 
-.user-profile {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-solid);
-  border-radius: var(--radius-main);
-  padding: 16px;
+.content::-webkit-scrollbar {
+  width: 0;
+}
+
+/* ───────── Header ───────── */
+.event-topbar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  box-shadow: var(--shadow-main);
-}
-
-.user-main {
-  display: flex;
-  align-items: center;
   gap: 12px;
+  min-height: 36px;
 }
 
-.avatar {
-  width: 44px;
-  height: 44px;
-  background: var(--accent);
-  border-radius: 12px;
+.eyebrow {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--app-dim);
+}
+
+.topbar-controls {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  font-weight: 800;
-  color: #fff;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.user-name {
-  color: var(--text-main);
-  font-size: 18px;
-  font-weight: 700;
-  margin: 0;
-  line-height: 1.2;
+.lang-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--app-radius-md);
+  border: 1px solid var(--app-border);
+  background: var(--app-card);
+  color: var(--app-dim);
+  cursor: pointer;
+  transition: background-color 0.15s var(--app-ease), border-color 0.15s var(--app-ease);
 }
 
-.team-badge {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 6px;
-  text-transform: uppercase;
-  margin-top: 4px;
-  color: #fff;
+.lang-control:hover {
+  background: var(--app-surface);
+  border-color: var(--app-border-strong);
 }
 
-.points-badge {
-  background: rgba(251, 191, 36, 0.1);
-  border: 1px solid var(--gold);
-  padding: 6px 14px;
-  border-radius: 14px;
-  text-align: center;
+.lang-control:focus-within {
+  border-color: var(--app-accent-border);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
-.points-value {
-  display: block;
-  font-size: 20px;
-  font-weight: 900;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.points-label {
-  font-size: 9px;
-  font-weight: 800;
-  color: var(--gold);
-  letter-spacing: 1px;
-}
-
-.event-header {
-  margin-bottom: 32px;
-}
-
-.connected-label {
-  color: var(--text-dim);
-  font-size: 12px;
+.lang-control select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  outline: none;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--app-ink);
+  padding: 0;
+  cursor: pointer;
+}
+
+.lang-control select option {
+  color: var(--app-ink);
+  background: var(--app-card);
+}
+
+@media (pointer: coarse) {
+  .lang-control select {
+    font-size: 16px;
+  }
+}
+
+.leave-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--app-radius-md);
+  border: 1px solid var(--app-border);
+  background: var(--app-card);
+  color: var(--app-dim);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 0.15s var(--app-ease), background-color 0.15s var(--app-ease), border-color 0.15s var(--app-ease);
+}
+
+.leave-icon-btn:hover,
+.leave-icon-btn:focus-visible {
+  color: var(--app-rose-ink);
+  border-color: var(--app-border-strong);
+  background: var(--app-surface);
+  outline: none;
+}
+
+.leave-icon-btn:focus-visible {
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
 }
 
 .event-title {
-  color: var(--text-main);
-  font-size: 34px;
-  font-weight: 900;
-  margin: 0;
-  letter-spacing: -1px;
-  line-height: 1;
+  margin: 14px 0 0;
+  color: var(--app-ink);
+  font-size: clamp(28px, 7.5vw, 34px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.connection-line {
+  margin: 10px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--app-muted);
+}
+
+.connection-line b {
+  color: var(--app-ink);
+  font-weight: 700;
+}
+
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-mint-ink);
+  flex: none;
+}
+
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--app-mint-ink);
+  opacity: 0;
+  animation: live-ping 2.4s ease-out infinite;
+}
+
+@keyframes live-ping {
+  0% { transform: scale(0.5); opacity: 0.7; }
+  80%, 100% { transform: scale(1.4); opacity: 0; }
 }
 
 .registration-notice {
-  margin: -12px 0 20px;
+  margin: 14px 0 0;
   padding: 12px 14px;
-  border-radius: 10px;
-  background: rgba(255, 196, 63, 0.14);
-  color: var(--text-main);
+  border-radius: var(--app-radius-md);
+  background: var(--app-amber-bg);
+  color: var(--app-amber-ink);
+  border: 1px solid color-mix(in srgb, var(--app-amber-ink) 28%, transparent);
   font-size: 13px;
-  line-height: 1.4;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
-.list-container {
-  flex: 1;
-  overflow-y: auto;
-  padding-bottom: 100px;
+/* ───────── Scoreboard strip ───────── */
+.scoreboard {
+  margin: 22px -20px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-card);
+}
+
+.score-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  align-items: flex-start;
+  padding: 14px 20px 16px;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  color: var(--app-ink);
 }
 
-.list-container::-webkit-scrollbar { width: 0; }
-
-.section-title {
-  color: var(--text-dim);
-  font-size: 13px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  margin: 0;
+.score-cell + .score-cell {
+  border-left: 1px solid var(--app-border);
 }
 
-.module-card {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-solid);
-  border-radius: var(--radius-main);
-  padding: 18px;
+.score-cell--me .score-stack {
+  display: contents;
+}
+
+.score-cell--me .score-caption {
+  order: 3;
+}
+
+.score-cell--me .score-value {
+  order: 2;
+}
+
+.score-label {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+
+.score-label-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--team-color);
+  box-shadow: inset 0 0 0 1px var(--app-border);
+  flex: none;
+}
+
+.team-swatch--round {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.score-value {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--app-ink);
+}
+
+.score-cell .score-value {
+  margin-top: 8px;
+  font-size: 40px;
+}
+
+.score-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-dim);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.score-cell--team {
+  border: 0;
+  border-left: 1px solid var(--app-border);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: var(--shadow-main);
+  transition: background-color 0.15s var(--app-ease);
 }
 
-.module-card:hover {
-  border-color: var(--accent);
-  transform: scale(1.02);
-  background: var(--surface-layer);
+.score-cell--team:hover {
+  background: var(--app-surface);
 }
 
-.module-icon-box {
-  width: 52px;
-  height: 52px;
-  background: var(--surface-layer);
-  border-radius: 14px;
+.score-cell--team:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+.score-cell--team::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--team-color);
+}
+
+.score-caption--link {
+  color: var(--app-accent-deep);
+}
+
+.score-cell--team[aria-current='true'] .score-caption--link {
+  color: var(--app-dim);
+}
+
+.scoreboard--solo {
+  grid-template-columns: 1fr;
+}
+
+.scoreboard--solo .score-cell--me {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+}
+
+.scoreboard--solo .score-cell--me .score-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.scoreboard--solo .score-cell--me .score-value {
+  margin-top: 0;
+  font-size: 48px;
+}
+
+.scoreboard--solo .score-cell--me .score-caption {
+  margin-top: 5px;
+}
+
+/* ───────── Segmented control ───────── */
+.segmented-tabs {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+
+.segmented-tabs button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  color: var(--text-main);
-  border: 1px solid var(--border-solid);
+  gap: 8px;
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-dim);
+  white-space: nowrap;
+  transition: background-color 0.15s var(--app-ease), color 0.15s var(--app-ease), box-shadow 0.15s var(--app-ease);
+}
+
+.segmented-tabs button:hover {
+  color: var(--app-ink);
+}
+
+.segmented-tabs button[aria-selected='true'] {
+  background: var(--app-seg-active);
+  color: var(--app-ink);
+  box-shadow: var(--app-seg-shadow);
+}
+
+.segmented-tabs button:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
+}
+
+.tab-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-deep);
+}
+
+.tab-count.is-zero {
+  background: transparent;
+  color: var(--app-dim);
+  box-shadow: inset 0 0 0 1px var(--app-border);
+}
+
+.solo-head {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.solo-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
+}
+
+/* ───────── Panels ───────── */
+.panel {
+  margin-top: 18px;
+  animation: panel-rise 0.2s var(--app-ease) both;
+}
+
+@keyframes panel-rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.section-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--app-dim);
+}
+
+.section-aside {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Activities: hairline rows */
+.activity-rows {
+  list-style: none;
+  margin: 0 -20px;
+  padding: 0;
+  border-top: 1px solid var(--app-border);
+}
+
+.activity-rows li {
+  border-bottom: 1px solid var(--app-border);
+}
+
+.activity-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--app-ink);
+  transition: background-color 0.15s var(--app-ease);
+}
+
+.activity-row:hover {
+  background: var(--app-surface);
+}
+
+.activity-row:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+.module-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.module-icon-box.tone-violet {
+  background: var(--app-violet-bg);
+  color: var(--app-violet-ink);
+}
+
+.module-icon-box.tone-peach {
+  background: var(--app-peach-bg);
+  color: var(--app-peach-ink);
+}
+
+.module-icon-box.tone-amber {
+  background: var(--app-amber-bg);
+  color: var(--app-amber-ink);
+}
+
+.module-icon-box.tone-sky {
+  background: var(--app-accent-soft);
+  color: var(--app-accent-deep);
 }
 
 .module-main {
-  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.module-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-dim);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.kicker-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--app-mint-ink);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.row-live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .module-name {
-  color: var(--text-main);
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--app-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
   font-weight: 700;
-  margin: 0 0 2px 0;
+  white-space: nowrap;
+  transition: background-color 0.15s var(--app-ease);
 }
 
-.module-call {
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
+.activity-cue--primary {
+  background: var(--app-accent-solid);
+  color: #ffffff;
 }
 
-.module-arrow {
-  color: var(--border-solid);
-  font-size: 20px;
-  font-weight: 600;
+.activity-row:hover .activity-cue--primary {
+  background: var(--app-accent-hover);
 }
 
-.module-card:hover .module-arrow {
-  color: var(--accent);
-  transform: translateX(4px);
+.activity-cue--quiet {
+  color: var(--app-accent-deep);
+  box-shadow: inset 0 0 0 1px var(--app-accent-border);
 }
 
+/* Waiting state */
 .waiting-state {
+  margin: 0 -20px;
+  padding: 36px 28px 32px;
+  text-align: center;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 0;
 }
 
-.spinner {
-  width: 48px;
-  height: 48px;
-  border: 4px solid var(--border-solid);
-  border-top-color: var(--accent);
+.pulse {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.pulse::before,
+.pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  animation: spin 1s infinite linear;
-  margin-bottom: 24px;
+  border: 1.5px solid var(--app-accent);
+  animation: waiting-wave 2.6s ease-out infinite;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.pulse::after {
+  animation-delay: 1.3s;
+}
+
+.pulse-core {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+
+@keyframes waiting-wave {
+  0% { transform: scale(0.35); opacity: 0.8; }
+  100% { transform: scale(1.25); opacity: 0; }
 }
 
 .wait-title {
-  color: var(--text-main);
-  font-size: 18px;
-  font-weight: 700;
-  margin: 0 0 8px 0;
+  margin: 18px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
 }
 
 .wait-sub {
-  color: var(--text-dim);
-  font-size: 14px;
-  text-align: center;
+  margin: 6px 0 0;
+  max-width: 280px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--app-muted);
 }
 
-.exit-button {
-  position: absolute;
-  bottom: 24px;
-  left: 24px;
-  right: 24px;
-  background: var(--bg-primary);
-  border: 1px solid #ef4444;
-  color: #ef4444;
-  padding: 16px;
-  border-radius: 16px;
-  font-size: 16px;
+/* Team view */
+.team-band {
+  margin: 0 -20px;
+  padding: 16px 20px 18px;
+  background: var(--app-surface);
+  background: var(--team-tint);
+  border-top: 4px solid var(--team-color);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.team-band-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-pill.is-on {
+  background: var(--app-mint-bg);
+  color: var(--app-mint-ink);
+}
+
+.status-pill.is-on::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-pill.is-off {
+  background: var(--app-card);
+  color: var(--app-dim);
+  box-shadow: inset 0 0 0 1px var(--app-border);
+}
+
+.team-band-main {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.team-band-info {
+  min-width: 0;
+}
+
+.team-name {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--app-ink);
+  word-break: break-word;
+}
+
+.team-source {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.team-source span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.team-source b {
+  color: var(--app-ink);
+  font-weight: 700;
+}
+
+.team-band-score {
+  text-align: right;
+  flex: none;
+}
+
+.team-band-score .score-value {
+  font-size: 38px;
+}
+
+.team-score-caption {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-dim);
+  white-space: nowrap;
+}
+
+.roster-wrap {
+  margin-top: 20px;
+}
+
+.team-roster {
+  list-style: none;
+  margin: 0 -20px;
+  padding: 0;
+  border-top: 1px solid var(--app-border);
+  counter-reset: roster-idx;
+}
+
+.team-roster li {
+  display: grid;
+  grid-template-columns: 18px 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--app-border);
+  min-height: 55px;
+}
+
+.team-roster li::before {
+  counter-increment: roster-idx;
+  content: counter(roster-idx);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-dim);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.team-roster li.is-me {
+  background: var(--app-card);
+}
+
+.member-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--team-tint);
+  color: var(--app-ink);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team-color) 36%, transparent);
+}
+
+.member-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--app-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you-badge {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-deep);
+}
+
+.primary-btn {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--app-accent-solid);
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  transition: background-color 0.15s var(--app-ease);
 }
 
-.exit-button:hover {
-  background: rgba(239, 68, 68, 0.1);
+.primary-btn:hover {
+  background: var(--app-accent-hover);
 }
 
+.primary-btn:focus-visible {
+  outline: 3px solid var(--app-accent-border);
+  outline-offset: 2px;
+}
+
+.open-team-btn {
+  margin-top: 20px;
+}
+
+.team-done-note {
+  margin: 18px 0 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-muted);
+}
+
+.team-done-note :deep(.app-icon) {
+  margin-top: 2px;
+  color: var(--app-dim);
+}
+
+/* ───────── Module / Error views ───────── */
 .module-view {
   width: 100%;
   flex: 1;
@@ -664,24 +1592,169 @@ const goToMain = () => {
 }
 
 .module-header {
-  padding: 10px 20px 14px;
-  border-bottom: 1px solid var(--border-solid);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 12px;
+  border-bottom: 1px solid var(--app-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   flex-shrink: 0;
 }
 
 .back-link {
   background: none;
   border: none;
-  color: var(--text-dim);
-  font-size: 15px;
+  color: var(--app-muted);
+  font-size: 14.5px;
   font-weight: 700;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  padding: 6px 0;
 }
 
 .back-link:hover {
-  color: var(--text-main);
+  color: var(--app-ink);
+}
+
+.error-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 28px;
+}
+
+.error-topbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.error-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.error-text {
+  color: var(--app-muted);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+/* ───────── Leave confirmation sheet ───────── */
+.leave-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--app-ease);
+  z-index: 20;
+}
+
+.leave-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.leave-sheet {
+  width: 100%;
+  max-width: 520px;
+  background: var(--app-card);
+  border-radius: 22px 22px 0 0;
+  padding: 10px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--app-border);
+}
+
+.sheet-grab {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--app-border-strong);
+  margin: 0 auto 18px;
+}
+
+.leave-sheet h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
+}
+
+.leave-sheet p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--app-muted);
+}
+
+.sheet-actions {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+}
+
+.sheet-actions button {
+  height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sheet-btn-ghost {
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: var(--app-ink);
+}
+
+.sheet-btn-ghost:hover {
+  background: var(--app-surface);
+}
+
+.sheet-btn-danger {
+  border: 0;
+  background: var(--app-rose-ink);
+  color: #ffffff;
+}
+
+:global(html[data-app-theme="dark"]) .sheet-btn-danger {
+  color: #2b1d1f;
+}
+
+@media (max-width: 360px) {
+  .score-cell {
+    padding: 12px 14px 14px;
+  }
+
+  .score-cell .score-value {
+    font-size: 34px;
+  }
+
+  .activity-row {
+    gap: 10px;
+    padding: 12px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after,
+  .pulse::before,
+  .pulse::after,
+  .panel {
+    animation: none;
+  }
 }
 </style>

@@ -249,6 +249,22 @@ func (s *Store) ScoreEntries(ctx context.Context, eventID string) ([]models.Scor
 	}
 	return out, rows.Err()
 }
+func (s *Store) TeamScoreEntries(ctx context.Context, eventID string) ([]models.ScoreEntry, error) {
+	rows, err := s.Pool.Query(ctx, `SELECT `+scoreColumns+` FROM score_entries WHERE event_id=$1 AND team_id IS NOT NULL ORDER BY created_at,id`, eventID)
+	if err != nil {
+		return nil, translate(err)
+	}
+	defer rows.Close()
+	out := []models.ScoreEntry{}
+	for rows.Next() {
+		e, err := scanScore(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
 func (s *Store) SetManualScore(ctx context.Context, eventID, moduleID, target, targetID string, points float64) error {
 	key, _ := json.Marshal([]string{eventID, moduleID, target, targetID})
 	e := models.ScoreEntry{ID: "manual:" + string(key), EventID: eventID, ModuleID: moduleID, Category: models.ScoreCategoryAdjustment, Points: points, Reason: "Manual points", CreatedAt: time.Now().UTC()}

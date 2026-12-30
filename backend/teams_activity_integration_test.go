@@ -182,6 +182,35 @@ func TestTeamsActivityHTTPAndPersistence(t *testing.T) {
 	if view["myPoints"] != float64(15) || view["totalPoints"] != float64(42) {
 		t.Fatalf("wrong player view %v", view)
 	}
+	eventBody := must(request("GET", "/events/event?userId=anna", "", "", false)).Body.String()
+	for _, secret := range []string{`"participantId"`, `"actorId"`, `"recipients"`, `"requestId"`, `"joinSecret"`} {
+		if strings.Contains(eventBody, secret) {
+			t.Fatalf("event participantStatus leaked %s: %s", secret, eventBody)
+		}
+	}
+	var eventResp struct {
+		ParticipantStatus struct {
+			TotalPoints float64                         `json:"totalPoints"`
+			Team        *services.ParticipantTeamStatus `json:"team"`
+		} `json:"participantStatus"`
+	}
+	if err := json.Unmarshal([]byte(eventBody), &eventResp); err != nil {
+		t.Fatal(err)
+	}
+	if eventResp.ParticipantStatus.Team == nil {
+		t.Fatalf("expected team status in GET /events/{id}, got %s", eventBody)
+	}
+	// Anna is in active "reuse" module (status setup, IsActive=true) on team "red".
+	if eventResp.ParticipantStatus.Team.ID != "red" || eventResp.ParticipantStatus.Team.ModuleID != ids["reuse"] || !eventResp.ParticipantStatus.Team.ModuleActive {
+		t.Fatalf("unexpected resolved team status: %+v", eventResp.ParticipantStatus.Team)
+	}
+	// Cumulative red team score across modules = 15 (from "build").
+	if eventResp.ParticipantStatus.Team.Score != 15 {
+		t.Fatalf("expected cumulative red score 15, got %v", eventResp.ParticipantStatus.Team.Score)
+	}
+	if eventResp.ParticipantStatus.Team.MyMemberIndex == nil || *eventResp.ParticipantStatus.Team.MyMemberIndex != 0 {
+		t.Fatalf("expected Anna member index 0, got %+v", eventResp.ParticipantStatus.Team)
+	}
 	public := must(request("GET", base("relay")+"/projector", "", "", false)).Body.String()
 	for _, secret := range []string{`"participantId"`, `"actorId"`, `"recipients"`, `"requestId"`} {
 		if strings.Contains(public, secret) {
