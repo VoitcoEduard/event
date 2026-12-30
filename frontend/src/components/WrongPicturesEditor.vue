@@ -445,22 +445,24 @@ defineExpose({
 }
 
 .round-card {
-  background: #2C2C2E;
-  border-radius: 12px;
+  background: var(--admin-surface, var(--app-card));
+  border-radius: var(--admin-radius-md, 10px);
   padding: 20px;
-  border: 1px solid #3A3A3C;
+  border: 1px solid var(--admin-border, var(--app-border));
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
+  color: var(--admin-text, var(--app-ink));
   min-inline-size: 0;
   scroll-margin-top: 84px;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .round-card.is-active {
-  border-color: var(--admin-primary, #0A84FF);
-  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.2);
+  border-color: var(--admin-primary, var(--app-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-primary, var(--app-accent)) 22%, transparent);
 }
 
 .round-card.has-errors {
-  border-color: var(--admin-danger, #FF453A);
+  border-color: var(--admin-danger, var(--app-rose-ink));
 }
 
 .round-header {
@@ -473,8 +475,9 @@ defineExpose({
 
 .round-header h3 {
   margin: 0;
-  color: #FFF;
+  color: var(--admin-text, var(--app-ink));
   font-size: 18px;
+  font-weight: 700;
 }
 
 .round-actions {
@@ -489,28 +492,32 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  border: 1px solid #3A3A3C;
-  background: #1C1C1E;
-  color: #E5E5EA;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
   cursor: pointer;
 }
 
+.move-btn:hover:not(:disabled) {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
+
 .move-btn:disabled {
-  opacity: 0.3;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .remove-btn {
-  color: #FF453A;
-  border-color: transparent;
-  background: rgba(255, 69, 58, 0.12);
+  color: var(--admin-danger, var(--app-rose-ink));
+  border-color: color-mix(in srgb, var(--admin-danger, var(--app-rose-ink)) 32%, transparent);
+  background: var(--admin-danger-soft, var(--app-rose-bg));
 }
 
 .remove-btn:hover {
-  background: rgba(255, 69, 58, 0.22);
+  filter: brightness(0.95);
 }
 
 .config-compact-row {
@@ -533,32 +540,45 @@ defineExpose({
 
 .input-group label {
   font-size: 11px;
-  color: #8E8E93;
-  font-weight: 500;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
 .setting-input {
-  background-color: #1C1C1E;
-  border: 1px solid #3A3A3C;
-  color: white;
+  background-color: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text, var(--app-ink));
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--admin-radius-sm, 8px);
   font-size: 14px;
   width: 100%;
 }
 
+.setting-input::placeholder {
+  color: var(--admin-text-muted, var(--app-muted));
+  opacity: 1;
+}
+
+.setting-input:focus {
+  background-color: var(--admin-input-focus, var(--app-input-focus));
+  border-color: var(--admin-primary, var(--app-accent));
+  outline: none;
+}
+
 .field-error {
   margin: 4px 0 0;
-  color: var(--admin-danger, #FF453A);
+  color: var(--admin-danger, var(--app-rose-ink));
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
 }
 
 .has-field-error {
-  border-color: var(--admin-danger, #FF453A) !important;
-  box-shadow: 0 0 0 2px rgba(255, 69, 58, 0.22) !important;
+  border-color: var(--admin-danger, var(--app-rose-ink)) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-danger, var(--app-rose-ink)) 22%, transparent) !important;
 }
 
 .image-management-section {
@@ -568,13 +588,13 @@ defineExpose({
 }
 
 .coordinate-picker-container {
-  border-top: 1px solid #3A3A3C;
+  border-top: 1px solid var(--admin-border, var(--app-border));
   padding-top: 12px;
 }
 
 .coordinate-picker-container.has-field-error {
-  border: 1px solid var(--admin-danger, #FF453A);
-  border-radius: 10px;
+  border: 1px solid var(--admin-danger, var(--app-rose-ink));
+  border-radius: var(--admin-radius-md, 10px);
   padding: 12px;
 }
 
@@ -582,12 +602,13 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #FF9F0A;
-  background: rgba(255, 159, 10, 0.1);
+  color: var(--admin-warning, var(--app-amber-ink));
+  background: var(--admin-warning-soft, var(--app-amber-bg));
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm, 8px);
   font-size: 14px;
-  border: 1px solid rgba(255, 159, 10, 0.3);
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--admin-warning, var(--app-amber-ink)) 32%, transparent);
 }
 
 .add-round-container {
@@ -597,19 +618,21 @@ defineExpose({
 }
 
 .add-round-btn {
-  background: #3A3A3C;
-  color: white;
-  border: 1px dashed #666;
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px dashed var(--admin-border-strong, var(--app-border-strong));
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm, 8px);
   cursor: pointer;
   width: 100%;
-  font-weight: 600;
+  font-weight: 700;
   min-block-size: 44px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .add-round-btn:hover {
-  background: #4A4A4C;
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+  border-color: var(--admin-primary, var(--app-accent));
 }
 
 .switch.small {
@@ -630,8 +653,8 @@ defineExpose({
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: #3A3A3C;
-  transition: .3s;
+  background-color: var(--admin-border-strong, var(--app-border-strong));
+  transition: .25s;
 }
 
 .slider:before {
@@ -641,16 +664,16 @@ defineExpose({
   width: 14px;
   left: 3px;
   bottom: 3px;
-  background-color: white;
-  transition: .3s;
+  background-color: #ffffff;
+  transition: .25s;
 }
 
 input:checked + .slider {
-  background-color: #0A84FF;
+  background-color: var(--admin-primary-solid, var(--app-accent-solid));
 }
 
 input:focus-visible + .slider {
-  outline: 3px solid var(--admin-focus, #0A84FF);
+  outline: 3px solid var(--admin-focus, var(--app-accent));
   outline-offset: 2px;
 }
 

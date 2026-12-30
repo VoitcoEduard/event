@@ -117,15 +117,16 @@ const showLeaderboard = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  font-family: var(--app-font);
 }
 
 .solo-summary__card {
-  background: var(--solo-surface, #fffdf9);
-  border: 1px solid var(--solo-border, #e5d6c1);
-  border-radius: 20px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
   padding: 28px 24px;
   text-align: center;
-  box-shadow: 0 8px 26px rgba(92, 62, 34, 0.07);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .solo-summary__best-badge {
@@ -133,10 +134,10 @@ const showLeaderboard = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  border-radius: 999px;
-  background: #fdf1dc;
-  border: 1px solid #e4c188;
-  color: #704b16;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-amber-bg);
+  border: 1px solid color-mix(in srgb, var(--app-amber-ink) 32%, transparent);
+  color: var(--app-amber-ink);
   font-weight: 700;
   font-size: 0.875rem;
   margin-bottom: 14px;
@@ -144,17 +145,17 @@ const showLeaderboard = computed(() => {
 
 .solo-summary__eyebrow {
   margin: 0 0 4px;
-  color: var(--solo-ink-muted, #665548);
+  color: var(--app-muted);
   font-size: 0.9rem;
   font-weight: 600;
 }
 
 .solo-summary__title {
   margin: 0;
-  font-family: var(--solo-display-font, Lora, Georgia, "Times New Roman", serif);
+  font-family: var(--app-font);
   font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--solo-ink, #2c221b);
+  font-weight: 700;
+  color: var(--app-ink);
 }
 
 .solo-summary__score {
@@ -162,7 +163,8 @@ const showLeaderboard = computed(() => {
   font-size: clamp(2.5rem, 6vw, 3.5rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--solo-ink, #2c221b);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-ink);
 }
 
 .solo-summary__rank {
@@ -170,11 +172,11 @@ const showLeaderboard = computed(() => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
-  background: #fdf1dc;
-  border: 1px solid #e4c188;
-  color: #704b16;
-  font-weight: 600;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent-deep);
+  font-weight: 700;
   font-size: 0.9rem;
   margin-bottom: 18px;
 }
@@ -187,9 +189,9 @@ const showLeaderboard = computed(() => {
 }
 
 .solo-summary__stat {
-  background: var(--solo-surface-muted, #f7efe2);
-  border: 1px solid var(--solo-border, #e5d6c1);
-  border-radius: 14px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
   padding: 14px 12px;
   display: flex;
   flex-direction: column;
@@ -198,21 +200,23 @@ const showLeaderboard = computed(() => {
 
 .solo-summary__stat-label {
   font-size: 0.8rem;
-  color: var(--solo-ink-muted, #665548);
+  color: var(--app-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  font-weight: 700;
 }
 
 .solo-summary__stat-value {
   font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--solo-ink, #2c221b);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-ink);
 }
 
 .solo-summary__stat-sub {
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--solo-ink-muted, #665548);
+  color: var(--app-muted);
 }
 
 .solo-summary__actions {
@@ -232,8 +236,8 @@ const showLeaderboard = computed(() => {
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 10px 20px;
-  border-radius: 12px;
+  padding: 10px 22px;
+  border-radius: var(--app-radius-pill);
   font-weight: 700;
   font-size: 0.95rem;
   text-decoration: none;
@@ -243,41 +247,40 @@ const showLeaderboard = computed(() => {
 }
 
 .solo-btn--primary {
-  border-color: var(--solo-accent, #b84e29);
-  background: linear-gradient(135deg, #d16840, var(--solo-accent, #b84e29));
-  color: #fffdf9;
-  box-shadow: 0 4px 12px rgba(184, 78, 41, 0.22);
+  border-color: var(--app-accent-solid);
+  background: var(--app-accent-solid);
+  color: #ffffff;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .solo-btn--primary:hover {
-  background: var(--solo-accent-strong, #963c1e);
+  background: var(--app-accent-hover);
 }
 
 .solo-btn--ghost {
-  background: #f4ebdc;
-  border-color: #d4c0a7;
-  color: #4d3c2e;
+  background: var(--app-card);
+  border-color: var(--app-border-strong);
+  color: var(--app-ink);
 }
 
 .solo-btn--ghost:hover {
-  background: #ecdec8;
-  color: #2c221b;
+  background: var(--app-surface-hover);
 }
 
 .solo-summary__leaderboard {
-  background: var(--solo-surface, #fffdf9);
-  border: 1px solid var(--solo-border, #e5d6c1);
-  border-radius: 20px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
   padding: 20px;
-  box-shadow: 0 8px 26px rgba(92, 62, 34, 0.07);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .solo-summary__section-title {
   margin: 0 0 14px;
-  font-family: var(--solo-display-font, Lora, Georgia, "Times New Roman", serif);
+  font-family: var(--app-font);
   font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--solo-ink, #2c221b);
+  font-weight: 800;
+  color: var(--app-ink);
 }
 
 @media (max-width: 520px) {

@@ -1366,7 +1366,7 @@ onBeforeUnmount(() => {
 .bible-dock {
   flex-shrink: 0;
   padding: 6px 4px 10px;
-  border-bottom: 1px solid rgba(180, 152, 118, 0.28);
+  border-bottom: 1px solid var(--app-border);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1382,7 +1382,7 @@ onBeforeUnmount(() => {
 .bible-dock__progress {
   display: inline-flex;
   align-items: center;
-  color: var(--solo-ink-muted, #665548);
+  color: var(--app-muted);
   font-size: 0.85rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1395,14 +1395,14 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--solo-accent-strong, #764f14);
+  color: var(--app-accent-deep);
   font-size: 0.92rem;
   font-weight: 700;
   transition: color 0.2s ease;
 }
 
 .bible-hud-book.is-correct-flash {
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .bible-hud-book__name {
@@ -1413,13 +1413,13 @@ onBeforeUnmount(() => {
 
 .bible-dock__quit {
   min-height: 34px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(180, 152, 118, 0.38);
-  background: transparent;
-  color: var(--solo-ink-muted, #665548);
+  padding: 5px 12px;
+  border-radius: var(--app-radius-pill);
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: var(--app-muted);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1429,23 +1429,23 @@ onBeforeUnmount(() => {
 }
 
 .bible-dock__quit:hover {
-  background: rgba(154, 106, 34, 0.08);
-  border-color: rgba(154, 106, 34, 0.45);
-  color: var(--solo-ink, #2c221b);
+  background: var(--app-surface-hover);
+  border-color: var(--app-accent-border);
+  color: var(--app-ink);
 }
 
 .bible-progress-bar {
   width: 100%;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(180, 152, 118, 0.22);
+  height: 4px;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface-hover);
   overflow: hidden;
 }
 
 .bible-progress-bar__fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--solo-accent, #9a6a22), #cfa058);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-accent);
   transition: width 0.25s ease;
 }
 
@@ -1457,25 +1457,26 @@ onBeforeUnmount(() => {
 
 .bible-timer__track {
   flex: 1;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(180, 152, 118, 0.22);
+  height: 6px;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface-hover);
+  border: 1px solid var(--app-border);
   overflow: hidden;
 }
 
 .bible-timer__fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--solo-accent, #9a6a22), #cfa058);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-accent);
   transition: width 0.1s linear, background-color 0.2s ease;
 }
 
 .bible-timer__fill.is-warning {
-  background: #d97706;
+  background: var(--app-amber-ink);
 }
 
 .bible-timer__fill.is-danger {
-  background: #c93b2b;
+  background: var(--app-rose-ink);
 }
 
 .bible-timer__label {
@@ -1483,7 +1484,7 @@ onBeforeUnmount(() => {
   text-align: right;
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--solo-ink-body, #3e2f25);
+  color: var(--app-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1493,22 +1494,22 @@ onBeforeUnmount(() => {
   min-height: 280px;
   container-type: size;
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--app-radius-md);
   background: transparent;
   overflow: hidden;
   transition: box-shadow 0.16s ease;
 }
 
 .bible-shelf-viewport.is-touch-armed {
-  box-shadow: inset 0 0 0 1.5px rgba(75, 118, 86, 0.32);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--app-mint-ink) 45%, transparent);
 }
 
 .bible-shelf-viewport.is-touch-cancel {
-  box-shadow: inset 0 0 0 1.5px rgba(184, 78, 41, 0.38);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--app-rose-ink) 48%, transparent);
 }
 
 .bible-shelf-viewport:has(> .bible-shelf-scroller:focus-visible) {
-  box-shadow: inset 0 0 0 2px rgba(154, 106, 34, 0.35);
+  box-shadow: inset 0 0 0 2px var(--app-accent-border);
 }
 
 .bible-edge-scroll-indicator {
@@ -1519,10 +1520,10 @@ onBeforeUnmount(() => {
   pointer-events: none;
   width: 36px;
   height: 24px;
-  border-radius: 999px;
-  background: rgba(247, 236, 214, 0.92);
-  border: 1px solid rgba(223, 194, 138, 0.8);
-  color: var(--solo-accent-strong, #764f14);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent-deep);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1538,7 +1539,7 @@ onBeforeUnmount(() => {
 
 /* Vertical Scroller (Unified Desktop & Mobile) */
 .bible-shelf-scroller {
-  --scrollbar-thumb: #9c856b;
+  --scrollbar-thumb: var(--app-border-strong);
   --scrollbar-track: transparent;
   --fade-size: 3rem;
   width: 100%;
@@ -1696,28 +1697,28 @@ onBeforeUnmount(() => {
 }
 
 .bible-book-row__dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
-  background: #b8a48c;
+  background: var(--app-dim);
   flex-shrink: 0;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .bible-book-row.is-ot .bible-book-row__dot,
 .bible-review-row.is-ot .bible-book-row__dot {
-  background: #c77d1c;
+  background: var(--app-peach-ink);
 }
 
 .bible-book-row.is-nt .bible-book-row__dot,
 .bible-review-row.is-nt .bible-book-row__dot {
-  background: #4b7656;
+  background: var(--app-mint-ink);
 }
 
 .bible-book-row__name {
   font-size: 1.02rem;
   font-weight: 500;
-  color: var(--solo-ink-body, #3e2f25);
+  color: var(--app-muted);
   letter-spacing: -0.005em;
   line-height: 1.25;
   white-space: nowrap;
@@ -1728,11 +1729,11 @@ onBeforeUnmount(() => {
 .bible-book-row.is-neighbor-above .bible-book-row__name,
 .bible-book-row.is-neighbor-below .bible-book-row__name {
   font-weight: 700;
-  color: var(--solo-ink, #2c221b);
+  color: var(--app-ink);
 }
 
 .bible-book-row.is-just-placed .bible-book-row__name {
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .bible-anchor-tag {
@@ -1740,7 +1741,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--solo-ink-soft, #8b7866);
+  color: var(--app-dim);
   flex-shrink: 0;
 }
 
@@ -1748,7 +1749,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #265332;
+  color: var(--app-mint-ink);
   flex-shrink: 0;
 }
 
@@ -1790,35 +1791,25 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   padding: 4px 12px;
-  border: 0;
-  border-radius: 14px;
-  background: radial-gradient(
-    ellipse 85% 100% at 50% 50%,
-    rgba(154, 106, 34, 0.09) 0%,
-    rgba(154, 106, 34, 0.02) 70%,
-    transparent 100%
-  );
-  color: var(--solo-accent-strong, #764f14);
+  border: 1px solid var(--app-accent-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-accent-soft);
+  color: var(--app-accent-deep);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   text-align: center;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .bible-active-slot-btn:hover:not(:disabled) {
-  background: radial-gradient(
-    ellipse 88% 100% at 50% 50%,
-    rgba(154, 106, 34, 0.14) 0%,
-    rgba(154, 106, 34, 0.04) 72%,
-    transparent 100%
-  );
+  background: color-mix(in srgb, var(--app-accent-soft) 80%, var(--app-accent) 20%);
 }
 
 .bible-active-slot-btn:focus-visible {
-  outline: 2px solid var(--solo-accent, #9a6a22);
+  outline: 2px solid var(--app-accent);
   outline-offset: 2px;
 }
 
@@ -1834,8 +1825,8 @@ onBeforeUnmount(() => {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(154, 106, 34, 0.36) 22%,
-    rgba(154, 106, 34, 0.36) 78%,
+    var(--app-accent-border) 22%,
+    var(--app-accent-border) 78%,
     transparent 100%
   );
   flex-shrink: 0;
@@ -1857,13 +1848,13 @@ onBeforeUnmount(() => {
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.2;
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .bible-active-slot-btn__title {
   font-size: clamp(1.32rem, 3.5vw, 1.72rem);
   font-weight: 800;
-  color: var(--solo-accent-strong, #764f14);
+  color: var(--app-accent-deep);
   letter-spacing: -0.015em;
   line-height: 1.2;
   white-space: nowrap;
@@ -1876,11 +1867,11 @@ onBeforeUnmount(() => {
 .bible-active-slot-btn.is-correct-flash {
   background: radial-gradient(
     ellipse 88% 100% at 50% 50%,
-    rgba(75, 118, 86, 0.14) 0%,
-    rgba(75, 118, 86, 0.03) 72%,
+    color-mix(in srgb, var(--app-mint-ink) 16%, transparent) 0%,
+    color-mix(in srgb, var(--app-mint-ink) 4%, transparent) 72%,
     transparent 100%
   );
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .bible-active-slot-btn.is-touch-armed .bible-active-slot-btn__rule,
@@ -1888,39 +1879,39 @@ onBeforeUnmount(() => {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(75, 118, 86, 0.45) 22%,
-    rgba(75, 118, 86, 0.45) 78%,
+    color-mix(in srgb, var(--app-mint-ink) 50%, transparent) 22%,
+    color-mix(in srgb, var(--app-mint-ink) 50%, transparent) 78%,
     transparent 100%
   );
 }
 
 .bible-active-slot-btn.is-touch-armed .bible-active-slot-btn__title,
 .bible-active-slot-btn.is-correct-flash .bible-active-slot-btn__title {
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .bible-active-slot-btn.is-touch-cancel {
   background: radial-gradient(
     ellipse 88% 100% at 50% 50%,
-    rgba(184, 78, 41, 0.13) 0%,
-    rgba(184, 78, 41, 0.03) 72%,
+    color-mix(in srgb, var(--app-rose-ink) 15%, transparent) 0%,
+    color-mix(in srgb, var(--app-rose-ink) 4%, transparent) 72%,
     transparent 100%
   );
-  color: #89302b;
+  color: var(--app-rose-ink);
 }
 
 .bible-active-slot-btn.is-touch-cancel .bible-active-slot-btn__rule {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(184, 78, 41, 0.42) 22%,
-    rgba(184, 78, 41, 0.42) 78%,
+    color-mix(in srgb, var(--app-rose-ink) 48%, transparent) 22%,
+    color-mix(in srgb, var(--app-rose-ink) 48%, transparent) 78%,
     transparent 100%
   );
 }
 
 .bible-active-slot-btn.is-touch-cancel .bible-active-slot-btn__title {
-  color: #89302b;
+  color: var(--app-rose-ink);
 }
 
 /* Minimal Footer */
@@ -1931,7 +1922,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 4px 2px;
-  border-top: 1px solid rgba(180, 152, 118, 0.24);
+  border-top: 1px solid var(--app-border);
   min-height: 40px;
 }
 
@@ -1939,10 +1930,10 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 36px;
   padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px dashed rgba(180, 152, 118, 0.55);
-  background: rgba(247, 239, 226, 0.65);
-  color: var(--solo-ink-body, #3e2f25);
+  border-radius: var(--app-radius-pill);
+  border: 1px dashed var(--app-border-strong);
+  background: var(--app-surface);
+  color: var(--app-ink);
   font-size: 0.82rem;
   font-weight: 600;
   display: flex;
@@ -1953,9 +1944,9 @@ onBeforeUnmount(() => {
 
 .bible-touch-cancel-zone.is-cancel-active {
   border-style: solid;
-  border-color: #e8c4c0;
-  background: #fbeceb;
-  color: #89302b;
+  border-color: color-mix(in srgb, var(--app-rose-ink) 40%, transparent);
+  background: var(--app-rose-bg);
+  color: var(--app-rose-ink);
 }
 
 .bible-shelf-footer__info {
@@ -1968,14 +1959,14 @@ onBeforeUnmount(() => {
 
 .bible-shelf-footer__hint {
   font-size: 0.8rem;
-  color: var(--solo-ink-muted, #665548);
+  color: var(--app-muted);
   line-height: 1.3;
 }
 
 .bible-slot-counter {
   display: inline-flex;
   align-items: center;
-  color: var(--solo-ink-soft, #766454);
+  color: var(--app-dim);
   font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1984,17 +1975,17 @@ onBeforeUnmount(() => {
 .bible-shelf-footer__controls {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .bible-step-btn {
   min-width: 36px;
   min-height: 36px;
-  border-radius: 999px;
-  border: 1px solid rgba(180, 152, 118, 0.36);
-  background: transparent;
-  color: var(--solo-ink-muted, #665548);
+  border-radius: var(--app-radius-pill);
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: var(--app-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2003,14 +1994,14 @@ onBeforeUnmount(() => {
 }
 
 .bible-step-btn:hover:not(:disabled) {
-  background: rgba(154, 106, 34, 0.08);
-  border-color: rgba(154, 106, 34, 0.45);
-  color: var(--solo-ink, #2c221b);
+  background: var(--app-surface-hover);
+  border-color: var(--app-accent-border);
+  color: var(--app-ink);
 }
 
 .bible-step-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .bible-sr-only {
@@ -2040,7 +2031,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 8px;
-  border-bottom: 1px solid rgba(180, 152, 118, 0.2);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .bible-review-row:last-child {
@@ -2058,7 +2049,7 @@ onBeforeUnmount(() => {
 .bible-review-row__num {
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--solo-ink-soft, #8b7866);
+  color: var(--app-dim);
   font-variant-numeric: tabular-nums;
   min-width: 28px;
   flex-shrink: 0;
@@ -2067,7 +2058,7 @@ onBeforeUnmount(() => {
 .bible-review-row__name {
   font-size: 0.96rem;
   font-weight: 600;
-  color: var(--solo-ink, #2c221b);
+  color: var(--app-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2088,7 +2079,7 @@ onBeforeUnmount(() => {
 .bible-review-slot-band {
   width: 100%;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--app-radius-sm);
   font-size: 0.88rem;
   font-weight: 600;
   display: flex;
@@ -2097,8 +2088,9 @@ onBeforeUnmount(() => {
 }
 
 .bible-review-slot-band.is-wrong {
-  background: rgba(201, 59, 43, 0.09);
-  color: #89302b;
+  background: var(--app-rose-bg);
+  border: 1px solid color-mix(in srgb, var(--app-rose-ink) 32%, transparent);
+  color: var(--app-rose-ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2108,8 +2100,9 @@ onBeforeUnmount(() => {
 }
 
 .bible-review-slot-band.is-correct-reveal {
-  background: rgba(75, 118, 86, 0.12);
-  color: #265332;
+  background: var(--app-mint-bg);
+  border: 1px solid color-mix(in srgb, var(--app-mint-ink) 32%, transparent);
+  color: var(--app-mint-ink);
 }
 
 .bible-slot-btn__icon {
@@ -2123,13 +2116,13 @@ onBeforeUnmount(() => {
 }
 
 .bible-slot-btn__icon--wrong {
-  background: rgba(201, 59, 43, 0.16);
-  color: #89302b;
+  background: color-mix(in srgb, var(--app-rose-ink) 18%, transparent);
+  color: var(--app-rose-ink);
 }
 
 .bible-slot-btn__icon--correct {
-  background: rgba(75, 118, 86, 0.18);
-  color: #265332;
+  background: color-mix(in srgb, var(--app-mint-ink) 18%, transparent);
+  color: var(--app-mint-ink);
 }
 
 .bible-slot-btn__text {

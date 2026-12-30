@@ -37,23 +37,31 @@ function update(key, value) {
 .teams-config-fields {
   display: grid;
   gap: 14px;
+  color: var(--admin-text, var(--app-ink));
 }
 label {
   display: grid;
   gap: 6px;
   font-weight: 600;
+  font-size: 13.5px;
+  color: var(--admin-text, var(--app-ink));
   min-inline-size: 0;
 }
 select, input {
   width: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
-  background: #101725;
-  border: 1px solid #43516a;
-  border-radius: 8px;
-  padding: 10px;
-  color: #fff;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-sm, var(--app-radius-sm));
+  padding: 10px 12px;
+  color: var(--admin-text, var(--app-ink));
   font: inherit;
+}
+select:focus, input:focus {
+  background: var(--admin-input-focus, var(--app-input-focus));
+  border-color: var(--admin-primary, var(--app-accent));
+  outline: none;
 }
 .config-grid {
   display: grid;
@@ -63,7 +71,7 @@ select, input {
 .hint {
   font-size: 13px;
   line-height: 1.5;
-  color: #aab9ce;
+  color: var(--admin-text-muted, var(--app-muted));
   margin: 0;
 }
 @media (pointer: coarse) {

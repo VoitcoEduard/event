@@ -358,21 +358,28 @@ function formatDuration(entry) {
 .solo-leaderboard-panel.is-warm .rank-badge.rank-gold {
   background: var(--app-amber-bg);
   color: var(--app-amber-ink);
-  border-color: transparent;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
 .rank-badge.rank-silver,
 .solo-leaderboard-panel.is-warm .rank-badge.rank-silver {
   background: var(--app-accent-soft);
   color: var(--app-accent-deep);
-  border-color: transparent;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
 .rank-badge.rank-bronze,
 .solo-leaderboard-panel.is-warm .rank-badge.rank-bronze {
   background: var(--app-peach-bg);
   color: var(--app-peach-ink);
-  border-color: transparent;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+:global(html[data-app-theme="dark"]) .rank-badge.rank-bronze,
+:global(html[data-app-theme="dark"]) .solo-leaderboard-panel.is-warm .rank-badge.rank-bronze {
+  background: #47281c;
+  color: #f4a472;
+  border-color: rgba(244, 164, 114, 0.42);
 }
 
 .lb-footer {

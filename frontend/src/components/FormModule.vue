@@ -348,9 +348,7 @@ const handleSubmit = async () => {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
-* { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+* { font-family: inherit; box-sizing: border-box; }
 
 .form-module {
   width: 100%;
@@ -361,20 +359,22 @@ const handleSubmit = async () => {
   align-items: center;
   position: relative;
   overflow: hidden;
-  background: #0d0d0f;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font-family: var(--app-font);
 }
 
 .progress-bar {
   width: 100%;
   height: 4px;
-  background: #1e1e26;
+  background: var(--app-surface);
   flex-shrink: 0;
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--ops-blue), #2d8cff);
-  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  background: var(--app-accent);
+  transition: width 0.4s var(--app-ease, cubic-bezier(0.22, 1, 0.36, 1));
   border-radius: 0 2px 2px 0;
 }
 
@@ -391,65 +391,67 @@ const handleSubmit = async () => {
 
 .scroll-content::-webkit-scrollbar { width: 4px; }
 .scroll-content::-webkit-scrollbar-track { background: transparent; }
-.scroll-content::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
+.scroll-content::-webkit-scrollbar-thumb { background: var(--app-border-strong); border-radius: 4px; }
 
 .step-counter {
-  color: #a8a8be;
-  margin-bottom: 20px;
-  font-size: 11px;
+  color: var(--app-muted);
+  margin-bottom: 16px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: 0.08em;
   align-self: flex-start;
 }
 
 .message-card {
-  background: #161619;
-  border-radius: 20px;
-  padding: 32px 24px;
+  background: var(--app-card);
+  border-radius: var(--app-radius-lg);
+  padding: 28px 22px;
   width: 100%;
-  border: 1px solid #2a2a35;
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow-soft);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .message-text {
-  font-size: 19px;
-  color: #e8e8f0;
+  font-size: 18px;
+  color: var(--app-ink);
   line-height: 1.6;
   text-align: center;
   font-weight: 500;
 }
 
 .field-card {
-  background: #161619;
-  border-radius: 20px;
-  padding: 24px 22px;
+  background: var(--app-card);
+  border-radius: var(--app-radius-lg);
+  padding: 22px 20px;
   width: 100%;
-  border: 1px solid #2a2a35;
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .field-label {
   font-size: 17px;
-  color: #f0f0f8;
+  color: var(--app-ink);
   font-weight: 700;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   line-height: 1.4;
 }
 
 .field-input {
-  background: #0d0d0f;
-  border-radius: 14px;
-  padding: 15px 16px;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-sm);
+  padding: 13px 15px;
   font-size: 16px;
-  color: #f0f0f8;
-  border: 2px solid #2a2a35;
+  color: var(--app-ink);
+  border: 1.5px solid var(--app-border-strong);
   width: 100%;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  caret-color: var(--ops-blue);
-  font-family: 'Inter', sans-serif;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  caret-color: var(--app-accent);
+  font-family: inherit;
 }
 
 .field-input.text-area {
@@ -459,11 +461,12 @@ const handleSubmit = async () => {
 }
 
 .field-input:focus {
-  border-color: var(--ops-blue);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  background: var(--app-input-focus);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 20%, transparent);
 }
 
-.field-input::placeholder { color: #9494ab; opacity: 1; }
+.field-input::placeholder { color: var(--app-muted); opacity: 1; }
 
 .selection-options {
   display: flex;
@@ -474,73 +477,74 @@ const handleSubmit = async () => {
 .selection-option {
   display: flex;
   align-items: center;
-  padding: 14px 16px;
-  background: #0d0d0f;
-  border-radius: 14px;
+  padding: 13px 15px;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-sm);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-  border: 2px solid #2a2a35;
+  transition: border-color 0.15s, background-color 0.15s;
+  border: 1.5px solid var(--app-border);
   user-select: none;
 }
 
 .selection-option:hover {
-  border-color: #4a4a60;
-  background: #111115;
+  border-color: var(--app-border-strong);
+  background: var(--app-surface-hover);
 }
 
 .selection-option:has(.selection-indicator.selected) {
-  border-color: var(--ops-blue);
-  background: rgba(99, 102, 241, 0.05);
+  border-color: var(--app-accent);
+  background: var(--app-accent-soft);
 }
 
 .selection-indicator {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #3a3a4a;
-  margin-right: 14px;
+  border: 2px solid var(--app-border-strong);
+  background: var(--app-card);
+  margin-right: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.2s, background-color 0.2s;
   flex-shrink: 0;
 }
 
 .selection-indicator.selected {
-  border-color: var(--ops-blue);
-  background: var(--ops-blue);
+  border-color: var(--app-accent-solid);
+  background: var(--app-accent-solid);
 }
 
 .selection-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #fff;
+  background: #ffffff;
 }
 
 .checkbox-option .selection-indicator {
-  border-radius: 7px;
+  border-radius: 6px;
 }
 
 .checkbox-check {
-  color: #fff;
+  color: #ffffff;
   font-size: 13px;
   font-weight: 800;
 }
 
 .selection-text {
-  color: #e0e0f0;
+  color: var(--app-ink);
   font-size: 15px;
   font-weight: 500;
 }
 
 .other-input {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .dropdown-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236366f1' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%234c7cf0' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 16px center;
   padding-right: 44px;
@@ -548,8 +552,8 @@ const handleSubmit = async () => {
 }
 
 .dropdown-select option {
-  background: #161619;
-  color: #f0f0f8;
+  background: var(--app-card);
+  color: var(--app-ink);
 }
 
 .footer {
@@ -559,53 +563,57 @@ const handleSubmit = async () => {
   right: 0;
   display: flex;
   gap: 10px;
-  padding: 16px 20px 24px;
-  background: linear-gradient(to top, #0d0d0f 60%, transparent 100%);
+  padding: 16px 20px max(24px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--app-bg) 72%, transparent 100%);
   z-index: 10;
 }
 
 .back-button {
   flex: 1;
-  padding: 15px;
-  border-radius: 14px;
-  background: #1e1e26;
-  border: 1px solid #2a2a35;
-  color: #aaa;
+  min-height: 46px;
+  padding: 12px 16px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-card);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-ink);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-  font-family: 'Inter', sans-serif;
+  transition: background-color 0.2s, border-color 0.2s;
+  font-family: inherit;
 }
 
-.back-button:hover { background: #252530; color: #fff; }
-.back-button:disabled { opacity: 0.4; cursor: not-allowed; }
+.back-button:hover:not(:disabled) {
+  background: var(--app-surface-hover);
+}
+.back-button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .next-button {
   flex: 2;
-  padding: 15px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #2d8cff, #0a6cf5);
-  border: none;
-  color: #fff;
+  min-height: 46px;
+  padding: 12px 18px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-accent-solid);
+  border: 1px solid transparent;
+  color: #ffffff;
   font-size: 15px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
-  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.35);
-  font-family: 'Inter', sans-serif;
+  transition: background-color 0.16s, transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+  box-shadow: var(--app-shadow-btn);
+  font-family: inherit;
 }
 
 .next-button:hover:not(:disabled) {
+  background: var(--app-accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(99, 102, 241, 0.5);
 }
 
 .next-button:active:not(:disabled) { transform: translateY(0); }
-.next-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.next-button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
 .completed-view {
   display: flex;
@@ -613,23 +621,24 @@ const handleSubmit = async () => {
   align-items: center;
   justify-content: center;
   flex: 1;
-  padding: 48px 32px;
+  padding: 48px 28px;
   text-align: center;
 }
 
 .success-icon {
-  width: 88px;
-  height: 88px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2d8cff, #0a6cf5);
+  background: var(--app-mint-bg);
+  border: 2px solid color-mix(in srgb, var(--app-mint-ink) 32%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 40px;
-  color: #fff;
-  margin-bottom: 28px;
-  box-shadow: 0 0 40px rgba(99, 102, 241, 0.4);
-  animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  font-size: 36px;
+  color: var(--app-mint-ink);
+  margin-bottom: 24px;
+  box-shadow: var(--app-shadow-soft);
+  animation: pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 @keyframes pop-in {
@@ -638,23 +647,23 @@ const handleSubmit = async () => {
 }
 
 .completed-title {
-  font-size: 26px;
-  font-weight: 900;
-  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--app-ink);
   margin-bottom: 10px;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.02em;
 }
 
 .completed-text {
   font-size: 16px;
-  color: #c7c7d8;
+  color: var(--app-muted);
   margin-bottom: 6px;
   line-height: 1.5;
 }
 
 .completed-sub {
   font-size: 13px;
-  color: #a1a1b5;
+  color: var(--app-dim);
   font-style: italic;
 }
 
@@ -663,7 +672,7 @@ const handleSubmit = async () => {
   align-items: center;
   justify-content: center;
   flex: 1;
-  color: #a8a8be;
+  color: var(--app-muted);
   font-size: 14px;
 }
 
@@ -671,7 +680,7 @@ const handleSubmit = async () => {
   width: 20px;
   height: 20px;
   border: 2.5px solid rgba(255, 255, 255, 0.25);
-  border-top-color: #fff;
+  border-top-color: #ffffff;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

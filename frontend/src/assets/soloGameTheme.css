@@ -487,26 +487,26 @@
 .sg-diff-badge.is-easy {
   color: var(--app-mint-ink);
   background: var(--app-mint-bg);
-  border-color: transparent;
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
 }
 
 .sg-diff-badge.is-medium {
   color: var(--app-accent-deep);
   background: var(--app-accent-soft);
-  border-color: transparent;
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
 }
 
 .sg-diff-badge.is-hard {
   color: var(--app-amber-ink);
   background: var(--app-amber-bg);
-  border-color: transparent;
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
 }
 
 .sg-diff-badge.is-very_subtle,
 .sg-diff-badge.is-expert {
   color: var(--app-violet-ink);
   background: var(--app-violet-bg);
-  border-color: transparent;
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
 }
 
 .sg-progress-track {
@@ -742,7 +742,6 @@
 .solo-play-screen.solo-play-screen .solo-lobby__title,
 .solo-play-screen.solo-play-screen .solo-hud__progress,
 .solo-play-screen.solo-play-screen .solo-question-text,
-.solo-play-screen.solo-play-screen .solo-feedback__title,
 .solo-play-screen.solo-play-screen .solo-feedback__answer-value,
 .solo-play-screen.solo-play-screen .solo-section-title,
 .solo-play-screen.solo-play-screen .solo-summary__title,
@@ -769,8 +768,6 @@
 }
 
 .solo-play-screen.solo-play-screen .solo-chip,
-.solo-play-screen.solo-play-screen .solo-hud__pill,
-.solo-play-screen.solo-play-screen .solo-hud__quit,
 .solo-play-screen.solo-play-screen .solo-timer__track,
 .solo-play-screen.solo-play-screen .solo-media-box,
 .solo-play-screen.solo-play-screen .solo-feedback__reveal,
@@ -790,21 +787,22 @@
 
 .solo-play-screen.solo-play-screen .solo-choice-card {
   border-radius: var(--app-radius-sm);
-  border-color: var(--solo-border);
+  border-color: var(--solo-border-strong);
   box-shadow: var(--app-shadow-soft);
 }
 
 .solo-play-screen.solo-play-screen .solo-choice-card.is-selected {
-  outline: 3px solid color-mix(in srgb, var(--app-accent) 45%, transparent);
+  border-color: var(--app-accent);
+  outline: none;
 }
 
-.solo-play-screen.solo-play-screen .solo-btn--primary,
-.solo-play-screen.solo-play-screen .solo-submit-btn,
-.solo-play-screen.solo-play-screen .solo-submit-btn--active,
-.solo-play-screen.solo-play-screen .solo-submit-btn--next {
+.solo-play-screen.solo-play-screen .solo-btn--primary:not(:disabled),
+.solo-play-screen.solo-play-screen .solo-submit-btn:not(:disabled),
+.solo-play-screen.solo-play-screen .solo-submit-btn--active:not(:disabled),
+.solo-play-screen.solo-play-screen .solo-submit-btn--next:not(:disabled) {
   color: #ffffff;
-  background: var(--app-accent);
-  border-color: var(--app-accent);
+  background: var(--app-accent-solid);
+  border-color: var(--app-accent-solid);
   border-radius: 999px;
   box-shadow: var(--app-shadow-btn);
 }
@@ -812,6 +810,16 @@
 .solo-play-screen.solo-play-screen .solo-btn--primary:hover:not(:disabled),
 .solo-play-screen.solo-play-screen .solo-submit-btn:hover:not(:disabled) {
   background: var(--app-accent-hover);
+}
+
+.solo-play-screen.solo-play-screen .solo-btn--primary:disabled,
+.solo-play-screen.solo-play-screen .solo-submit-btn:disabled {
+  color: var(--app-dim);
+  background: var(--solo-surface-muted);
+  border-color: var(--solo-border);
+  border-radius: 999px;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .solo-play-screen.solo-play-screen .solo-btn--ghost {
@@ -824,7 +832,7 @@
 .solo-play-screen.solo-play-screen .solo-nickname-input,
 .solo-play-screen.solo-play-screen .solo-number__input {
   color: var(--solo-ink);
-  background: var(--solo-surface-muted);
+  background: var(--solo-surface);
   border-color: var(--solo-border-strong);
   border-radius: var(--app-radius-sm);
 }

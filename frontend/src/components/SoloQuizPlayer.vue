@@ -654,6 +654,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  color: var(--app-ink);
+  font-family: var(--app-font);
 }
 
 .solo-hud {
@@ -662,9 +664,10 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: rgba(18, 22, 34, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .solo-hud__left {
@@ -675,8 +678,8 @@ onBeforeUnmount(() => {
 }
 
 .solo-hud__progress {
-  font-weight: 700;
-  color: #f8fafc;
+  font-weight: 800;
+  color: var(--app-ink);
   font-size: 0.95rem;
 }
 
@@ -691,19 +694,22 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--app-radius-pill);
+  border: 1px solid var(--app-border);
   font-size: 0.85rem;
   font-weight: 700;
 }
 
 .solo-hud__pill--score {
-  background: rgba(99, 102, 241, 0.22);
-  color: #c7d2fe;
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-deep);
 }
 
 .solo-hud__pill--streak {
-  background: rgba(245, 158, 11, 0.22);
-  color: #fde68a;
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 30%, transparent);
+  color: var(--app-amber-ink);
 }
 
 .solo-hud__quit {
@@ -712,17 +718,18 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-height: 40px;
   padding: 8px 14px;
-  border-radius: 10px;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fecaca;
-  font-weight: 600;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-rose-bg);
+  border: 1px solid color-mix(in srgb, var(--app-rose-ink) 32%, transparent);
+  color: var(--app-rose-ink);
+  font-weight: 700;
   font-size: 0.875rem;
   cursor: pointer;
+  transition: filter 0.15s ease;
 }
 
 .solo-hud__quit:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.24);
+  filter: brightness(0.96);
 }
 
 .solo-timer {
@@ -734,38 +741,41 @@ onBeforeUnmount(() => {
 .solo-timer__track {
   flex: 1;
   height: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
+  background: var(--app-surface-hover);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-pill);
   overflow: hidden;
 }
 
 .solo-timer__fill {
   height: 100%;
-  background: #6366f1;
-  border-radius: 999px;
+  background: var(--app-accent);
+  border-radius: var(--app-radius-pill);
   transition: width 0.1s linear, background-color 0.2s ease;
 }
 
 .solo-timer__fill.is-warning {
-  background: #f59e0b;
+  background: var(--app-amber-ink);
 }
 
 .solo-timer__fill.is-danger {
-  background: #ef4444;
+  background: var(--app-rose-ink);
 }
 
 .solo-timer__label {
   min-width: 36px;
   text-align: right;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
-  color: #e2e8f0;
+  color: var(--app-muted);
 }
 
 .solo-stage {
-  background: rgba(18, 22, 34, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-soft);
   padding: 24px 20px;
   display: flex;
   flex-direction: column;
@@ -775,18 +785,18 @@ onBeforeUnmount(() => {
 .solo-question-text {
   margin: 0;
   font-size: clamp(1.2rem, 2.8vw, 1.65rem);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.35;
-  color: #ffffff;
+  color: var(--app-ink);
   text-align: center;
 }
 
 .solo-media-box {
   height: 260px;
-  border-radius: 14px;
+  border-radius: var(--app-radius-md);
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
 }
 
 .solo-media-img {
@@ -805,49 +815,75 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 60px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 2px solid transparent;
-  color: #ffffff;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: var(--app-radius-sm);
+  border: 1.5px solid var(--app-border-strong);
+  background: var(--app-surface);
+  color: var(--app-ink);
   font-size: 1rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+  box-shadow: var(--app-shadow-soft);
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .solo-choice-card:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: var(--app-surface-hover);
+  border-color: var(--app-accent-border);
   transform: translateY(-1px);
 }
 
 .solo-choice-card:disabled {
-  opacity: 0.7;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
-.solo-choice-card.tone-0 { background: #dc2626; }
-.solo-choice-card.tone-1 { background: #2563eb; }
-.solo-choice-card.tone-2 { background: #d97706; }
-.solo-choice-card.tone-3 { background: #16a34a; }
-.solo-choice-card.tone-true { background: #16a34a; }
-.solo-choice-card.tone-false { background: #dc2626; }
-
-.solo-choice-card.is-selected {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
-}
-
 .solo-choice-card__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+  background: var(--app-card);
+  color: var(--app-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.solo-choice-card.tone-0 .solo-choice-card__icon { background: var(--app-violet-bg); color: var(--app-violet-ink); }
+.solo-choice-card.tone-1 .solo-choice-card__icon { background: var(--app-accent-soft); color: var(--app-accent-deep); }
+.solo-choice-card.tone-2 .solo-choice-card__icon { background: var(--app-amber-bg); color: var(--app-amber-ink); }
+.solo-choice-card.tone-3 .solo-choice-card__icon { background: var(--app-peach-bg); color: var(--app-peach-ink); }
+.solo-choice-card.tone-true .solo-choice-card__icon { background: var(--app-mint-bg); color: var(--app-mint-ink); }
+.solo-choice-card.tone-false .solo-choice-card__icon { background: var(--app-rose-bg); color: var(--app-rose-ink); }
+
+.solo-choice-card.is-selected {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 22%, transparent);
+}
+
+.solo-choice-card.is-selected .solo-choice-card__icon {
+  background: var(--app-accent-solid);
+  color: #ffffff;
+}
+
+.solo-choice-card.tone-true.is-selected .solo-choice-card__icon {
+  background: var(--app-mint-ink);
+  color: var(--app-mint-bg);
+}
+
+.solo-choice-card.tone-false.is-selected .solo-choice-card__icon {
+  background: var(--app-rose-ink);
+  color: var(--app-rose-bg);
 }
 
 .solo-choice-card__label {
   flex: 1;
+  color: var(--app-ink);
   word-break: break-word;
 }
 
@@ -867,17 +903,20 @@ onBeforeUnmount(() => {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  background: rgba(0, 0, 0, 0.25);
+  border: 1.5px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .solo-checkbox.is-checked {
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--app-accent-solid);
+  border-color: var(--app-accent-solid);
+  color: #ffffff;
 }
 
 .solo-number {
@@ -891,23 +930,26 @@ onBeforeUnmount(() => {
   width: min(100%, 340px);
   min-height: 54px;
   padding: 12px 16px;
-  border-radius: 14px;
-  background: #0f172a;
-  border: 2px solid rgba(148, 163, 184, 0.55);
-  color: #f8fafc;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  border: 1.5px solid var(--app-border-strong);
+  color: var(--app-ink);
   font-size: 1.35rem;
   font-weight: 700;
   text-align: center;
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .solo-number__input::placeholder {
-  color: #94a3b8;
+  color: var(--app-muted);
+  opacity: 1;
 }
 
 .solo-number__input:focus {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35);
+  background: var(--app-input-focus);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 22%, transparent);
 }
 
 .solo-range {
@@ -944,8 +986,9 @@ onBeforeUnmount(() => {
 .solo-wp-picker {
   width: 100%;
   height: 380px;
-  border-radius: 14px;
+  border-radius: var(--app-radius-md);
   overflow: hidden;
+  border: 1px solid var(--app-border);
 }
 
 .solo-submit-btn {
@@ -957,30 +1000,34 @@ onBeforeUnmount(() => {
   min-width: 200px;
   min-height: 46px;
   padding: 12px 24px;
-  border-radius: 12px;
-  border: none;
-  background: #6366f1;
+  border-radius: var(--app-radius-pill);
+  border: 1px solid transparent;
+  background: var(--app-accent-solid);
   color: #ffffff;
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: var(--app-shadow-btn);
   transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .solo-submit-btn:hover:not(:disabled) {
-  background: #4f46e5;
+  background: var(--app-accent-hover);
 }
 
 .solo-submit-btn:disabled {
-  background: #334155;
-  color: #94a3b8;
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-dim);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .solo-feedback {
-  background: rgba(18, 22, 34, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-soft);
   padding: 24px 20px;
   display: flex;
   flex-direction: column;
@@ -992,19 +1039,19 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 16px;
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: var(--app-radius-sm);
 }
 
 .solo-feedback__banner.is-correct {
-  background: rgba(22, 163, 74, 0.2);
-  border: 1px solid rgba(74, 222, 128, 0.45);
-  color: #dcfce7;
+  background: var(--app-mint-bg);
+  border: 1px solid color-mix(in srgb, var(--app-mint-ink) 30%, transparent);
+  color: var(--app-mint-ink);
 }
 
 .solo-feedback__banner.is-incorrect {
-  background: rgba(220, 38, 38, 0.2);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  color: #fee2e2;
+  background: var(--app-rose-bg);
+  border: 1px solid color-mix(in srgb, var(--app-rose-ink) 30%, transparent);
+  color: var(--app-rose-ink);
 }
 
 .solo-feedback__title {
@@ -1016,7 +1063,8 @@ onBeforeUnmount(() => {
 .solo-feedback__points {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   font-weight: 700;
   font-size: 0.95rem;
 }
@@ -1025,14 +1073,17 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #fde68a;
+  padding: 2px 10px;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-amber-bg);
+  color: var(--app-amber-ink);
 }
 
 .solo-feedback__reveal {
   padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
 }
 
 .solo-feedback__answer-box {
@@ -1040,22 +1091,26 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 8px;
   align-items: baseline;
-  color: #e2e8f0;
+  color: var(--app-ink);
 }
 
 .solo-feedback__answer-label {
-  color: #94a3b8;
+  color: var(--app-muted);
   font-size: 0.9rem;
 }
 
 .solo-feedback__answer-value {
-  color: #ffffff;
+  color: var(--app-ink);
   font-size: 1.05rem;
+  font-weight: 700;
 }
 
 .solo-error {
   margin: 0;
-  color: #fca5a5;
+  padding: 10px 14px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-rose-bg);
+  color: var(--app-rose-ink);
   text-align: center;
   font-weight: 600;
 }

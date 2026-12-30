@@ -456,19 +456,16 @@ onMounted(() => {
 <style scoped>
 .solo-play-screen {
   min-height: 100vh;
-  background: #0b0f19;
-  color: #f8fafc;
+  min-height: 100dvh;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font-family: var(--app-font);
   position: relative;
   padding: 24px 16px 48px;
 }
 
 .solo-play-screen__bg {
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(circle at 20% 15%, rgba(99, 102, 241, 0.16), transparent 45%),
-    radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.1), transparent 45%);
-  pointer-events: none;
+  display: none;
 }
 
 .solo-play-screen__container {
@@ -491,36 +488,47 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #cbd5e1;
+  color: var(--app-ink);
+  background: var(--app-card);
+  border: 1px solid var(--app-border-strong);
+  box-shadow: var(--app-shadow-soft);
   text-decoration: none;
-  font-weight: 600;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: var(--app-radius-pill);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .solo-back-link:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--app-surface-hover);
+  border-color: var(--app-accent-border);
 }
 
 .solo-state-card {
-  background: rgba(18, 22, 34, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-soft);
   padding: 40px 24px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
+  color: var(--app-ink);
+}
+
+.solo-state-card__icon {
+  color: var(--app-rose-ink);
 }
 
 .solo-spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid rgba(255, 255, 255, 0.15);
-  border-top-color: #818cf8;
+  border: 3px solid var(--app-border);
+  border-top-color: var(--app-accent);
   border-radius: 50%;
   animation: solo-spin 0.8s linear infinite;
 }
@@ -536,9 +544,9 @@ onMounted(() => {
 }
 
 .solo-resume-card {
-  background: rgba(99, 102, 241, 0.16);
-  border: 1px solid rgba(129, 140, 248, 0.45);
-  border-radius: 16px;
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  border-radius: var(--app-radius-md);
   padding: 18px 20px;
   display: flex;
   flex-wrap: wrap;
@@ -550,12 +558,13 @@ onMounted(() => {
 .solo-resume-card__info h3 {
   margin: 0 0 4px;
   font-size: 1.05rem;
-  color: #ffffff;
+  font-weight: 800;
+  color: var(--app-ink);
 }
 
 .solo-resume-card__info p {
   margin: 0;
-  color: #c7d2fe;
+  color: var(--app-muted);
   font-size: 0.9rem;
 }
 
@@ -566,9 +575,10 @@ onMounted(() => {
 }
 
 .solo-lobby-card {
-  background: rgba(18, 22, 34, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-soft);
   padding: 28px 24px;
   display: flex;
   flex-direction: column;
@@ -584,31 +594,32 @@ onMounted(() => {
 
 .solo-chip {
   padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #cbd5e1;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .solo-chip--type {
-  background: rgba(99, 102, 241, 0.22);
-  border-color: rgba(129, 140, 248, 0.45);
-  color: #c7d2fe;
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-deep);
 }
 
 .solo-lobby-card__title {
   margin: 0;
   font-size: clamp(1.6rem, 4vw, 2.2rem);
   font-weight: 800;
-  color: #ffffff;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
 }
 
 .solo-lobby-card__desc {
   margin: 0;
-  color: #cbd5e1;
-  line-height: 1.5;
+  color: var(--app-muted);
+  line-height: 1.55;
 }
 
 .solo-player-box {
@@ -617,17 +628,22 @@ onMounted(() => {
 }
 
 .solo-player-box__active {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  color: #e2e8f0;
+  padding: 10px 14px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  color: var(--app-ink);
   font-weight: 600;
 }
 
 .solo-link-btn {
   background: none;
   border: none;
-  color: #818cf8;
+  color: var(--app-accent-deep);
   font-weight: 700;
   cursor: pointer;
   padding: 4px 6px;
@@ -638,29 +654,40 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 360px;
+  max-width: 380px;
+  padding: 14px 16px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
 }
 
 .solo-player-box__label {
   font-size: 0.9rem;
-  font-weight: 600;
-  color: #cbd5e1;
+  font-weight: 700;
+  color: var(--app-muted);
 }
 
 .solo-nickname-input {
   min-height: 44px;
   padding: 10px 14px;
-  border-radius: 12px;
-  background: #0f172a;
-  border: 1px solid rgba(148, 163, 184, 0.45);
-  color: #f8fafc;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-card);
+  border: 1.5px solid var(--app-border-strong);
+  color: var(--app-ink);
   font-size: 1rem;
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.solo-nickname-input::placeholder {
+  color: var(--app-muted);
+  opacity: 1;
 }
 
 .solo-nickname-input:focus {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+  background: var(--app-input-focus);
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 20%, transparent);
 }
 
 .solo-btn {
@@ -670,57 +697,70 @@ onMounted(() => {
   gap: 8px;
   min-height: 44px;
   padding: 10px 20px;
-  border-radius: 12px;
+  border-radius: var(--app-radius-pill);
   font-weight: 700;
   font-size: 0.95rem;
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .solo-btn--lg {
   min-height: 48px;
   padding: 12px 26px;
-  font-size: 1.02rem;
+  font-size: 1rem;
 }
 
 .solo-btn--primary {
-  background: #6366f1;
+  background: var(--app-accent-solid);
   color: #ffffff;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .solo-btn--primary:hover:not(:disabled) {
-  background: #4f46e5;
+  background: var(--app-accent-hover);
 }
 
 .solo-btn--primary:disabled {
-  background: #334155;
-  color: #94a3b8;
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-dim);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .solo-btn--ghost {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #f1f5f9;
+  background: var(--app-card);
+  border-color: var(--app-border-strong);
+  color: var(--app-ink);
+}
+
+.solo-btn--ghost:hover:not(:disabled) {
+  background: var(--app-surface-hover);
 }
 
 .solo-lobby-leaderboard {
-  background: rgba(18, 22, 34, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-soft);
   padding: 20px;
 }
 
 .solo-section-title {
   margin: 0 0 14px;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 800;
+  color: var(--app-ink);
 }
 
 .solo-error {
   margin: 0;
-  color: #fca5a5;
+  padding: 10px 14px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-rose-bg);
+  color: var(--app-rose-ink);
   font-weight: 600;
 }
 </style>

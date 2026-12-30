@@ -602,7 +602,7 @@ onMounted(() => {
 }
 
 .odd-translation-badge {
-  color: #4d3c2e;
+  color: var(--app-ink);
   font-weight: 600;
 }
 
@@ -662,11 +662,11 @@ onMounted(() => {
 .odd-item-card {
   min-height: 76px;
   padding: 14px 16px;
-  border-radius: 16px;
-  border: 1px solid #d9c7b0;
+  border-radius: var(--app-radius-md);
+  border: 1px solid var(--app-border-strong);
   background: var(--solo-surface);
   color: var(--solo-ink-body);
-  box-shadow: 0 3px 10px rgba(92, 62, 34, 0.05);
+  box-shadow: var(--app-shadow-soft);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -686,26 +686,26 @@ onMounted(() => {
 .odd-item-card.is-selected {
   border-color: var(--solo-accent);
   background: var(--solo-accent-soft);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--solo-accent) 20%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--solo-accent) 24%, transparent);
 }
 
 .odd-item-card.is-correct,
 .odd-item-card.is-reveal {
-  color: #265332;
-  background: #eaf3eb;
-  border-color: #9fc5a5;
+  color: var(--app-mint-ink);
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 38%, transparent);
 }
 
 .odd-item-card.is-partial {
-  color: #704b16;
-  background: #fdf1dc;
-  border-color: #e4c188;
+  color: var(--app-amber-ink);
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 38%, transparent);
 }
 
 .odd-item-card.is-wrong {
-  color: #89302b;
-  background: #fbeceb;
-  border-color: #e8b8b2;
+  color: var(--app-rose-ink);
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 38%, transparent);
 }
 
 .odd-item-card__index {
@@ -741,7 +741,7 @@ onMounted(() => {
 .odd-reason-textarea {
   width: 100%;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--app-radius-sm);
   border: 1px solid var(--solo-border-strong);
   background: var(--solo-surface);
   color: var(--solo-ink);
@@ -749,8 +749,13 @@ onMounted(() => {
   resize: vertical;
 }
 
+.odd-reason-textarea::placeholder {
+  color: var(--app-muted);
+  opacity: 1;
+}
+
 .odd-reason-textarea:focus {
-  outline: 3px solid rgba(75, 118, 86, 0.2);
+  outline: 3px solid color-mix(in srgb, var(--solo-accent) 28%, transparent);
   border-color: var(--solo-accent);
 }
 
@@ -774,8 +779,8 @@ onMounted(() => {
 
 .odd-fallback-option {
   padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid #d9c7b0;
+  border-radius: var(--app-radius-sm);
+  border: 1px solid var(--app-border-strong);
   background: var(--solo-surface);
   color: var(--solo-ink-body);
   text-align: left;
@@ -804,7 +809,7 @@ onMounted(() => {
 
 .odd-points-chip {
   font-weight: 800;
-  color: #265332;
+  color: var(--app-mint-ink);
 }
 
 .odd-feedback__trait {

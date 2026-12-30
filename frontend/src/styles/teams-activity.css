@@ -1,28 +1,35 @@
 .teams-module{
   min-height:100vh;
   min-height:100dvh;
-  background:radial-gradient(ellipse at top left,#182c47 0,#0c1220 55%);
-  color:#f5f8ff;
+  background:var(--app-bg);
+  color:var(--app-ink);
   padding:28px;
   box-sizing:border-box;
-  font-family:inherit
+  font-family:var(--app-font)
 }
 .teams-module *{
   box-sizing:border-box
 }
 .teams-module h1{
-  font-size:clamp(26px,3vw,42px);
+  font-size:clamp(26px,3vw,40px);
+  font-weight:800;
+  letter-spacing:-.02em;
   margin:4px 0 12px;
+  color:var(--app-ink);
   overflow-wrap:anywhere
 }
 .teams-module h2{
-  font-size:21px;
+  font-size:20px;
+  font-weight:800;
   margin:0 0 10px;
+  color:var(--app-ink);
   overflow-wrap:anywhere
 }
 .teams-module h3{
   font-size:16px;
-  margin:24px 0 12px
+  font-weight:700;
+  margin:24px 0 12px;
+  color:var(--app-ink)
 }
 .teams-module p{
   line-height:1.5
@@ -37,61 +44,94 @@
 }
 .teams-eyebrow{
   text-transform:uppercase;
-  letter-spacing:2px;
+  letter-spacing:.08em;
   font-size:12px;
-  color:#94b9e8;
+  font-weight:700;
+  color:var(--app-muted);
   margin:0
 }
 .teams-status{
   display:inline-block;
-  color:#b7d4f7;
-  font-size:14px
+  color:var(--app-muted);
+  font-size:14px;
+  font-weight:600
 }
 .teams-panel{
-  background:#172235;
-  border:1px solid #32445e;
-  border-radius:16px;
+  background:var(--app-card);
+  border:1px solid var(--app-border);
+  border-radius:var(--app-radius-md);
+  box-shadow:var(--app-shadow-soft);
   padding:20px;
   margin-bottom:18px;
   min-width:0
 }
 .teams-module button,.teams-module select,.teams-module input{
-  border:1px solid #43516a;
-  border-radius:9px;
-  color:#f5f8ff;
-  background:#24354e;
+  border:1px solid var(--app-border-strong);
+  border-radius:var(--app-radius-sm);
+  color:var(--app-ink);
+  background:var(--app-card);
   font:inherit;
   padding:10px 14px;
   max-width:100%
 }
 .teams-module button{
   cursor:pointer;
-  min-height:42px
+  min-height:42px;
+  font-weight:600;
+  transition:background-color .15s ease,border-color .15s ease,transform .12s ease
 }
 .teams-module button:hover:not(:disabled){
-  background:#365176
+  background:var(--app-surface-hover)
 }
 .teams-module button:focus-visible,.teams-module select:focus-visible,.teams-module input:focus-visible{
-  outline:3px solid #8ccaff;
+  outline:3px solid var(--app-accent);
   outline-offset:2px
 }
 .teams-module button:disabled{
-  opacity:.42;
-  cursor:default
+  opacity:.45;
+  cursor:not-allowed
 }
 .teams-module button.primary{
-  background:#3678d8;
-  border-color:#5597f4;
-  font-weight:700
+  background:var(--app-accent-solid);
+  border-color:var(--app-accent-solid);
+  color:#ffffff;
+  font-weight:700;
+  box-shadow:var(--app-shadow-btn)
+}
+.teams-module button.primary:hover:not(:disabled){
+  background:var(--app-accent-hover)
+}
+.teams-module button.primary:disabled,
+.teams-admin button.primary:disabled{
+  opacity:1;
+  background:var(--admin-surface-hover, var(--app-surface-hover));
+  color:var(--admin-text-muted, var(--app-muted));
+  border-color:var(--admin-border, var(--app-border));
+  box-shadow:none;
+  cursor:not-allowed
+}
+.teams-module input,.teams-module select{
+  background:var(--app-surface);
+  color:var(--app-ink)
 }
 .teams-module input{
-  width:100%;
-  background:#101a2b
+  width:100%
+}
+.teams-module input::placeholder{
+  color:var(--app-muted);
+  opacity:1
+}
+.teams-module input:focus,.teams-module select:focus{
+  background:var(--app-input-focus);
+  border-color:var(--app-accent);
+  outline:none
 }
 .teams-module label{
   display:grid;
   gap:8px;
   font-size:14px;
+  font-weight:600;
+  color:var(--app-ink);
   margin:12px 0
 }
 .teams-actions{
@@ -101,27 +141,31 @@
   align-items:center
 }
 .teams-notice{
-  background:#24354e;
+  background:var(--app-surface);
+  border:1px solid var(--app-border);
   padding:16px;
-  border-radius:12px;
-  color:#c3d7ee
+  border-radius:var(--app-radius-sm);
+  color:var(--app-muted);
+  margin:0 0 18px
 }
 .teams-error{
-  background:#492333;
-  border:1px solid #9f4e66;
-  color:#ffd5df;
-  border-radius:10px;
+  background:var(--app-rose-bg);
+  border:1px solid color-mix(in srgb, var(--app-rose-ink) 35%, transparent);
+  color:var(--app-rose-ink);
+  border-radius:var(--app-radius-sm);
   padding:12px;
+  font-weight:600;
   overflow-wrap:anywhere
 }
 .teams-muted{
-  color:#aab9ce;
+  color:var(--app-muted);
   font-size:14px
 }
 .teams-admin{
   max-width:none;
   min-height:0;
-  background:#121212;
+  background:var(--admin-bg, var(--app-bg));
+  color:var(--admin-text, var(--app-ink));
   padding:28px 24px 48px
 }
 .teams-admin>.teams-header,.teams-admin>section,.teams-admin>details,.teams-admin-grid,.teams-admin>.teams-error,.teams-admin>.teams-notice{
@@ -130,51 +174,55 @@
   margin-right:auto
 }
 .teams-admin .teams-header{
-  padding:24px;
-  background:#1e1e1e;
-  border:1px solid #333;
-  border-radius:16px;
-  box-shadow:0 2px 8px #0003
+  padding:22px 24px;
+  background:var(--admin-surface, var(--app-card));
+  border:1px solid var(--admin-border, var(--app-border));
+  border-radius:var(--admin-radius-md, var(--app-radius-md));
+  box-shadow:var(--admin-shadow, var(--app-shadow-soft))
 }
 .teams-admin .teams-header h1{
-  font-size:32px;
-  margin:4px 0 12px
+  font-size:28px;
+  margin:4px 0 12px;
+  color:var(--admin-text, var(--app-ink))
 }
 .teams-admin .teams-eyebrow{
-  color:#888;
-  letter-spacing:1px
+  color:var(--admin-text-muted, var(--app-muted));
+  letter-spacing:.08em
 }
 .teams-admin .teams-status{
-  padding:6px 10px;
+  padding:5px 10px;
   border-radius:999px;
   font-size:12px;
   font-weight:700;
   text-transform:uppercase;
-  letter-spacing:.4px
+  letter-spacing:.04em
 }
 .teams-admin .teams-status.setup{
-  color:#ffd60a;
-  background:#ffd60a24
+  color:var(--admin-warning, var(--app-amber-ink));
+  background:var(--admin-warning-soft, var(--app-amber-bg))
 }
 .teams-admin .teams-status.live{
-  color:#30d158;
-  background:#30d15824
+  color:var(--admin-success, var(--app-mint-ink));
+  background:var(--admin-success-soft, var(--app-mint-bg))
 }
 .teams-admin .teams-status.completed{
-  color:#8e8e93;
-  background:#8e8e9324
+  color:var(--admin-text-muted, var(--app-muted));
+  background:var(--admin-surface-subtle, var(--app-surface))
 }
 html[data-admin-appearance="true"] .teams-admin .teams-status.setup{
   color:var(--admin-warning);
-  background:var(--admin-warning-soft)
+  background:var(--admin-warning-soft);
+  border:1px solid color-mix(in srgb, var(--admin-warning) 30%, transparent)
 }
 html[data-admin-appearance="true"] .teams-admin .teams-status.live{
   color:var(--admin-success);
-  background:var(--admin-success-soft)
+  background:var(--admin-success-soft);
+  border:1px solid color-mix(in srgb, var(--admin-success) 30%, transparent)
 }
 html[data-admin-appearance="true"] .teams-admin .teams-status.completed{
   color:var(--admin-text-muted);
-  background:var(--admin-surface-subtle)
+  background:var(--admin-surface-subtle);
+  border:1px solid var(--admin-border)
 }
 html[data-admin-appearance="true"] .teams-admin .teams-notice{
   background:var(--admin-surface-subtle);
@@ -182,33 +230,39 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   color:var(--admin-text-muted)
 }
 .teams-admin .teams-panel{
-  background:#1e1e1e;
-  border-color:#333;
-  border-radius:16px;
-  box-shadow:0 2px 8px #0003
+  background:var(--admin-surface, var(--app-card));
+  border-color:var(--admin-border, var(--app-border));
+  border-radius:var(--admin-radius-md, var(--app-radius-md));
+  box-shadow:var(--admin-shadow, var(--app-shadow-soft))
 }
 .teams-admin button,.teams-admin select,.teams-admin input{
-  color:#fff;
-  background:#2c2c2e;
-  border-color:#444;
-  border-radius:8px
+  color:var(--admin-text, var(--app-ink));
+  background:var(--admin-surface, var(--app-card));
+  border-color:var(--admin-border-strong, var(--app-border-strong));
+  border-radius:var(--admin-radius-sm, var(--app-radius-sm))
 }
-.teams-admin input{
-  background:#181818
+.teams-admin input,.teams-admin select{
+  background:var(--admin-surface-subtle, var(--app-surface))
 }
 .teams-admin button:hover:not(:disabled){
-  background:#3a3a3c;
+  background:var(--admin-surface-hover, var(--app-surface-hover));
   transform:translateY(-1px)
 }
 .teams-admin button.primary{
-  background:#007aff;
-  border-color:#007aff
+  background:var(--admin-primary-solid, var(--app-accent-solid));
+  border-color:var(--admin-primary-solid, var(--app-accent-solid));
+  color:#ffffff
 }
 .teams-admin button.primary:hover:not(:disabled){
-  background:#0a84ff
+  background:var(--admin-primary-hover, var(--app-accent-hover))
 }
 .teams-admin button.complete-action{
-  color:#ff8f89
+  color:var(--admin-danger, var(--app-rose-ink));
+  background:var(--admin-danger-soft, var(--app-rose-bg));
+  border-color:color-mix(in srgb, var(--admin-danger, var(--app-rose-ink)) 36%, transparent)
+}
+.teams-admin button.complete-action:hover:not(:disabled){
+  filter:brightness(.96)
 }
 .teams-summary{
   min-width:0
@@ -242,17 +296,17 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   height:20px;
   padding:3px;
   border-radius:20px;
-  background:#636366
+  background:var(--admin-border-strong, var(--app-border-strong))
 }
 .visibility-track.visible{
-  background:#28cd41;
+  background:var(--admin-success-solid, var(--app-mint-ink));
   justify-content:flex-end
 }
 .visibility-track span{
   width:14px;
   height:14px;
   border-radius:50%;
-  background:#fff
+  background:#ffffff
 }
 .team-empty{
   margin:14px 0
@@ -261,14 +315,14 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   scroll-margin-top:24px
 }
 .teams-admin [tabindex="-1"]:focus-visible{
-  outline:3px solid #8ccaff;
+  outline:3px solid var(--admin-focus, var(--app-accent));
   outline-offset:2px
 }
 .teams-admin .teams-muted,.teams-admin .team-card header p,.teams-admin .award-history small{
-  color:#888
+  color:var(--admin-text-muted, var(--app-muted))
 }
 .teams-admin .teams-roster li,.teams-admin .entrant-row,.teams-admin .award-history li{
-  border-color:#333
+  border-color:var(--admin-border, var(--app-border))
 }
 .setup-panel{
   max-width:620px!important
@@ -319,7 +373,7 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
 }
 .team-card header p{
   font-size:13px;
-  color:#aab9ce;
+  color:var(--app-muted);
   margin:6px 0
 }
 .team-dot{
@@ -332,6 +386,8 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
 .team-score{
   font-size:clamp(28px,7vw,42px);
   line-height:1;
+  font-weight:800;
+  color:var(--app-ink);
   font-variant-numeric:tabular-nums;
   flex-shrink:0
 }
@@ -343,7 +399,8 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
 }
 .award-buttons button{
   flex:1;
-  font-size:24px;
+  font-size:20px;
+  font-weight:700;
   min-width:64px
 }
 .custom-award{
@@ -364,7 +421,7 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   justify-content:space-between;
   gap:12px;
   padding:9px 0;
-  border-bottom:1px solid #2e405a
+  border-bottom:1px solid var(--app-border)
 }
 .teams-roster li span,.entrant-row span{
   overflow-wrap:anywhere;
@@ -390,8 +447,9 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
 }
 .teams-module details summary{
   cursor:pointer;
-  font-weight:600;
-  margin-bottom:14px
+  font-weight:700;
+  margin-bottom:14px;
+  color:var(--app-ink)
 }
 .teams-module details.teams-panel>button{
   margin-top:14px
@@ -406,20 +464,20 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   justify-content:space-between;
   align-items:center;
   gap:16px;
-  border-top:1px solid #32445e;
+  border-top:1px solid var(--app-border);
   padding:14px 0
 }
 .award-history p{
   margin:4px 0
 }
 .award-history small{
-  color:#aab9ce
+  color:var(--app-muted)
 }
 .teams-overlay{
   position:fixed;
   inset:0;
   z-index:2100;
-  background:#000b;
+  background:var(--admin-overlay, rgba(16, 24, 40, 0.56));
   display:grid;
   place-items:center;
   padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))
@@ -441,8 +499,12 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   min-height:100vh;
   min-height:100dvh
 }
+.teams-player .teams-eyebrow{
+  margin-top:14px
+}
 .teams-player-shell{
-  background:#0c1220;
+  background:var(--app-bg);
+  color:var(--app-ink);
   min-height:100vh;
   min-height:100dvh
 }
@@ -451,7 +513,7 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   text-align:center
 }
 .player-team h2{
-  font-size:36px
+  font-size:32px
 }
 .player-stats{
   display:grid;
@@ -461,12 +523,15 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
 }
 .player-stats strong{
   display:block;
-  font-size:32px;
+  font-size:30px;
+  font-weight:800;
+  color:var(--app-ink);
   font-variant-numeric:tabular-nums
 }
 .player-stats span{
   font-size:12px;
-  color:#aab9ce
+  font-weight:600;
+  color:var(--app-muted)
 }
 .player-choice{
   display:grid;
@@ -475,27 +540,35 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
 }
 .player-choice button{
   border-top:4px solid var(--team-color);
+  background:var(--app-surface);
+  color:var(--app-ink);
   text-align:left;
-  padding:18px
+  padding:16px
+}
+.player-choice button:hover:not(:disabled){
+  background:var(--app-surface-hover)
 }
 .player-choice strong{
   display:block;
   overflow-wrap:anywhere;
-  margin-bottom:8px
+  margin-bottom:6px;
+  color:var(--app-ink)
 }
 .player-choice button.selected{
-  outline:2px solid #b4d7ff
+  background:var(--app-accent-soft);
+  border-color:var(--app-accent);
+  outline:2px solid var(--app-accent)
 }
 .teams-celebration{
   position:fixed;
   left:50%;
   top:16%;
   transform:translateX(-50%);
-  background:#377bdc;
-  color:white;
+  background:var(--app-accent-solid);
+  color:#ffffff;
   padding:24px 36px;
-  border-radius:20px;
-  box-shadow:0 12px 60px #0009;
+  border-radius:var(--app-radius-lg);
+  box-shadow:var(--app-shadow-lift);
   text-align:center;
   z-index:2200;
   pointer-events:none;

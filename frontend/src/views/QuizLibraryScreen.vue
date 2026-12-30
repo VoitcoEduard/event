@@ -726,8 +726,8 @@ onUnmounted(() => {
   container: library / inline-size;
   min-height: calc(100vh - 60px);
   min-height: calc(100dvh - 60px);
-  background-color: #121212;
-  color: white;
+  background-color: var(--admin-bg, var(--app-bg));
+  color: var(--admin-text, var(--app-ink));
   display: flex;
   flex-direction: column;
   scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
@@ -739,10 +739,10 @@ onUnmounted(() => {
   gap: 6px;
   min-height: 38px;
   padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--admin-border-strong, #3a3a3c);
-  background: var(--admin-surface, #252525);
-  color: var(--admin-primary, #007AFF);
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-primary, var(--app-accent));
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -750,13 +750,13 @@ onUnmounted(() => {
 }
 
 .back-link:hover {
-  background: var(--admin-surface-hover, #303034);
+  background: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .header {
   padding: 20px clamp(16px, 3vw, 32px);
-  background-color: #1E1E1E;
-  border-bottom: 1px solid #2C2C2C;
+  background-color: var(--admin-surface, var(--app-card));
+  border-bottom: 1px solid var(--admin-border, var(--app-border));
 }
 
 .header-main {
@@ -773,17 +773,17 @@ onUnmounted(() => {
 
 .header-eyebrow {
   font-size: 12px;
-  color: #888;
+  color: var(--admin-text-muted, var(--app-muted));
   text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   margin: 0 0 4px;
 }
 
 .header-heading {
   font-size: clamp(1.25rem, 1.05rem + 1vw, 1.5rem);
-  font-weight: 700;
-  color: #FFF;
+  font-weight: 800;
+  color: var(--admin-text, var(--app-ink));
   margin: 0;
   line-height: 1.2;
   text-wrap: balance;
@@ -803,28 +803,30 @@ onUnmounted(() => {
   justify-content: center;
   gap: 6px;
   padding: 10px 18px;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: var(--admin-radius-sm, 8px);
+  font-weight: 700;
   font-size: 14px;
   cursor: pointer;
   min-block-size: 38px;
   min-inline-size: 38px;
   text-align: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .create-btn {
-  background-color: #007AFF;
-  color: white;
-  border: 1px solid #007AFF;
+  background-color: var(--admin-primary-solid, var(--app-accent-solid));
+  color: #ffffff;
+  border: 1px solid var(--admin-primary-solid, var(--app-accent-solid));
+  box-shadow: var(--admin-btn-shadow, var(--app-shadow-btn));
 }
-.create-btn:hover { background-color: #005bb5; }
+.create-btn:hover { background-color: var(--admin-primary-hover, var(--app-accent-hover)); }
 
 .import-btn {
-  background-color: #333;
-  color: white;
-  border: 1px solid #555;
+  background-color: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
 }
-.import-btn:hover { background-color: #444; }
+.import-btn:hover { background-color: var(--admin-surface-hover, var(--app-surface-hover)); }
 
 .content-wrapper {
   display: flex;
@@ -835,8 +837,8 @@ onUnmounted(() => {
 .sidebar {
   width: 220px;
   flex-shrink: 0;
-  background-color: #1E1E1E;
-  border-right: 1px solid #2C2C2C;
+  background-color: var(--admin-surface, var(--app-card));
+  border-right: 1px solid var(--admin-border, var(--app-border));
 }
 
 .library-tabs {
@@ -851,9 +853,9 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   padding: 12px 20px;
-  background: none;
+  background: transparent;
   border: none;
-  color: #888;
+  color: var(--admin-text-muted, var(--app-muted));
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
@@ -863,20 +865,21 @@ onUnmounted(() => {
 }
 
 .tab-btn:hover {
-  background-color: #252525;
-  color: white;
+  background-color: var(--admin-surface-hover, var(--app-surface-hover));
+  color: var(--admin-text, var(--app-ink));
 }
 
 .tab-btn[aria-selected="true"] {
-  background-color: #252525;
-  color: #007AFF;
+  background-color: var(--admin-primary-soft, var(--app-accent-soft));
+  color: var(--admin-primary, var(--app-accent));
+  font-weight: 700;
 }
 
 .tab-btn[aria-selected="true"]::after {
   content: "";
   position: absolute;
   inset: 4px auto 4px 0;
-  border-inline-start: 3px solid var(--admin-primary, #007AFF);
+  border-inline-start: 3px solid var(--admin-primary, var(--app-accent));
 }
 
 .tab-icon {
@@ -894,7 +897,7 @@ onUnmounted(() => {
 .empty-state {
   text-align: center;
   padding: 48px 20px;
-  color: #888;
+  color: var(--admin-text-muted, var(--app-muted));
   text-wrap: pretty;
   display: flex;
   flex-direction: column;
@@ -904,17 +907,19 @@ onUnmounted(() => {
 
 .empty-icon {
   margin-bottom: 8px;
+  color: var(--admin-text-dim, var(--app-dim));
 }
 
 .empty-text {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--admin-text, var(--app-ink));
 }
 
 .empty-hint {
   font-size: 14px;
-  color: #888;
+  color: var(--admin-text-muted, var(--app-muted));
   margin: 0 0 12px;
   max-width: 440px;
 }
@@ -930,9 +935,10 @@ onUnmounted(() => {
 }
 
 .template-card {
-  background-color: #1E1E1E;
-  border: 1px solid #333;
-  border-radius: 12px;
+  background-color: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: var(--admin-radius-md, 10px);
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -940,14 +946,14 @@ onUnmounted(() => {
   min-inline-size: 0;
   transition: border-color 0.2s;
 }
-.template-card:hover { border-color: #555; }
+.template-card:hover { border-color: var(--admin-border-strong, var(--app-border-strong)); }
 
 .template-name {
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.3;
   margin: 0;
-  color: #fff;
+  color: var(--admin-text, var(--app-ink));
   overflow-wrap: break-word;
   text-wrap: balance;
 }
@@ -968,15 +974,15 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  background: var(--app-violet-bg, rgba(99, 102, 241, 0.14));
-  color: var(--app-violet-ink, #4338ca);
-  border: 1px solid color-mix(in srgb, var(--app-violet-ink, #4338ca) 35%, transparent);
+  background: var(--app-violet-bg);
+  color: var(--app-violet-ink);
+  border: 1px solid color-mix(in srgb, var(--app-violet-ink) 35%, transparent);
 }
 
 .template-desc {
   font-size: 14px;
   line-height: 1.45;
-  color: var(--admin-text-muted, #aaa);
+  color: var(--admin-text-muted, var(--app-muted));
   margin: 0;
   flex: 1;
   overflow-wrap: break-word;
@@ -985,7 +991,7 @@ onUnmounted(() => {
 
 .template-desc.is-empty {
   font-style: italic;
-  color: var(--admin-text-dim, #888);
+  color: var(--admin-text-dim, var(--app-dim));
 }
 
 .template-meta {
@@ -995,7 +1001,7 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 6px 12px;
   font-size: 12px;
-  color: var(--admin-text-dim, #888);
+  color: var(--admin-text-dim, var(--app-dim));
   padding-top: 2px;
 }
 
@@ -1004,7 +1010,7 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px solid var(--admin-border, #333);
+  border-top: 1px solid var(--admin-border, var(--app-border));
 }
 
 .card-actions .delete-btn {
@@ -1017,32 +1023,42 @@ onUnmounted(() => {
   justify-content: center;
   gap: 6px;
   padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid #444;
-  background-color: #252525;
-  color: #fff;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background-color: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   min-block-size: 36px;
   min-inline-size: 36px;
+  transition: background-color 0.15s ease;
+}
+.card-action-btn:hover {
+  background-color: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: none;
+  background: transparent;
   border: 1px solid transparent;
-  color: #888;
+  color: var(--admin-text-muted, var(--app-muted));
   cursor: pointer;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm, 8px);
   min-block-size: 36px;
   min-inline-size: 36px;
 }
-.icon-btn:hover { background-color: #333; color: white; }
-.delete-btn:hover { color: var(--admin-danger, #ff3b30); }
+.icon-btn:hover {
+  background-color: var(--admin-surface-hover, var(--app-surface-hover));
+  color: var(--admin-text, var(--app-ink));
+}
+.delete-btn:hover {
+  color: var(--admin-danger, var(--app-rose-ink));
+  background-color: var(--admin-danger-soft, var(--app-rose-bg));
+}
 
 .screensaver-view {
   padding: 0;
@@ -1055,20 +1071,21 @@ onUnmounted(() => {
 }
 
 .screensaver-card {
-  background-color: #1E1E1E;
-  border: 1px solid #333;
-  border-radius: 12px;
+  background-color: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: var(--admin-radius-md, 10px);
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
   overflow: hidden;
   min-inline-size: 0;
   transition: border-color 0.2s;
 }
-.screensaver-card:hover { border-color: #555; }
+.screensaver-card:hover { border-color: var(--admin-border-strong, var(--app-border-strong)); }
 
 .screensaver-image-container {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background-color: #000;
+  background-color: #000000;
 }
 
 .screensaver-thumbnail {
@@ -1092,17 +1109,17 @@ onUnmounted(() => {
 }
 
 .screensaver-name {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   margin: 0 0 4px 0;
-  color: #fff;
+  color: var(--admin-text, var(--app-ink));
   overflow-wrap: break-word;
   text-wrap: balance;
 }
 
 .screensaver-date {
   font-size: 12px;
-  color: #888;
+  color: var(--admin-text-muted, var(--app-muted));
   margin: 0;
 }
 
@@ -1125,9 +1142,10 @@ onUnmounted(() => {
 }
 
 .track-card {
-  background-color: #1E1E1E;
-  border: 1px solid #333;
-  border-radius: 12px;
+  background-color: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: var(--admin-radius-md, 10px);
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
   padding: 14px;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) minmax(220px, 280px) auto;
@@ -1137,14 +1155,14 @@ onUnmounted(() => {
 }
 
 .track-icon {
-  background-color: #2C2C2E;
-  color: #007AFF;
+  background-color: var(--admin-primary-soft, var(--app-accent-soft));
+  color: var(--admin-primary, var(--app-accent));
   width: 44px;
   height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: var(--admin-radius-md, 10px);
 }
 
 .track-info {
@@ -1152,16 +1170,16 @@ onUnmounted(() => {
 }
 
 .track-name {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   margin: 0 0 4px 0;
-  color: #fff;
+  color: var(--admin-text, var(--app-ink));
   overflow-wrap: break-word;
 }
 
 .track-date {
   font-size: 12px;
-  color: #888;
+  color: var(--admin-text-muted, var(--app-muted));
   margin: 0;
 }
 
@@ -1224,7 +1242,7 @@ onUnmounted(() => {
   .sidebar {
     width: 100%;
     border-right: none;
-    border-bottom: 1px solid #2C2C2C;
+    border-bottom: 1px solid var(--admin-border, var(--app-border));
   }
 
   .library-tabs {
@@ -1243,7 +1261,7 @@ onUnmounted(() => {
     font-size: 13px;
     gap: 6px;
     border-radius: 999px;
-    border: 1px solid var(--admin-border, #333);
+    border: 1px solid var(--admin-border, var(--app-border));
   }
 
   .tab-btn[aria-selected="true"]::after {
@@ -1251,7 +1269,7 @@ onUnmounted(() => {
   }
 
   .tab-btn[aria-selected="true"] {
-    border-color: var(--admin-primary, #007AFF);
+    border-color: var(--admin-primary, var(--app-accent));
   }
 
   .main-content {

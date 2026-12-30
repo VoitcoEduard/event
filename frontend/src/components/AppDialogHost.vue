@@ -224,7 +224,7 @@ watch(
   align-items: center;
   justify-content: center;
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  background: rgba(16, 24, 40, 0.52);
+  background: var(--admin-overlay, rgba(16, 17, 20, 0.6));
   overscroll-behavior: contain;
 }
 
@@ -233,11 +233,11 @@ watch(
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--admin-surface, #ffffff);
-  color: var(--admin-text, #101828);
-  border: 1px solid var(--admin-border, #dde1e7);
-  border-radius: var(--admin-radius-md, 12px);
-  box-shadow: 0 20px 44px rgba(16, 24, 40, 0.24);
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: var(--admin-radius-md, var(--app-radius-md));
+  box-shadow: var(--app-shadow-lift);
   padding: 20px;
   outline: none;
 }
@@ -255,7 +255,7 @@ watch(
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--admin-text, #101828);
+  color: var(--admin-text, var(--app-ink));
 }
 
 .app-dialog-close {
@@ -266,16 +266,16 @@ watch(
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid var(--admin-border, var(--app-border));
   border-radius: 8px;
-  background: transparent;
-  color: var(--admin-text-muted, #475467);
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text-muted, var(--app-muted));
   cursor: pointer;
 }
 
 .app-dialog-close:hover {
-  background: var(--admin-surface-hover, #eef2f7);
-  color: var(--admin-text, #101828);
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+  color: var(--admin-text, var(--app-ink));
 }
 
 .app-dialog-body {
@@ -288,7 +288,7 @@ watch(
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--admin-text-muted, #475467);
+  color: var(--admin-text-muted, var(--app-muted));
   overflow-wrap: anywhere;
 }
 
@@ -301,7 +301,7 @@ watch(
 .app-dialog-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--admin-text, #101828);
+  color: var(--admin-text, var(--app-ink));
 }
 
 .app-dialog-input {
@@ -309,16 +309,17 @@ watch(
   min-height: 42px;
   padding: 9px 12px;
   box-sizing: border-box;
-  border: 1px solid var(--admin-border-strong, #c8ced8);
-  border-radius: var(--admin-radius-sm, 8px);
-  background: var(--admin-surface, #ffffff);
-  color: var(--admin-text, #101828);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-sm, var(--app-radius-sm));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
   font: inherit;
   font-size: 14px;
 }
 
 .app-dialog-input::placeholder {
-  color: var(--admin-text-dim, #667085);
+  color: var(--admin-text-muted, var(--app-muted));
+  opacity: 1;
 }
 
 .app-dialog-actions {
@@ -335,7 +336,7 @@ watch(
   justify-content: center;
   min-height: 40px;
   padding: 8px 16px;
-  border-radius: var(--admin-radius-sm, 8px);
+  border-radius: var(--admin-radius-sm, var(--app-radius-sm));
   font: inherit;
   font-size: 14px;
   font-weight: 650;
@@ -345,28 +346,28 @@ watch(
 }
 
 .app-dialog-btn--secondary {
-  background: var(--admin-surface-subtle, #f8f9fb);
-  border-color: var(--admin-border-strong, #c8ced8);
-  color: var(--admin-text, #101828);
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border-color: var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text, var(--app-ink));
 }
 
 .app-dialog-btn--secondary:hover {
-  background: var(--admin-surface-hover, #eef2f7);
+  background: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .app-dialog-btn--primary {
-  background: var(--admin-primary-solid, #0969da);
-  border-color: var(--admin-primary-solid, #0969da);
+  background: var(--admin-primary-solid, var(--app-accent-solid));
+  border-color: var(--admin-primary-solid, var(--app-accent-solid));
   color: #ffffff;
 }
 
 .app-dialog-btn--primary:hover {
-  background: var(--admin-primary-hover, #0758b8);
+  background: var(--admin-primary-hover, var(--app-accent-hover));
 }
 
 .app-dialog-btn--danger {
-  background: var(--admin-danger-solid, #b42318);
-  border-color: var(--admin-danger-solid, #b42318);
+  background: var(--admin-danger-solid, #b91c1c);
+  border-color: var(--admin-danger-solid, #b91c1c);
   color: #ffffff;
 }
 

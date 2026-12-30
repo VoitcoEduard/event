@@ -660,15 +660,15 @@ const copyProjectorLink = () => {
 }
 
 .event-status.active {
-  background-color: #d4edda;
-  color: #155724;
-  border: 1px solid #c3e6cb;
+  background-color: var(--admin-success-soft);
+  color: var(--admin-success);
+  border: 1px solid color-mix(in srgb, var(--admin-success) 32%, transparent);
 }
 
 .event-status.inactive {
-  background-color: #f8d7da;
-  color: #721c24;
-  border: 1px solid #f5c6cb;
+  background-color: var(--admin-danger-soft);
+  color: var(--admin-danger);
+  border: 1px solid color-mix(in srgb, var(--admin-danger) 32%, transparent);
 }
 
 .event-subnav {
@@ -742,11 +742,11 @@ const copyProjectorLink = () => {
 }
 
 .card {
-  background-color: var(--admin-surface, #1E1E1E);
-  border-radius: 16px;
+  background-color: var(--admin-surface);
+  border-radius: var(--admin-radius-md);
   padding: 24px;
-  border: 1px solid var(--admin-border, #333);
-  box-shadow: var(--admin-shadow, 0 2px 8px rgba(0, 0, 0, 0.2));
+  border: 1px solid var(--admin-border);
+  box-shadow: var(--admin-shadow);
   min-inline-size: 0;
 }
 
@@ -783,15 +783,15 @@ const copyProjectorLink = () => {
 }
 
 .status-badge.active {
-  background-color: #d4edda;
-  color: #155724;
-  border-color: #c3e6cb;
+  background-color: var(--admin-success-soft);
+  color: var(--admin-success);
+  border-color: color-mix(in srgb, var(--admin-success) 32%, transparent);
 }
 
 .status-badge.inactive {
-  background-color: #f8d7da;
-  color: #721c24;
-  border-color: #f5c6cb;
+  background-color: var(--admin-danger-soft);
+  color: var(--admin-danger);
+  border-color: color-mix(in srgb, var(--admin-danger) 32%, transparent);
 }
 
 .card-title {

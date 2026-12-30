@@ -452,23 +452,24 @@ onUnmounted(() => {
 
 <style scoped src="../styles/quiz-host.css"></style>
 <style scoped>
-.host-error { color: #ff9090; text-align: center; }
+.host-error { color: var(--admin-danger, var(--app-rose-ink)); text-align: center; }
 .lobby-actions { flex-wrap: wrap; gap: 10px; }
-.judge-url { font-size: 11px; color: #0A84FF; word-break: break-all; overflow-wrap: anywhere; }
-.reveal-card { background: rgba(50,215,75,0.15); border: 1px solid #32D74B; border-radius: 8px; padding: 12px; margin-top: 12px; font-weight: 700; }
-.sq-audio-panel { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 12px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.judge-url { font-size: 11px; color: var(--admin-primary, var(--app-accent)); word-break: break-all; overflow-wrap: anywhere; }
+.reveal-card { background: var(--admin-success-soft, var(--app-mint-bg)); border: 1px solid var(--admin-success, var(--app-mint-ink)); color: var(--admin-text, var(--app-ink)); border-radius: var(--admin-radius-sm, 8px); padding: 12px; margin-top: 12px; font-weight: 700; }
+.sq-audio-panel { background: var(--admin-surface, var(--app-card)); border: 1px solid var(--admin-border, var(--app-border)); color: var(--admin-text, var(--app-ink)); box-shadow: var(--admin-shadow, var(--app-shadow-soft)); border-radius: var(--admin-radius-md, 10px); padding: 12px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .sq-audio-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.sq-audio-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
-.sq-audio-output-badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(10,132,255,0.2); color: #5ac8fa; font-weight: 600; }
+.sq-audio-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: var(--admin-text, var(--app-ink)); }
+.sq-audio-output-badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--admin-primary-soft, var(--app-accent-soft)); border: 1px solid var(--admin-primary-border, var(--app-accent-border)); color: var(--admin-primary, var(--app-accent)); font-weight: 700; }
 .sq-audio-controls { display: flex; gap: 8px; flex-wrap: wrap; }
 .sq-audio-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .sq-audio-clips-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-.sq-clip-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.sq-clip-btn.is-active { background: #0A84FF; border-color: #0A84FF; color: #fff; }
-.grading-card { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 12px; margin-top: 12px; }
+.sq-clip-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: var(--admin-radius-sm, 8px); border: 1px solid var(--admin-border-strong, var(--app-border-strong)); background: var(--admin-surface-subtle, var(--app-surface)); color: var(--admin-text, var(--app-ink)); font-size: 13px; font-weight: 600; cursor: pointer; }
+.sq-clip-btn:hover:not(.is-active) { background: var(--admin-surface-hover, var(--app-surface-hover)); }
+.sq-clip-btn.is-active { background: var(--admin-primary-solid, var(--app-accent-solid)); border-color: var(--admin-primary-solid, var(--app-accent-solid)); color: #ffffff; }
+.grading-card { background: var(--admin-surface, var(--app-card)); border: 1px solid var(--admin-border, var(--app-border)); color: var(--admin-text, var(--app-ink)); border-radius: var(--admin-radius-sm, 8px); padding: 12px; margin-top: 12px; }
 .grading-card h4 { margin: 0 0 8px; }
 .prog-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; }
-.reveal-hint { text-align: center; color: #8E8E93; font-size: 12px; }
+.reveal-hint { text-align: center; color: var(--admin-text-muted, var(--app-muted)); font-size: 12px; }
 
 :global(html[data-admin-appearance="true"] .simple-quiz-host-screen .grading-card) {
   background: var(--admin-surface) !important;

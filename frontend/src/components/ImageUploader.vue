@@ -324,31 +324,31 @@ defineExpose({
   width: 100%;
   display: block;
   box-sizing: border-box;
-  border: 2px dashed #3A3A3C;
-  border-radius: 8px;
+  border: 2px dashed var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-sm, 8px);
   padding: 24px;
   text-align: center;
   font: inherit;
-  color: inherit;
+  color: var(--admin-text, var(--app-ink));
   cursor: pointer;
-  transition: all 0.2s ease;
-  background-color: #1C1C1E;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+  background-color: var(--admin-surface-subtle, var(--app-surface));
 }
 
 .upload-zone:hover:not(:disabled) {
-  border-color: #8E8E93;
-  background-color: #232325;
+  border-color: var(--admin-primary, var(--app-accent));
+  background-color: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .upload-zone:focus-visible {
-  outline: 3px solid #0A84FF;
+  outline: 3px solid var(--admin-focus, var(--app-accent));
   outline-offset: 2px;
 }
 
 .upload-zone.drag-over,
 .upload-zone.awaiting-paste {
-  border-color: #0A84FF;
-  background-color: rgba(10, 132, 255, 0.1);
+  border-color: var(--admin-primary, var(--app-accent));
+  background-color: var(--admin-primary-soft, var(--app-accent-soft));
 }
 
 .upload-zone.disabled,
@@ -366,15 +366,17 @@ defineExpose({
 
 .upload-icon {
   font-size: 32px;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .upload-text {
-  color: white;
+  color: var(--admin-text, var(--app-ink));
   font-size: 14px;
+  font-weight: 600;
 }
 
 .upload-hint {
-  color: #8E8E93;
+  color: var(--admin-text-muted, var(--app-muted));
   font-size: 12px;
 }
 
@@ -386,24 +388,24 @@ defineExpose({
   width: 100%;
   min-block-size: 36px;
   padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid #3A3A3C;
-  background-color: #232325;
-  color: #E5E5EA;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background-color: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
   font: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .paste-btn:hover:not(:disabled) {
-  background-color: #2C2C2E;
-  border-color: #8E8E93;
+  background-color: var(--admin-surface-hover, var(--app-surface-hover));
+  border-color: var(--admin-primary, var(--app-accent));
 }
 
 .paste-btn:focus-visible {
-  outline: 3px solid #0A84FF;
+  outline: 3px solid var(--admin-focus, var(--app-accent));
   outline-offset: 2px;
 }
 
@@ -417,14 +419,14 @@ defineExpose({
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  color: #8E8E93;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .spinner {
   width: 24px;
   height: 24px;
-  border: 2px solid #3A3A3C;
-  border-top-color: #0A84FF;
+  border: 2px solid var(--admin-border-strong, var(--app-border-strong));
+  border-top-color: var(--admin-primary, var(--app-accent));
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -435,10 +437,10 @@ defineExpose({
 
 .image-preview-container {
   position: relative;
-  border-radius: 10px;
+  border-radius: var(--admin-radius-md, 10px);
   overflow: hidden;
-  background-color: var(--admin-surface-subtle, #1C1C1E);
-  border: 1px solid var(--admin-border-strong, #3A3A3C);
+  background-color: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
 }
 
 .image-preview {
@@ -451,13 +453,13 @@ defineExpose({
 .preview-uploading-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(16, 17, 20, 0.68);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #FFFFFF;
+  color: #ffffff;
   font-size: 13px;
   z-index: 2;
 }
@@ -490,11 +492,11 @@ defineExpose({
 }
 
 .paste-overlay-btn:hover:not(:disabled) {
-  background: rgba(37, 99, 235, 0.92);
+  background: var(--admin-primary-solid, var(--app-accent-solid));
 }
 
 .remove-btn:hover:not(:disabled) {
-  background: rgba(185, 28, 28, 0.92);
+  background: var(--admin-danger-solid, #b91c1c);
 }
 
 .paste-overlay-btn:disabled,
@@ -515,19 +517,19 @@ defineExpose({
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #3A3A3C;
-  color: white;
-  border: 1px solid #444;
-  border-radius: 6px;
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-sm, 8px);
   padding: 8px 16px;
   cursor: pointer;
   font-size: 13px;
-  font-weight: 500;
-  transition: all 0.2s;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
 }
 
 .change-btn:hover:not(:disabled) {
-  background: #4A4A4C;
+  background: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .change-btn:disabled {
@@ -540,19 +542,19 @@ defineExpose({
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: rgba(255, 69, 58, 0.1);
-  color: #FF453A;
-  border: 1px solid rgba(255, 69, 58, 0.3);
-  border-radius: 6px;
+  background: var(--admin-danger-soft, var(--app-rose-bg));
+  color: var(--admin-danger, var(--app-rose-ink));
+  border: 1px solid color-mix(in srgb, var(--admin-danger, var(--app-rose-ink)) 32%, transparent);
+  border-radius: var(--admin-radius-sm, 8px);
   padding: 8px 16px;
   cursor: pointer;
   font-size: 13px;
-  font-weight: 500;
-  transition: all 0.2s;
+  font-weight: 600;
+  transition: filter 0.15s ease;
 }
 
 .remove-btn-compact:hover:not(:disabled) {
-  background: rgba(255, 69, 58, 0.2);
+  filter: brightness(0.95);
 }
 
 .remove-btn-compact:disabled {
@@ -566,11 +568,12 @@ defineExpose({
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: 6px;
-  background: rgba(10, 132, 255, 0.14);
-  border: 1px solid rgba(10, 132, 255, 0.35);
-  color: #75B7FF;
+  border-radius: var(--admin-radius-sm, 8px);
+  background: var(--admin-primary-soft, var(--app-accent-soft));
+  border: 1px solid var(--admin-primary-border, var(--app-accent-border));
+  color: var(--admin-primary, var(--app-accent));
   font-size: 12px;
+  font-weight: 600;
 }
 
 .alt-text-input {
@@ -581,18 +584,18 @@ defineExpose({
   display: block;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--admin-text-muted, #8E8E93);
+  color: var(--admin-text-muted, var(--app-muted));
   margin-bottom: 6px;
 }
 
 .alt-input {
   width: 100%;
   min-inline-size: 0;
-  background-color: var(--admin-surface-subtle, #1C1C1E);
-  border: 1.5px solid var(--admin-border-strong, #3A3A3C);
-  border-radius: 8px;
+  background-color: var(--admin-surface-subtle, var(--app-surface));
+  border: 1.5px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-sm, 8px);
   padding: 10px 12px;
-  color: var(--admin-text, white);
+  color: var(--admin-text, var(--app-ink));
   font-size: 14px;
   font-weight: 500;
   box-sizing: border-box;
@@ -600,11 +603,13 @@ defineExpose({
 
 .alt-input:focus {
   outline: none;
-  border-color: #0A84FF;
+  background-color: var(--admin-input-focus, var(--app-input-focus));
+  border-color: var(--admin-primary, var(--app-accent));
 }
 
 .alt-input::placeholder {
-  color: #636366;
+  color: var(--admin-text-muted, var(--app-muted));
+  opacity: 1;
 }
 
 :global(html[data-admin-appearance="true"] .image-uploader .upload-zone) {

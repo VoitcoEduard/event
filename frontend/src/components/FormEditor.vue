@@ -363,19 +363,20 @@ const moveStep = (index, direction) => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 100px 20px;
-  opacity: 0.5;
+  padding: 80px 20px;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
-.empty-icon { font-size: 48px; margin-bottom: 16px; }
-.empty-text { color: #8E8E93; font-size: 16px; }
+.empty-icon { font-size: 48px; margin-bottom: 14px; color: var(--admin-text-dim, var(--app-dim)); }
+.empty-text { color: var(--admin-text-muted, var(--app-muted)); font-size: 15px; font-weight: 600; }
 
 .step-card {
-  background-color: #2C2C2E;
-  border-radius: 16px;
+  background-color: var(--admin-surface, var(--app-card));
+  border-radius: var(--admin-radius-md, 10px);
   margin-bottom: 16px;
   overflow: hidden;
-  border: 1px solid #3A3A3C;
+  border: 1px solid var(--admin-border, var(--app-border));
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
 }
 
 .step-header {
@@ -383,25 +384,26 @@ const moveStep = (index, direction) => {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 16px;
-  background-color: #252527;
+  padding: 14px 16px;
+  background-color: var(--admin-surface-subtle, var(--app-surface));
+  border-bottom: 1px solid var(--admin-border, var(--app-border));
   border-left: 4px solid;
 }
 
-.step-header.field-step { border-left-color: #0A84FF; }
-.step-header.message-step { border-left-color: #FF9F0A; }
+.step-header.field-step { border-left-color: var(--admin-primary, var(--app-accent)); }
+.step-header.message-step { border-left-color: var(--admin-warning, var(--app-amber-ink)); }
 
 .step-title-container {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
-.step-icon { font-size: 18px; }
-.step-index { font-size: 12px; color: #8E8E93; font-weight: 600; text-transform: uppercase; }
-.step-type-label { font-size: 16px; font-weight: 600; color: #FFF; }
+.step-icon { font-size: 18px; color: var(--admin-text-muted, var(--app-muted)); }
+.step-index { font-size: 12px; color: var(--admin-text-muted, var(--app-muted)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.step-type-label { font-size: 15px; font-weight: 700; color: var(--admin-text, var(--app-ink)); }
 
 .step-actions {
   display: flex;
@@ -414,33 +416,56 @@ const moveStep = (index, direction) => {
   align-items: center;
   justify-content: center;
   padding: 8px;
-  border-radius: 6px;
-  background-color: #333;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background-color: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
   font-size: 14px;
+  cursor: pointer;
 }
-.action-icon:disabled { opacity: 0.3; }
-.delete-btn { background-color: rgba(255, 69, 58, 0.1); }
+.action-icon:hover:not(:disabled) {
+  background-color: var(--admin-surface-hover, var(--app-surface-hover));
+}
+.action-icon:disabled { opacity: 0.38; cursor: not-allowed; }
+.delete-btn {
+  background-color: var(--admin-danger-soft, var(--app-rose-bg));
+  border-color: color-mix(in srgb, var(--admin-danger, var(--app-rose-ink)) 32%, transparent);
+  color: var(--admin-danger, var(--app-rose-ink));
+}
 
 .step-body { padding: 16px; }
 
 .label {
   font-size: 12px;
-  color: #8E8E93;
+  color: var(--admin-text-muted, var(--app-muted));
   margin-bottom: 8px;
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .input {
-  background-color: #121212;
-  border: 1px solid #333;
-  border-radius: 8px;
-  padding: 12px 16px;
-  color: white;
-  font-size: 16px;
+  background-color: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-sm, 8px);
+  padding: 11px 14px;
+  color: var(--admin-text, var(--app-ink));
+  font-size: 15px;
   width: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
   margin-bottom: 12px;
+}
+
+.input::placeholder {
+  color: var(--admin-text-muted, var(--app-muted));
+  opacity: 1;
+}
+
+.input:focus {
+  background-color: var(--admin-input-focus, var(--app-input-focus));
+  border-color: var(--admin-primary, var(--app-accent));
+  outline: none;
 }
 
 .input.text-area { min-height: 80px; resize: vertical; }
@@ -455,19 +480,29 @@ const moveStep = (index, direction) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
-  border-radius: 8px;
-  background-color: #333;
-  color: #888;
-  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background-color: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 13.5px;
   font-weight: 600;
+  cursor: pointer;
 }
-.type-option.active { background-color: #007AFF; color: #FFF; }
+.type-option:hover {
+  background-color: var(--admin-surface-hover, var(--app-surface-hover));
+  color: var(--admin-text, var(--app-ink));
+}
+.type-option.active {
+  background-color: var(--admin-primary-solid, var(--app-accent-solid));
+  border-color: var(--admin-primary-solid, var(--app-accent-solid));
+  color: #ffffff;
+}
 
 .predefined-answers-section {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #3A3A3C;
+  border-top: 1px solid var(--admin-border, var(--app-border));
 }
 
 .answers-list {
@@ -487,11 +522,13 @@ const moveStep = (index, direction) => {
   justify-content: center;
   flex-shrink: 0;
   padding: 8px 12px;
-  border-radius: 8px;
-  background-color: rgba(255, 69, 58, 0.2);
-  color: #FF453A;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid color-mix(in srgb, var(--admin-danger, var(--app-rose-ink)) 32%, transparent);
+  background-color: var(--admin-danger-soft, var(--app-rose-bg));
+  color: var(--admin-danger, var(--app-rose-ink));
   font-size: 14px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .add-answer-btn {
@@ -499,13 +536,15 @@ const moveStep = (index, direction) => {
   align-items: center;
   justify-content: center;
   padding: 10px 16px;
-  border-radius: 8px;
-  background-color: rgba(52, 199, 89, 0.1);
-  color: #34C759;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid color-mix(in srgb, var(--admin-success, var(--app-mint-ink)) 32%, transparent);
+  background-color: var(--admin-success-soft, var(--app-mint-bg));
+  color: var(--admin-success, var(--app-mint-ink));
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   width: 100%;
   margin-bottom: 16px;
+  cursor: pointer;
 }
 
 .option-toggle { margin-top: 12px; }
@@ -514,14 +553,15 @@ const moveStep = (index, direction) => {
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  color: #FFF;
+  color: var(--admin-text, var(--app-ink));
   font-size: 14px;
+  font-weight: 600;
 }
 .toggle-label input[type="checkbox"] {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  accent-color: #007AFF;
+  accent-color: var(--admin-primary-solid, var(--app-accent-solid));
 }
 .other-option-section { margin-top: 12px; }
 
@@ -530,8 +570,8 @@ const moveStep = (index, direction) => {
   justify-content: flex-start;
   gap: 12px;
   padding: 16px 20px;
-  background-color: #1C1C1E;
-  border-top: 1px solid #2C2C2E;
+  background-color: var(--admin-surface, var(--app-card));
+  border-top: 1px solid var(--admin-border, var(--app-border));
 }
 
 .add-buttons {
@@ -545,12 +585,21 @@ const moveStep = (index, direction) => {
   align-items: center;
   justify-content: center;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm, 8px);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  cursor: pointer;
 }
-.add-question { background-color: rgba(0, 122, 255, 0.1); color: #007AFF; }
-.add-message { background-color: rgba(255, 159, 10, 0.1); color: #FF9F0A; }
+.add-question {
+  background-color: var(--admin-primary-solid, var(--app-accent-solid));
+  border: 1px solid var(--admin-primary-solid, var(--app-accent-solid));
+  color: #ffffff;
+}
+.add-message {
+  background-color: var(--admin-warning-soft, var(--app-amber-bg));
+  border: 1px solid color-mix(in srgb, var(--admin-warning, var(--app-amber-ink)) 35%, var(--admin-border, var(--app-border)));
+  color: var(--admin-warning, var(--app-amber-ink));
+}
 
 :global(html[data-admin-appearance="true"] .form-editor .action-bar) {
   background: var(--admin-surface) !important;

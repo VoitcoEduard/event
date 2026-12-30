@@ -1107,50 +1107,62 @@ const closeProjector = () => {
 .sm-header-actions .save-btn {
   min-block-size: 38px;
   padding: 8px 14px;
-  border: none;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--admin-radius-sm, 8px);
   cursor: pointer;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
 }
 
-.sm-header-actions .launch-btn { background: #3b82f6; color: white; }
-.sm-header-actions .launch-btn.close-btn { background: #ef4444; color: white; }
-.sm-header-actions .push-btn { background: #10b981; color: white; }
+.sm-header-actions .launch-btn {
+  background: var(--admin-primary-solid, var(--app-accent-solid));
+  color: #ffffff;
+}
+.sm-header-actions .launch-btn.close-btn {
+  background: var(--admin-danger-solid, #b91c1c);
+  color: #ffffff;
+}
+.sm-header-actions .push-btn {
+  background: var(--admin-success-solid, #15803d);
+  color: #ffffff;
+}
 .sm-header-actions .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.sm-header-actions .save-btn { background: var(--admin-primary-solid, #0969da); color: white; }
+.sm-header-actions .save-btn {
+  background: var(--admin-primary-solid, var(--app-accent-solid));
+  color: #ffffff;
+}
 
 :global(html[data-admin-appearance="true"] .sm-header-actions .launch-btn) {
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
-  color: #fff !important;
+  color: #ffffff !important;
 }
 :global(html[data-admin-appearance="true"] .sm-header-actions .launch-btn.close-btn) {
   background: var(--admin-danger-solid) !important;
   border-color: var(--admin-danger-solid) !important;
-  color: #fff !important;
+  color: #ffffff !important;
 }
 :global(html[data-admin-appearance="true"] .sm-header-actions .push-btn) {
   background: var(--admin-success-solid) !important;
   border-color: var(--admin-success-solid) !important;
-  color: #fff !important;
+  color: #ffffff !important;
 }
 :global(html[data-admin-appearance="true"] .sm-header-actions .save-btn) {
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
-  color: #fff !important;
+  color: #ffffff !important;
 }
 
 .screen-manager {
   container: screen-manager / inline-size;
   width: 100%;
   min-height: 100%;
-  background-color: #0d0d0d;
-  color: #fff;
+  background-color: var(--admin-bg, var(--app-bg));
+  color: var(--admin-text, var(--app-ink));
   display: flex;
   flex-direction: column;
 }
@@ -1181,7 +1193,7 @@ const closeProjector = () => {
 .launch-btn, .push-btn, .save-btn, .action-btn, .danger-btn, .add-slide-btn {
   padding: 8px 16px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm, 8px);
   cursor: pointer;
   font-weight: 600;
   transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.2s;
@@ -1192,42 +1204,58 @@ const closeProjector = () => {
   text-align: center;
 }
 .launch-btn {
-  background: var(--admin-surface, #1e1e1e);
-  border-color: var(--admin-border-strong, #444);
-  color: var(--admin-text, #fff);
+  background: var(--admin-surface, var(--app-card));
+  border-color: var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text, var(--app-ink));
 }
 .launch-btn:hover {
-  background: var(--admin-surface-hover, #2b2f36);
+  background: var(--admin-surface-hover, var(--app-surface-hover));
 }
-.launch-btn.close-btn { background: var(--admin-danger-solid, #ef4444); border-color: transparent; color: #fff; }
-.push-btn { background: var(--admin-success-solid, #10b981); color: white; }
+.launch-btn.close-btn { background: var(--admin-danger-solid, #b91c1c); border-color: transparent; color: #ffffff; }
+.push-btn { background: var(--admin-success-solid, #15803d); color: #ffffff; }
 .push-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.save-btn { background: var(--admin-primary-solid, var(--ops-blue)); color: white; }
-.action-btn { background: #4b5563; color: white; }
-.danger-btn { background: var(--admin-danger-solid, #ef4444); color: white; }
-.add-slide-btn { background: #374151; color: white; width: 100%; margin-top: 10px; }
+.save-btn { background: var(--admin-primary-solid, var(--app-accent-solid)); color: #ffffff; }
+.action-btn {
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border-color: var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text, var(--app-ink));
+}
+.action-btn:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
+.danger-btn { background: var(--admin-danger-solid, #b91c1c); color: #ffffff; }
+.add-slide-btn {
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border-color: var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text, var(--app-ink));
+  width: 100%;
+  margin-top: 10px;
+}
+.add-slide-btn:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
 :is(.launch-btn, .push-btn, .save-btn, .action-btn, .danger-btn, .add-slide-btn, .slide-select-btn, .icon-btn, .mobile-tab-btn):focus-visible {
-  outline: 2px solid var(--admin-focus, #2563eb);
+  outline: 2px solid var(--admin-focus, var(--app-accent));
   outline-offset: 2px;
 }
 .icon-btn {
   background: transparent;
-  color: #9ca3af;
+  color: var(--admin-text-muted, var(--app-muted));
   border: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 4px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
-.icon-btn:hover { color: #f87171; }
+.icon-btn:hover { color: var(--admin-danger, var(--app-rose-ink)); }
 .block-btn { display: block; width: 100%; }
 
 :global(html[data-admin-appearance="true"] .screen-manager .launch-btn.close-btn) {
   background: var(--admin-danger-solid) !important;
   border-color: var(--admin-danger-solid) !important;
-  color: #fff !important;
+  color: #ffffff !important;
 }
 
 .editor-layout {
@@ -1243,17 +1271,17 @@ const closeProjector = () => {
 .mobile-panel-tabs { display: none; }
 
 .sidebar {
-  width: 250px;
+  width: 260px;
   flex-shrink: 0;
-  background: #151515;
-  border-right: 1px solid #333;
+  background: var(--admin-surface, var(--app-card));
+  border-right: 1px solid var(--admin-border, var(--app-border));
   display: flex;
   flex-direction: column;
   padding: 20px;
   overflow-y: auto;
 }
 .right-sidebar {
-  border-left: 1px solid #333;
+  border-left: 1px solid var(--admin-border, var(--app-border));
   border-right: none;
   padding-bottom: 76px;
 }
@@ -1262,10 +1290,10 @@ const closeProjector = () => {
 }
 .sidebar h3 {
   margin: 0 0 12px;
-  font-weight: 600;
-  color: var(--admin-text-muted, #9ca3af);
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -1276,8 +1304,10 @@ const closeProjector = () => {
   align-items: center;
   gap: 8px;
   padding: 6px 10px 6px 12px;
-  background: #222;
-  border-radius: 6px;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
+  color: var(--admin-text, var(--app-ink));
+  border-radius: var(--admin-radius-sm, 8px);
   margin-bottom: 8px;
   cursor: pointer;
 }
@@ -1288,16 +1318,27 @@ const closeProjector = () => {
   border: none;
   color: inherit;
   font: inherit;
+  font-weight: 600;
   text-align: left;
   padding: 4px 2px;
   cursor: pointer;
   overflow-wrap: break-word;
 }
-.slide-list li.active .slide-item { background: #3b82f6; color: white; }
+.slide-list li.active .slide-item {
+  background: var(--admin-primary-solid, var(--app-accent-solid));
+  border-color: var(--admin-primary-solid, var(--app-accent-solid));
+  color: #ffffff;
+}
+.slide-list li.active .slide-item .icon-btn {
+  color: rgba(255, 255, 255, 0.85);
+}
+.slide-list li.active .slide-item .icon-btn:hover {
+  color: #ffffff;
+}
 
 :global(html[data-admin-appearance="true"] .screen-manager .slide-list li.active .slide-item) {
   background: var(--admin-primary-solid) !important;
-  color: #fff !important;
+  color: #ffffff !important;
 }
 :global(html[data-admin-appearance="true"] .screen-manager .slide-list .slide-select-btn) {
   background: transparent !important;
@@ -1310,7 +1351,7 @@ const closeProjector = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #111;
+  background: var(--admin-bg, var(--app-bg));
   overflow: hidden;
   position: relative;
   padding: 20px;
@@ -1319,10 +1360,11 @@ const closeProjector = () => {
 .canvas-container {
   width: 90%;
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: #0f141e;
   position: relative;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-  border: 1px solid #333;
+  box-shadow: var(--app-shadow-lift);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-sm, 8px);
   overflow: hidden;
   touch-action: pan-y;
 }
@@ -1345,10 +1387,10 @@ const closeProjector = () => {
 }
 .canvas-element:active { cursor: grabbing; }
 .canvas-element:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--admin-focus, var(--app-accent));
   outline-offset: 2px;
 }
-.canvas-element.selected { border: 2px dashed #3b82f6; }
+.canvas-element.selected { border: 2px dashed var(--admin-primary, var(--app-accent)); }
 
 .el-content { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .el-text {
@@ -1359,7 +1401,7 @@ const closeProjector = () => {
 }
 .el-image { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .el-qr {
-  background: white;
+  background: #ffffff;
   padding: clamp(2px, 1vw, 10px);
   border-radius: 8px;
   width: 100%;
@@ -1383,7 +1425,7 @@ const closeProjector = () => {
   bottom: -7px;
   width: 14px;
   height: 14px;
-  background: #3b82f6;
+  background: var(--admin-primary-solid, var(--app-accent-solid));
   border: 2px solid #ffffff;
   border-radius: 50%;
   cursor: se-resize;
@@ -1399,16 +1441,18 @@ const closeProjector = () => {
 
 .props-panel hr {
   border: none;
-  border-top: 1px solid var(--admin-border, #333);
+  border-top: 1px solid var(--admin-border, var(--app-border));
   margin: 16px 0;
 }
 .props-panel h4 {
   margin: 0 0 8px;
+  color: var(--admin-text, var(--app-ink));
 }
 .props-panel label {
   display: block;
   font-size: 0.8rem;
-  color: var(--admin-text-muted, #9ca3af);
+  font-weight: 600;
+  color: var(--admin-text-muted, var(--app-muted));
   margin-bottom: 4px;
   margin-top: 10px;
 }
@@ -1417,15 +1461,16 @@ const closeProjector = () => {
 .props-panel textarea {
   width: 100%;
   min-inline-size: 0;
-  background: var(--admin-surface-subtle, #222);
-  border: 1px solid var(--admin-border-strong, #444);
-  color: var(--admin-text, white);
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text, var(--app-ink));
   padding: 8px;
-  border-radius: 6px;
+  border-radius: var(--admin-radius-sm, 8px);
 }
 .props-panel input:disabled,
 .props-panel textarea:disabled {
-  opacity: 0.6;
+  color: var(--admin-text, var(--app-ink));
+  opacity: 0.78;
   cursor: not-allowed;
 }
 .props-panel input[type="range"] {
@@ -1437,7 +1482,7 @@ const closeProjector = () => {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.8);
+  background: var(--admin-overlay, rgba(16, 17, 20, 0.6));
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -1445,9 +1490,12 @@ const closeProjector = () => {
   padding: 12px;
 }
 .modal-content {
-  background: #1e1e1e;
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  border: 1px solid var(--admin-border, var(--app-border));
+  box-shadow: var(--app-shadow-lift);
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--admin-radius-md, 10px);
   width: calc(100% - 24px);
   max-width: 800px;
   max-height: 88dvh;
@@ -1461,28 +1509,29 @@ const closeProjector = () => {
   align-items: center;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--admin-border, #333);
+  border-bottom: 1px solid var(--admin-border, var(--app-border));
   flex-shrink: 0;
 }
 .modal-header h3 {
   margin: 0;
   font-size: 1.15rem;
+  color: var(--admin-text, var(--app-ink));
 }
 .modal-header .close-btn {
-  min-block-size: 44px;
-  min-inline-size: 44px;
+  min-block-size: 40px;
+  min-inline-size: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: none;
-  color: #9ca3af;
-  border-radius: 8px;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
+  color: var(--admin-text-muted, var(--app-muted));
+  border-radius: var(--admin-radius-sm, 8px);
   cursor: pointer;
 }
 .modal-header .close-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+  color: var(--admin-text, var(--app-ink));
 }
 .modal-body {
   overflow-y: auto;
@@ -1493,6 +1542,7 @@ const closeProjector = () => {
 .modal-empty {
   text-align: center;
   padding: 20px 8px;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 .screensavers-grid {
   display: grid;
@@ -1508,7 +1558,7 @@ const closeProjector = () => {
   width: 100%;
   text-align: inherit;
   color: inherit;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm, 8px);
 }
 .screensaver-option img {
   display: block;
@@ -1525,22 +1575,25 @@ const closeProjector = () => {
 }
 
 .template-box {
-  background: #333;
+  background: var(--admin-surface-subtle, var(--app-surface));
   aspect-ratio: 16 / 9;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  border: 1px solid #444;
-  transition: all 0.2s;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 .template-box:hover {
-  border-color: #3b82f6;
-  background: #2563eb;
+  border-color: var(--admin-primary-solid, var(--app-accent-solid));
+  background: var(--admin-primary-solid, var(--app-accent-solid));
+}
+.template-box:hover .template-name {
+  color: #ffffff;
 }
 .template-name {
-  font-weight: 500;
-  color: white;
+  font-weight: 600;
+  color: var(--admin-text, var(--app-ink));
   text-align: center;
   padding: 10px;
 }
@@ -1567,16 +1620,16 @@ const closeProjector = () => {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
-    background: #151515;
-    border-top: 1px solid var(--admin-border, #333);
+    background: var(--admin-surface, var(--app-card));
+    border-top: 1px solid var(--admin-border, var(--app-border));
   }
   .mobile-tab-btn {
     min-block-size: 44px;
     padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid #444;
-    background: #222;
-    color: #d1d5db;
+    border-radius: var(--admin-radius-sm, 8px);
+    border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+    background: var(--admin-surface-subtle, var(--app-surface));
+    color: var(--admin-text-muted, var(--app-muted));
     font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
@@ -1586,8 +1639,8 @@ const closeProjector = () => {
     text-align: center;
   }
   .mobile-tab-btn[aria-selected="true"] {
-    background: #3b82f6;
-    border-color: #3b82f6;
+    background: var(--admin-primary-solid, var(--app-accent-solid));
+    border-color: var(--admin-primary-solid, var(--app-accent-solid));
     color: #ffffff;
   }
 
@@ -1598,7 +1651,7 @@ const closeProjector = () => {
     border-left: none;
     border-right: none;
     border-bottom: none;
-    border-top: 1px solid var(--admin-border, #333);
+    border-top: 1px solid var(--admin-border, var(--app-border));
     padding: 16px 16px calc(84px + env(safe-area-inset-bottom, 0px));
     overflow-y: visible;
   }
@@ -1629,7 +1682,7 @@ const closeProjector = () => {
 :global(html[data-admin-appearance="true"] .screen-manager .mobile-tab-btn[aria-selected="true"]) {
   background: var(--admin-primary-solid) !important;
   border-color: var(--admin-primary-solid) !important;
-  color: #fff !important;
+  color: #ffffff !important;
 }
 
 @media (max-width: 768px) {
