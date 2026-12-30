@@ -49,7 +49,7 @@
           </label>
           <select :id="`q-${index}-time-limit`" v-model.number="localQuestion.timeLimit" class="select-input" @change="emitUpdate">
             <option v-if="localQuestion.type === 'simple_text' || localQuestion.timeLimit === 0" :value="0">{{ $t('quiz_config.question_editor.no_limit') }}</option>
-            <option v-for="sec in timeLimitOptions" :key="sec" :value="sec">{{ sec }}s</option>
+            <option v-for="sec in timeLimitOptions" :key="sec" :value="sec">{{ sec }}{{ timeUnit }}</option>
           </select>
         </div>
         <div v-if="localQuestion.type !== 'simple_text'" class="input-group">
@@ -58,13 +58,13 @@
             <span v-if="localQuestion.explainTime === 5" class="default-hint">({{ $t('quiz_config.question_editor.default_hint') }})</span>
           </label>
           <select :id="`q-${index}-explain-time`" v-model.number="localQuestion.explainTime" class="select-input" @change="emitUpdate">
-            <option :value="0">0s</option>
-            <option :value="5">5s</option>
-            <option :value="10">10s</option>
-            <option :value="15">15s</option>
-            <option :value="20">20s</option>
-            <option :value="30">30s</option>
-            <option :value="40">40s</option>
+            <option :value="0">0{{ timeUnit }}</option>
+            <option :value="5">5{{ timeUnit }}</option>
+            <option :value="10">10{{ timeUnit }}</option>
+            <option :value="15">15{{ timeUnit }}</option>
+            <option :value="20">20{{ timeUnit }}</option>
+            <option :value="30">30{{ timeUnit }}</option>
+            <option :value="40">40{{ timeUnit }}</option>
           </select>
         </div>
         <div class="input-group">
@@ -90,16 +90,16 @@
     
     <div class="input-group text-group">
       <label :for="`q-${index}-text`">{{ $t('quiz_config.question_editor.text_label') }}</label>
-      <input 
+      <textarea
         :id="`q-${index}-text`"
-        type="text" 
-        v-model="localQuestion.text" 
-        class="main-input"
+        v-model="localQuestion.text"
+        rows="2"
+        class="main-input question-text-input"
         :class="{ 'has-field-error': !!fieldError('text') }"
         :aria-invalid="!!fieldError('text') || undefined"
         :placeholder="$t('quiz_config.question_editor.text_placeholder')"
         @input="emitUpdate"
-      />
+      ></textarea>
       <p v-if="fieldError('text')" class="field-error" role="alert">{{ fieldError('text') }}</p>
     </div>
 
@@ -408,7 +408,8 @@ import ImageOptionEditor from './ImageOptionEditor.vue'
 import CoordinatePicker from './CoordinatePicker.vue'
 import AppIcon from './AppIcon.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const timeUnit = computed(() => (locale.value === 'ru' ? 'с' : 's'))
 const props = defineProps({
   question: {
     type: Object,
@@ -846,6 +847,14 @@ const isAnswerReadOnly = (idx) => {
   line-height: 1.35;
 }
 
+.question-text-input {
+  resize: none;
+  min-height: 58px;
+  field-sizing: content;
+  font-family: inherit;
+  overflow-wrap: break-word;
+}
+
 .editor-main-row {
   display: flex;
   gap: 20px;
@@ -968,7 +977,9 @@ const isAnswerReadOnly = (idx) => {
   line-height: 1.4;
   padding: 4px 6px;
   border-radius: 6px;
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
+  font-family: inherit;
   min-height: 40px;
 }
 

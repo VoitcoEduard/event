@@ -64,6 +64,15 @@ export async function setLocale(lang, { persist = true } = {}) {
   if (i18nInstance) {
     i18nInstance.global.locale.value = target
   }
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = target
+    const titles = {
+      en: 'QuizTime! — Game Studio',
+      ru: 'QuizTime! — Студия игр',
+      ro: 'QuizTime! — Studiou de jocuri'
+    }
+    document.title = titles[target] || titles.en
+  }
   if (persist) {
     safeLocalSet('userLanguage', target)
   }

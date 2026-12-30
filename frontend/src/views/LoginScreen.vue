@@ -322,7 +322,7 @@ async function handleLogin() {
 }
 
 .input-group input {
-  padding: 0 46px 0 14px;
+  padding: 0 54px 0 14px;
 }
 
 .input-group select {

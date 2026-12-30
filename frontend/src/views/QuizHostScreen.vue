@@ -54,7 +54,7 @@
       
       <div class="players-area">
         <div class="players-count" aria-live="polite">
-          <span><AppIcon name="teams" :size="18" aria-hidden="true" /> {{ players.length }}</span> {{ $t('quiz.host.players', players.length) }}
+          <span><AppIcon name="teams" :size="18" aria-hidden="true" /> {{ players.length }}</span> {{ locale === 'ru' ? playersLabel : $t('quiz.host.players', players.length) }}
         </div>
         <div class="players-grid">
           <div v-for="player in players" :key="player.id" class="player-chip">
@@ -752,9 +752,11 @@ const questionFontSize = computed(() => {
     }
 })
 
-const getAnswerFontSize = (answerText) => {
-    const text = answerText || ''
-    const length = text.length
+const getAnswerFontSize = () => {
+    const answers = isTrueFalse.value
+        ? [t('quiz.player.true'), t('quiz.player.false')]
+        : (currentQuestion.value?.answers || [])
+    const length = answers.reduce((max, item) => Math.max(max, String(item || '').length), 0)
 
     if (length < 15) {
         return 'clamp(1rem, 0.8rem + 1.4vw, 2.1rem)'
@@ -1019,7 +1021,16 @@ const enableAudio = () => {
 }
 
 const { success, error: showError } = useToast()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+
+const playersLabel = computed(() => {
+    const n = Math.abs(players.value.length)
+    const mod10 = n % 10
+    const mod100 = n % 100
+    if (mod10 === 1 && mod100 !== 11) return 'Игрок'
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'Игрока'
+    return 'Игроков'
+})
 
 const copyJoinLink = async () => {
     if (!qrCodeUrl.value) return

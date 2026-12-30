@@ -207,7 +207,7 @@
         </div>
 
         <div v-else-if="visibleGames.length === 0" class="state-box empty-box">
-          <AppIcon :name="scope === 'mine' ? 'quiz' : 'search'" :size="44" class="empty-icon" aria-hidden="true" />
+          <AppIcon :name="searchQuery.trim() ? 'search' : 'quiz'" :size="44" class="empty-icon" aria-hidden="true" />
           <p class="empty-title">
             {{ searchQuery.trim()
               ? $t('games_hub.empty_search')

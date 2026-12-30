@@ -17,12 +17,16 @@
       :key="`lbl-${mark.sec}`"
       class="quiz-edge-timer__tick-label"
       :style="{ left: `${mark.pct}%` }"
-    >{{ mark.sec }}s</span>
+    >{{ mark.sec }}{{ timeUnit }}</span>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { locale } = useI18n()
+const timeUnit = computed(() => (locale.value === 'ru' ? 'с' : 's'))
 
 const props = defineProps({
   progress: { type: Number, default: 0 },
@@ -52,7 +56,7 @@ const notches = computed(() => {
   if (props.phase !== 'active') return []
   const dur = Number(props.durationSec) || 0
   if (dur <= 6) return []
-  const candidates = dur <= 20 ? [5, 10] : dur <= 45 ? [10, 20, 30] : [15, 30, 45]
+  const candidates = dur <= 20 ? [5, 10, 15] : dur <= 45 ? [10, 20, 30] : [15, 30, 45]
   return candidates
     .filter((sec) => sec > 0 && sec < dur - 2)
     .map((sec) => ({ sec, pct: (sec / dur) * 100 }))

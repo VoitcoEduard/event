@@ -305,7 +305,7 @@
              <div class="score-delta" v-if="isCorrect">
                <span class="plus-sign">+</span>{{ currentPoints.toLocaleString() }}
              </div>
-             <div class="score-delta wrong-delta" v-else>{{ $t('quiz.player.incorrect') }}</div>
+             <div class="score-delta wrong-delta" v-else>+0</div>
              <div class="streak-badge" v-if="streak > 2">
                <AppIcon name="fire" :size="16" /> {{ $t('quiz.player.streak', { streak: streak }) }}
              </div>
@@ -460,7 +460,7 @@ const isLastQuestion = computed(() => (
 const revealRemainingLabel = computed(() => (revealCountdown.remainingMs.value / 1000).toFixed(1))
 const resultHeadline = computed(() => {
     if (isCorrect.value) return t('quiz.player.correct')
-    if (autoAdvance.value && !hasSubmitted.value) return t('quiz.player.times_up')
+    if (!hasSubmitted.value) return t('quiz.player.times_up')
     return t('quiz.player.incorrect')
 })
 const revealedAnswerText = computed(() => {
@@ -1154,10 +1154,10 @@ onUnmounted(() => {
     background: var(--app-card);
     color: var(--app-ink);
     border: 1px solid var(--app-border-strong);
-    padding: 6px 12px;
-    min-height: 36px;
+    padding: 8px 28px 8px 14px;
+    min-height: 44px;
     border-radius: 999px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     outline: none;
@@ -1343,7 +1343,7 @@ onUnmounted(() => {
     width: 100%;
     max-width: 760px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
     padding: 13px 15px 17px;
     box-sizing: border-box;
@@ -1353,6 +1353,10 @@ onUnmounted(() => {
     border-radius: var(--app-radius-lg);
     box-shadow: var(--app-shadow-soft);
     margin: 0 auto;
+}
+
+.question-prompt-bar.has-prompt-timer {
+    padding-right: 76px;
 }
 
 .question-info {
@@ -1408,6 +1412,7 @@ onUnmounted(() => {
 .answer-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
     gap: 10px;
     width: 100%;
     max-width: 760px;
