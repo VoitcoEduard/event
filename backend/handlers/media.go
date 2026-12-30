@@ -161,8 +161,10 @@ func (h *Handler) uploadMedia(w http.ResponseWriter, r *http.Request, kind strin
 		_ = json.NewEncoder(w).Encode(mediaResponse(result.Media))
 	}
 }
-func (h *Handler) UploadMedia(w http.ResponseWriter, r *http.Request)      { h.uploadMedia(w, r, "") }
-func (h *Handler) UploadAudioMedia(w http.ResponseWriter, r *http.Request) { h.uploadMedia(w, r, "audio") }
+func (h *Handler) UploadMedia(w http.ResponseWriter, r *http.Request) { h.uploadMedia(w, r, "") }
+func (h *Handler) UploadAudioMedia(w http.ResponseWriter, r *http.Request) {
+	h.uploadMedia(w, r, "audio")
+}
 func (h *Handler) CreateScreensaver(w http.ResponseWriter, r *http.Request) {
 	h.uploadMedia(w, r, "screensaver")
 }
