@@ -394,7 +394,7 @@ const goToMain = () => {
 .theme-toggle {
   background: var(--surface-layer);
   border: 1px solid var(--border-solid);
-  color: #fff;
+  color: var(--text-main);
   width: 36px;
   height: 36px;
   border-radius: 10px;
@@ -430,7 +430,7 @@ const goToMain = () => {
 
 .lang-select:hover {
   border-color: var(--accent);
-  color: #fff;
+  color: var(--text-main);
 }
 
 @media (min-width: 500px) {
@@ -493,7 +493,7 @@ const goToMain = () => {
 }
 
 .user-name {
-  color: #fff;
+  color: var(--text-main);
   font-size: 18px;
   font-weight: 700;
   margin: 0;
@@ -548,7 +548,7 @@ const goToMain = () => {
 }
 
 .event-title {
-  color: #fff;
+  color: var(--text-main);
   font-size: 34px;
   font-weight: 900;
   margin: 0;
@@ -561,7 +561,7 @@ const goToMain = () => {
   padding: 12px 14px;
   border-radius: 10px;
   background: rgba(255, 196, 63, 0.14);
-  color: var(--text);
+  color: var(--text-main);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -614,6 +614,7 @@ const goToMain = () => {
   align-items: center;
   justify-content: center;
   font-size: 24px;
+  color: var(--text-main);
   border: 1px solid var(--border-solid);
 }
 
@@ -622,7 +623,7 @@ const goToMain = () => {
 }
 
 .module-name {
-  color: #fff;
+  color: var(--text-main);
   font-size: 18px;
   font-weight: 700;
   margin: 0 0 2px 0;
@@ -667,7 +668,7 @@ const goToMain = () => {
 }
 
 .wait-title {
-  color: #fff;
+  color: var(--text-main);
   font-size: 18px;
   font-weight: 700;
   margin: 0 0 8px 0;
@@ -726,6 +727,6 @@ const goToMain = () => {
 }
 
 .back-link:hover {
-  color: #fff;
+  color: var(--text-main);
 }
 </style>
