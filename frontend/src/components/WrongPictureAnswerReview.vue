@@ -101,9 +101,10 @@ const cropTarget = (guess) => {
   box-sizing: border-box;
   overflow: auto;
   margin-inline: auto;
-  padding: 8px clamp(16px, 4vw, 48px) 32px;
-  color: #fff;
+  padding: 12px clamp(16px, 4vw, 48px) 32px;
+  color: var(--app-ink, #14213d);
   text-align: left;
+  font-family: var(--app-font, ui-sans-serif, system-ui, sans-serif);
 }
 
 .wrong-picture-answer-review__header {
@@ -116,32 +117,37 @@ const cropTarget = (guess) => {
 
 .wrong-picture-answer-review__eyebrow {
   margin: 0 0 4px;
-  color: rgb(255 255 255 / 65%);
-  font-size: 0.8rem;
+  color: var(--app-dim, #60708f);
+  font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .wrong-picture-answer-review h1 {
   margin: 0;
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
   line-height: 1.1;
+  color: var(--app-ink, #14213d);
 }
 
 .wrong-picture-answer-review__total {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  color: rgb(255 255 255 / 68%);
+  color: var(--app-muted, #465472);
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .wrong-picture-answer-review__total strong {
-  color: #32d74b;
-  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  color: var(--app-accent, #2563eb);
+  font-size: clamp(1.4rem, 3vw, 2.1rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
@@ -150,7 +156,7 @@ const cropTarget = (guess) => {
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 18px;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 800;
 }
 
@@ -158,20 +164,22 @@ const cropTarget = (guess) => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 13px;
-  border: 1px solid rgb(255 255 255 / 16%);
+  padding: 7px 13px;
+  border: 1px solid var(--app-border, rgba(20, 33, 61, 0.14));
   border-radius: 999px;
-  background: rgb(0 0 0 / 18%);
+  background: var(--app-card, #ffffff);
 }
 
 .summary-item--correct {
-  border-color: rgb(50 215 75 / 42%);
-  color: #d8ffe0;
+  background: var(--app-mint-bg, #dcfce7);
+  border-color: color-mix(in srgb, var(--app-mint-ink, #15803d) 30%, transparent);
+  color: var(--app-mint-ink, #15803d);
 }
 
 .summary-item--incorrect {
-  border-color: rgb(255 99 99 / 42%);
-  color: #ffe0e0;
+  background: var(--app-rose-bg, #fee2e2);
+  border-color: color-mix(in srgb, var(--app-rose-ink, #b91c1c) 30%, transparent);
+  color: var(--app-rose-ink, #b91c1c);
 }
 
 .summary-icon {
@@ -185,13 +193,13 @@ const cropTarget = (guess) => {
 }
 
 .summary-item--correct .summary-icon {
-  background: #32d74b;
-  color: #09220e;
+  background: var(--app-mint-ink, #15803d);
+  color: var(--app-mint-bg, #dcfce7);
 }
 
 .summary-item--incorrect .summary-icon {
-  background: #ff5d5d;
-  color: #2b0808;
+  background: var(--app-rose-ink, #b91c1c);
+  color: var(--app-rose-bg, #fee2e2);
 }
 
 .wrong-picture-answer-review__list {
@@ -207,19 +215,19 @@ const cropTarget = (guess) => {
   align-items: center;
   gap: 16px;
   min-width: 0;
-  padding: 10px;
-  border: 2px solid rgb(255 255 255 / 12%);
-  border-radius: 12px;
-  background: rgb(9 9 20 / 56%);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+  padding: 12px;
+  border: 1.5px solid var(--app-border, rgba(20, 33, 61, 0.14));
+  border-radius: var(--app-radius-lg, 12px);
+  background: var(--app-card, #ffffff);
+  box-shadow: var(--app-shadow-soft, 0 1px 2px rgba(20, 33, 61, 0.06));
 }
 
 .wrong-picture-answer-card.is-correct {
-  border-color: rgb(50 215 75 / 62%);
+  border-color: color-mix(in srgb, var(--app-mint-ink, #15803d) 45%, var(--app-border, rgba(20, 33, 61, 0.14)));
 }
 
 .wrong-picture-answer-card.is-incorrect {
-  border-color: rgb(255 93 93 / 58%);
+  border-color: color-mix(in srgb, var(--app-rose-ink, #b91c1c) 45%, var(--app-border, rgba(20, 33, 61, 0.14)));
 }
 
 .wrong-picture-answer-card__details {
@@ -242,41 +250,46 @@ const cropTarget = (guess) => {
 
 .wrong-picture-answer-card__number {
   font-size: 0.95rem;
-  font-weight: 850;
+  font-weight: 800;
+  color: var(--app-ink, #14213d);
 }
 
 .wrong-picture-answer-card__status {
   margin-top: 2px;
-  color: rgb(255 255 255 / 66%);
+  color: var(--app-muted, #465472);
   font-size: 0.78rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .is-correct .wrong-picture-answer-card__status {
-  color: #8dff9f;
+  color: var(--app-mint-ink, #15803d);
 }
 
 .is-incorrect .wrong-picture-answer-card__status {
-  color: #ff9a9a;
+  color: var(--app-rose-ink, #b91c1c);
 }
 
 .wrong-picture-answer-card__points {
-  color: #fff;
-  font-size: 0.78rem;
+  color: var(--app-ink, #14213d);
+  font-size: 0.8rem;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .wrong-picture-answer-card__crop {
   display: block;
   width: 112px;
+  border-radius: var(--app-radius-sm, 8px);
+  overflow: hidden;
+  border: 1px solid var(--app-border, rgba(20, 33, 61, 0.14));
 }
 
 .wrong-picture-answer-card__target {
   margin: 7px 0 0;
-  color: rgb(255 255 255 / 70%);
-  font-size: 0.8rem;
-  line-height: 1.3;
+  color: var(--app-muted, #465472);
+  font-size: 0.82rem;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -287,14 +300,15 @@ const cropTarget = (guess) => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 2px dashed rgb(255 255 255 / 18%);
-  border-radius: 16px;
-  color: rgb(255 255 255 / 70%);
+  background: var(--app-card, #ffffff);
+  border: 1.5px dashed var(--app-border-strong, rgba(20, 33, 61, 0.24));
+  border-radius: var(--app-radius-lg, 12px);
+  color: var(--app-muted, #465472);
   text-align: center;
 }
 
 .wrong-picture-answer-review__empty > span {
-  color: #ff5d5d;
+  color: var(--app-rose-ink, #b91c1c);
   font-size: 3rem;
 }
 

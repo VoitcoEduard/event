@@ -136,12 +136,12 @@ const markerStyle = computed(() => ({
 
 .wrong-picture-target-crop__marker {
   position: absolute;
-  border: clamp(2px, 0.35vw, 5px) solid #32d74b;
+  border: clamp(2px, 0.35vw, 5px) solid var(--app-mint-ink, #15803d);
   border-radius: 50%;
-  background: rgb(50 215 75 / 16%);
+  background: color-mix(in srgb, var(--app-mint-ink, #15803d) 18%, transparent);
   box-shadow:
     0 0 0 clamp(1px, 0.12vw, 2px) rgb(255 255 255 / 72%),
-    0 0 clamp(12px, 2vw, 30px) rgb(50 215 75 / 80%);
+    0 0 clamp(10px, 1.8vw, 24px) color-mix(in srgb, var(--app-mint-ink, #15803d) 70%, transparent);
   transform: translate(-50%, -50%);
   pointer-events: none;
   animation: wrong-picture-marker-appear 450ms ease-out both;
@@ -149,11 +149,11 @@ const markerStyle = computed(() => ({
 }
 
 .wrong-picture-target-crop.is-incorrect .wrong-picture-target-crop__marker {
-  border-color: #ff5d5d;
-  background: rgb(255 93 93 / 18%);
+  border-color: var(--app-rose-ink, #b91c1c);
+  background: color-mix(in srgb, var(--app-rose-ink, #b91c1c) 18%, transparent);
   box-shadow:
     0 0 0 clamp(1px, 0.12vw, 2px) rgb(255 255 255 / 72%),
-    0 0 clamp(12px, 2vw, 30px) rgb(255 93 93 / 80%);
+    0 0 clamp(10px, 1.8vw, 24px) color-mix(in srgb, var(--app-rose-ink, #b91c1c) 70%, transparent);
 }
 
 .wrong-picture-target-crop.is-neutral .wrong-picture-target-crop__marker {
@@ -163,7 +163,8 @@ const markerStyle = computed(() => ({
 }
 
 .wrong-picture-target-crop.is-incorrect .wrong-picture-target-crop__badge {
-  background: #ff5d5d;
+  background: var(--app-rose-ink, #b91c1c);
+  color: var(--app-rose-bg, #fee2e2);
 }
 
 .wrong-picture-target-crop__marker-center {
@@ -189,8 +190,8 @@ const markerStyle = computed(() => ({
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #32d74b;
-  color: #09090b;
+  background: var(--app-mint-ink, #15803d);
+  color: var(--app-mint-bg, #dcfce7);
   font-size: 1.25rem;
   font-weight: 900;
   box-shadow: 0 4px 12px rgb(0 0 0 / 50%);

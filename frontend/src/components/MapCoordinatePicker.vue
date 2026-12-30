@@ -52,7 +52,7 @@
 
     <Transition name="fade">
       <div class="placement-layer-overlay" v-if="isPlacementMode">
-        <button class="exit-placement-btn" @click="isPlacementMode = false">
+        <button type="button" class="exit-placement-btn" @click="isPlacementMode = false">
           <span>{{ $t('map_coordinate_picker.close_selection') }}</span>
           <AppIcon name="close" :size="16" />
         </button>
@@ -70,6 +70,7 @@
       <div class="bottom-controls">
           <button 
             v-if="!isPlacementMode"
+            type="button"
             class="enter-placement-btn" 
             @click="isPlacementMode = true"
             :disabled="isMaxTargets || !imageReady"
@@ -80,6 +81,7 @@
 
           <button 
             v-else
+            type="button"
             class="confirm-placement-btn" 
             @click="addCurrentPosition" 
             :disabled="isMaxTargets || !imageReady"
@@ -94,12 +96,13 @@
             <button 
               v-for="step in ZOOM_STEPS" 
               :key="step"
+              type="button"
               :class="{ active: scale === step }"
               @click="setZoomStep(step)"
             >
               {{ step }}x
             </button>
-            <button @click="toggleZoom" class="toggle-btn">
+            <button type="button" @click="toggleZoom" class="toggle-btn" :aria-label="$t('map_coordinate_picker.toggle_zoom')">
               <AppIcon name="search" :size="18" />
             </button>
           </div>
@@ -306,9 +309,14 @@ const handleMouseUp = () => isDragging.value = false
   position: relative;
   width: 100%;
   height: 100%;
-  background: #000;
+  background: var(--app-surface, #eef2f9);
   overflow: hidden;
   touch-action: none;
+}
+
+.map-picker-container button:focus-visible {
+  outline: 3px solid var(--app-accent, #2563eb);
+  outline-offset: 2px;
 }
 
 .map-overflow-wrapper {
@@ -342,7 +350,7 @@ const handleMouseUp = () => isDragging.value = false
 .image-wrapper img {
   display: block;
   max-width: none;
-  width: 100vw;
+  width: min(100vw, 960px);
   height: auto;
   pointer-events: none;
   -webkit-user-drag: none;
@@ -436,19 +444,19 @@ const handleMouseUp = () => isDragging.value = false
 .marker-pin {
   width: 32px;
   height: 32px;
-  background: #ef4444;
-  border: 2px solid white;
+  background: var(--app-rose-ink, #b91c1c);
+  border: 2px solid #ffffff;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.25);
 }
 
 .marker-index {
-  color: white;
-  font-weight: bold;
+  color: var(--app-rose-bg, #fee2e2);
+  font-weight: 800;
   font-size: 14px;
   transform: rotate(45deg);
 }
@@ -459,7 +467,7 @@ const handleMouseUp = () => isDragging.value = false
   left: 50%;
   width: 4px;
   height: 4px;
-  background: #ef4444;
+  background: var(--app-rose-ink, #b91c1c);
   border-radius: 50%;
   transform: translateX(-50%);
 }
@@ -469,7 +477,7 @@ const handleMouseUp = () => isDragging.value = false
   position: absolute;
   width: 40px;
   height: 40px;
-  border: 2px solid #ef4444;
+  border: 2px solid var(--app-rose-ink, #b91c1c);
   border-radius: 50%;
   left: 50%;
   top: 50%;
@@ -501,8 +509,8 @@ const handleMouseUp = () => isDragging.value = false
 
 .bottom-controls {
     margin-top: auto;
-    padding: 1.5rem;
-    padding-bottom: 90px;
+    padding: 1rem;
+    padding-bottom: 16px;
     display: flex;
     justify-content: center;
     pointer-events: none;
@@ -519,122 +527,134 @@ const handleMouseUp = () => isDragging.value = false
 .placement-layer-overlay {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at center, transparent 10%, rgba(0,0,0,0.3) 100%);
+    background: radial-gradient(circle at center, transparent 10%, rgba(20, 33, 61, 0.28) 100%);
     pointer-events: none;
     z-index: 50;
-    border: 2px solid rgba(59, 130, 246, 0.4);
-    pointer-events: none;
+    border: 2px solid var(--app-accent-border, rgba(37, 99, 235, 0.36));
 }
 
 .exit-placement-btn {
     position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
+    top: max(1rem, env(safe-area-inset-top, 0px));
+    right: max(1rem, env(safe-area-inset-right, 0px));
     pointer-events: auto;
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: white;
+    background: var(--app-card, #ffffff);
+    border: 1px solid var(--app-border-strong, rgba(20, 33, 61, 0.24));
+    color: var(--app-ink, #14213d);
     padding: 0.6rem 1rem;
+    min-height: 40px;
     border-radius: 9999px;
     font-size: 0.9rem;
-    font-weight: 600;
+    font-weight: 700;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    box-shadow: var(--app-shadow-soft, 0 4px 12px rgba(20, 33, 61, 0.14));
+}
+
+@media (pointer: coarse) {
+  .exit-placement-btn {
+    min-height: 44px;
+  }
 }
 
 .enter-placement-btn, .confirm-placement-btn {
   pointer-events: auto;
-  background: linear-gradient(to right, #2563eb, #3b82f6);
-  color: white;
+  background: var(--app-accent-solid, #2563eb);
+  color: #ffffff;
   border: none;
-  padding: 1rem 2rem;
+  padding: 12px 24px;
+  min-height: 48px;
   border-radius: 9999px;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: 1rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.4);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  gap: 0.65rem;
+  box-shadow: var(--app-shadow-btn, 0 10px 24px -10px rgba(37, 99, 235, 0.65));
+  transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 .confirm-placement-btn {
-    background: linear-gradient(to right, #10b981, #059669);
-    box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+    background: var(--app-mint-ink, #15803d);
+    color: var(--app-mint-bg, #dcfce7);
+    box-shadow: var(--app-shadow-lift, 0 12px 28px rgba(20, 33, 61, 0.18));
 }
 
-.enter-placement-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 35px rgba(37, 99, 235, 0.5);
+.enter-placement-btn:hover:not(:disabled) {
+  background: var(--app-accent-hover, #1d4ed8);
 }
 
 .confirm-placement-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 35px rgba(16, 185, 129, 0.5);
+  filter: brightness(0.95);
 }
 
 .enter-placement-btn:active, .confirm-placement-btn:active {
-  transform: translateY(0);
+  transform: scale(0.985);
 }
 
 .enter-placement-btn:disabled {
-  background: #3f3f46;
-  opacity: 0.5;
+  background: var(--app-surface, #eef2f9);
+  color: var(--app-dim, #60708f);
+  border: 1px solid var(--app-border-strong, rgba(20, 33, 61, 0.24));
+  opacity: 0.7;
   box-shadow: none;
 }
 
 .target-counter {
   pointer-events: auto;
-  background: rgba(15, 15, 18, 0.8);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 0.6rem 1rem;
-  border-radius: 1rem;
-  color: #a1a1aa;
-  font-size: 0.9rem;
-  font-weight: 600;
+  background: var(--app-card, #ffffff);
+  border: 1px solid var(--app-border-strong, rgba(20, 33, 61, 0.24));
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  color: var(--app-ink, #14213d);
+  font-size: 0.85rem;
+  font-weight: 700;
   display: inline-block;
+  box-shadow: var(--app-shadow-soft, 0 4px 12px rgba(20, 33, 61, 0.1));
 }
 
 .zoom-controls {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  background: rgba(15, 15, 18, 0.8);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 1rem;
+  background: var(--app-card, #ffffff);
+  border: 1px solid var(--app-border-strong, rgba(20, 33, 61, 0.24));
+  border-radius: var(--app-radius-lg, 12px);
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  box-shadow: var(--app-shadow-soft, 0 6px 18px rgba(20, 33, 61, 0.14));
   gap: 2px;
   padding: 4px;
 }
 
 .zoom-controls button {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--app-surface, #eef2f9);
   border: none;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--app-muted, #465472);
   width: 40px;
-  height: 26px;
-  font-size: 0.7rem;
-  font-weight: 700;
+  height: 30px;
+  font-size: 0.75rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: all 0.1s ease-out;
-  border-radius: 6px;
+  transition: background-color 0.15s, color 0.15s;
+  border-radius: 8px;
 }
 
 .zoom-controls button:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
+  background: var(--app-surface-hover, #e3eaf7);
+  color: var(--app-ink, #14213d);
 }
 
 .zoom-controls button.active {
-  background: #0A84FF;
-  color: white;
-  transform: scale(1.05);
+  background: var(--app-accent-solid, #2563eb);
+  color: #ffffff;
+}
+
+@media (pointer: coarse) {
+  .zoom-controls button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .interaction-hint {
@@ -642,15 +662,24 @@ const handleMouseUp = () => isDragging.value = false
   top: 1.5rem;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.8);
-  color: white;
+  background: var(--app-card, #ffffff);
+  color: var(--app-ink, #14213d);
   padding: 0.5rem 1rem;
   border-radius: 9999px;
   font-size: 0.85rem;
+  font-weight: 700;
   white-space: nowrap;
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--app-border-strong, rgba(20, 33, 61, 0.24));
+  box-shadow: var(--app-shadow-soft, 0 6px 18px rgba(20, 33, 61, 0.14));
   z-index: 30;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center-marker-floating,
+  .floating-shadow,
+  .marker-pulse::after {
+    animation: none;
+  }
 }
 
 .fade-enter-active, .fade-leave-active {

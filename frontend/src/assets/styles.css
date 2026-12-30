@@ -29,6 +29,7 @@
   --app-border-strong: rgba(20, 33, 61, 0.24);
 
   --app-accent: #2563eb;
+  --app-accent-solid: #2563eb;
   --app-accent-hover: #1d4ed8;
   --app-accent-deep: #1d4ed8;
   --app-accent-soft: #e3ecff;
@@ -115,6 +116,7 @@ html[data-app-theme="dark"] {
   --app-border-strong: #5f6673;
 
   --app-accent: #4c7cf0;
+  --app-accent-solid: #3b6be0;
   --app-accent-hover: #3b6be0;
   --app-accent-deep: #9db9fb;
   --app-accent-soft: #26334c;

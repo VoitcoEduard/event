@@ -702,19 +702,20 @@ const isAnswerReadOnly = (idx) => {
 <style scoped>
 .question-editor {
   container: question-editor / inline-size;
-  background-color: #2C2C2E;
-  border-radius: 12px;
+  background-color: var(--admin-surface, var(--app-card, #ffffff));
+  border-radius: var(--admin-radius-lg, 12px);
   padding: 0;
   margin-bottom: 24px;
-  border: 1px solid #3A3A3C;
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
   width: 100%;
   min-inline-size: 0;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .question-editor.is-active {
-  border-color: var(--admin-primary, #0A84FF);
-  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.22);
+  border-color: var(--admin-primary-border, var(--app-accent-border, rgba(37, 99, 235, 0.36)));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-primary-solid, #2563eb) 18%, transparent), var(--admin-shadow, var(--app-shadow-soft));
 }
 
 .question-editor.has-errors {
@@ -794,13 +795,13 @@ const isAnswerReadOnly = (idx) => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  min-width: 44px;
+  min-height: 44px;
   background: none;
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 6px;
-  color: var(--admin-danger, #8E8E93);
+  color: var(--admin-danger, var(--app-rose-ink, #b91c1c));
   cursor: pointer;
   font-size: 16px;
   transition: background-color 0.15s, border-color 0.15s;
@@ -828,11 +829,11 @@ const isAnswerReadOnly = (idx) => {
   width: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
-  background-color: var(--admin-surface-subtle, #1C1C1E);
-  border: 1.5px solid var(--admin-border-strong, #3A3A3C);
+  background-color: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
+  border: 1.5px solid var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
   border-radius: 8px;
   padding: 10px 12px;
-  color: var(--admin-text, white);
+  color: var(--admin-text, var(--app-ink, #14213d));
   font-size: 14.5px;
   font-weight: 600;
   transition: border-color 0.16s, background-color 0.16s, box-shadow 0.16s;
@@ -860,10 +861,10 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .image-section label {
-  font-size: 12px;
-  color: #8E8E93;
+  font-size: 12.5px;
+  color: var(--admin-text-muted, var(--app-muted, #465472));
   margin-bottom: 6px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .settings-stack {
@@ -1044,7 +1045,7 @@ const isAnswerReadOnly = (idx) => {
 
 :global(html[data-admin-appearance="true"] .question-editor.is-active) {
   border-color: var(--admin-primary-border) !important;
-  box-shadow: var(--admin-shadow) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-primary-solid) 18%, transparent), var(--admin-shadow) !important;
 }
 
 :global(html[data-admin-appearance="true"] .question-editor.has-errors) {
@@ -1121,62 +1122,62 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .range-config-panel {
-    background: #232325;
-    padding: 16px;
-    border-radius: 8px;
-    border: 1px dashed #3A3A3C;
+  background: var(--admin-surface-subtle, var(--app-sidebar, #f7f9fd));
+  padding: 16px;
+  border-radius: var(--admin-radius-md, 10px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
 }
 
 .section-title {
-    font-size: 0.9rem;
-    color: #8E8E93;
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--admin-text-muted, var(--app-muted, #465472));
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .config-section {
-    margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .config-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 .mt-2 { margin-top: 12px; }
 
 .small-select {
-    padding: 10px;
+  padding: 10px;
 }
 
 .correct-value-input {
-    border-color: #32D74B;
-    background: rgba(50, 215, 75, 0.1);
+  border-color: var(--admin-success, var(--app-mint-ink, #15803d));
+  background: var(--admin-success-soft, var(--app-mint-bg, #dcfce7));
 }
 
 :global(html[data-admin-appearance="true"] .question-editor .input-group input.config-input.correct-value-input) {
-    background: var(--admin-success-soft, rgba(50, 215, 75, 0.1)) !important;
-    border-color: var(--admin-success, #32D74B) !important;
-    color: var(--admin-text, #ffffff) !important;
+  background: var(--admin-success-soft) !important;
+  border-color: var(--admin-success) !important;
+  color: var(--admin-text) !important;
 }
 
 .preview-box {
-    background: #1C1C1E;
-    border: 1px solid #3A3A3C;
-    border-radius: 8px;
-    padding: 0 20px;
-    display: flex;
-    justify-content: center;
+  background: var(--admin-surface, var(--app-card, #ffffff));
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
+  border-radius: var(--admin-radius-md, 10px);
+  padding: 16px 20px;
+  display: flex;
+  justify-content: center;
 }
 
 .preview-note {
-    font-size: 11px;
-    color: #8E8E93;
-    text-align: center;
-    margin-top: 6px;
-    font-style: italic;
+  font-size: 11.5px;
+  color: var(--admin-text-dim, var(--app-dim, #60708f));
+  text-align: center;
+  margin-top: 6px;
 }
 
 .multi-select-warning,
@@ -1184,25 +1185,26 @@ const isAnswerReadOnly = (idx) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  background-color: rgba(255, 159, 10, 0.12);
-  border: 1px solid rgba(255, 159, 10, 0.45);
-  border-radius: 8px;
+  background-color: var(--admin-warning-soft, var(--app-amber-bg, #fef3c7));
+  border: 1px solid color-mix(in srgb, var(--admin-warning, #92400e) 35%, transparent);
+  border-radius: var(--admin-radius-sm, 8px);
   padding: 10px 14px;
   margin-bottom: 12px;
-  color: #FFB340;
+  color: var(--admin-warning, var(--app-amber-ink, #92400e));
   font-size: 13px;
+  font-weight: 600;
   line-height: 1.4;
 }
 
 .multi-select-warning strong {
-  color: #FFCC00;
+  color: var(--admin-warning, var(--app-amber-ink, #92400e));
 }
 
 .wrong-pictures-config {
-  background: #232325;
+  background: var(--admin-surface-subtle, var(--app-sidebar, #f7f9fd));
   padding: 16px;
-  border-radius: 8px;
-  border: 1px dashed #3A3A3C;
+  border-radius: var(--admin-radius-md, 10px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
 }
 
 .config-compact-row {
@@ -1213,7 +1215,7 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .mini {
-  width: 80px;
+  width: 88px;
 }
 
 .center {
@@ -1227,30 +1229,30 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .coordinate-picker-wrapper {
-  border-top: 1px solid var(--admin-border, #3A3A3C);
+  border-top: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
   padding-top: 16px;
 }
 
 .coordinate-picker-wrapper > label {
-  font-size: 13px;
-  color: #E5E5EA;
-  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--admin-text, var(--app-ink, #14213d));
+  font-weight: 700;
   display: block;
   margin-bottom: 8px;
 }
 
 .number-config-panel {
-  background: #232325;
+  background: var(--admin-surface-subtle, var(--app-sidebar, #f7f9fd));
   padding: 16px;
-  border-radius: 8px;
-  border: 1px dashed #3A3A3C;
+  border-radius: var(--admin-radius-md, 10px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
 }
 
 .simple-text-config {
-  background: #232325;
+  background: var(--admin-surface-subtle, var(--app-sidebar, #f7f9fd));
   padding: 16px;
-  border-radius: 8px;
-  border: 1px dashed #3A3A3C;
+  border-radius: var(--admin-radius-md, 10px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1262,34 +1264,33 @@ const isAnswerReadOnly = (idx) => {
 }
 
 .config-note {
-  font-size: 11px;
-  color: #8E8E93;
-  margin-top: 12px;
-  font-style: italic;
+  font-size: 11.5px;
+  color: var(--admin-text-dim, var(--app-dim, #60708f));
+  margin-top: 8px;
 }
 
 .number-input-preview {
-  margin-top: 20px;
-  background: #1C1C1E;
-  border: 1px solid #3A3A3C;
-  border-radius: 8px;
-  height: 60px;
+  margin-top: 16px;
+  background: var(--admin-surface, var(--app-card, #ffffff));
+  border: 1.5px solid var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
+  border-radius: var(--admin-radius-md, 10px);
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .input-placeholder {
-  color: #48484A;
-  font-size: 18px;
-  font-weight: 500;
+  color: var(--admin-text-dim, var(--app-dim, #60708f));
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .switch-small {
   position: relative;
   display: inline-block;
-  width: 36px;
-  height: 20px;
+  width: 38px;
+  height: 22px;
 }
 
 .switch-small input {
@@ -1301,26 +1302,27 @@ const isAnswerReadOnly = (idx) => {
 .slider-round {
   position: absolute;
   cursor: pointer;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: #3A3A3C;
-  transition: .4s;
-  border-radius: 20px;
+  inset: 0;
+  background-color: var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
+  transition: background-color 0.2s var(--app-ease, ease);
+  border-radius: 999px;
 }
 
 .slider-round:before {
   position: absolute;
   content: "";
-  height: 14px;
-  width: 14px;
+  height: 16px;
+  width: 16px;
   left: 3px;
   bottom: 3px;
-  background-color: white;
-  transition: .4s;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s var(--app-ease, ease);
   border-radius: 50%;
 }
 
 .switch-small input:checked + .slider-round {
-  background-color: #32D74B;
+  background-color: var(--admin-primary-solid, var(--app-accent, #2563eb));
 }
 
 .switch-small input:checked + .slider-round:before {

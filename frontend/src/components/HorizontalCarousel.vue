@@ -27,13 +27,18 @@
     </div>
     
     <div class="carousel-dots">
-      <span 
-        v-for="(_, idx) in images" 
+      <button
+        v-for="(_, idx) in images"
         :key="idx"
+        type="button"
         class="dot"
         :class="{ 'active': idx === centerIndex }"
+        :aria-label="$t('common.option_alt', { n: idx + 1 })"
+        :aria-current="idx === centerIndex ? 'true' : undefined"
         @click="snapToIndex(idx)"
-      ></span>
+      >
+        <span class="dot-indicator" aria-hidden="true"></span>
+      </button>
     </div>
   </div>
 </template>
@@ -87,9 +92,13 @@ const snapToIndex = (idx) => {
   const track = trackRef.value
   const itemWidth = track.scrollWidth / props.images.length
   
+  const prefersReducedMotion = typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
   track.scrollTo({
     left: idx * itemWidth,
-    behavior: 'smooth'
+    behavior: prefersReducedMotion ? 'auto' : 'smooth'
   })
   
   centerIndex.value = idx
@@ -160,37 +169,66 @@ const onImageLoad = () => {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: 12px;
-  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
-  
-  outline: 3px solid rgba(255,255,255,0.0);
-  transition: outline 0.3s ease;
+  border-radius: var(--app-radius-lg, 12px);
+  box-shadow: var(--app-shadow-soft, 0 8px 24px rgba(20, 33, 61, 0.14));
+  border: 2px solid var(--app-border, rgba(20, 33, 61, 0.14));
+  background: var(--app-card, #ffffff);
+  transition: border-color 0.2s var(--app-ease, ease), box-shadow 0.2s var(--app-ease, ease);
 }
 
 .is-center .option-image {
-    outline-color: rgba(255,255,255,0.8);
-    box-shadow: 0 0 25px rgba(255, 255, 255, 0.2);
+  border-color: var(--app-accent, #2563eb);
+  box-shadow: 0 0 0 3px var(--app-accent-soft, #e3ecff), var(--app-shadow-lift, 0 12px 28px rgba(20, 33, 61, 0.18));
 }
 
 .carousel-dots {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  margin-top: 20px;
-  height: 20px;
+  align-items: center;
+  gap: 0;
+  max-width: 100%;
+  margin-top: 8px;
+  min-height: 44px;
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
-  background-color: rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  transition: background-color 0.3s;
 }
 
-.dot.active {
-  background-color: white;
-  transform: scale(1.2);
+.dot:focus-visible {
+  outline: 3px solid var(--app-accent, #2563eb);
+  outline-offset: -4px;
+  border-radius: 999px;
+}
+
+.dot-indicator {
+  width: 8px;
+  height: 8px;
+  background-color: var(--app-border-strong, rgba(20, 33, 61, 0.24));
+  border-radius: 999px;
+  transition: width 0.2s var(--app-ease, ease), background-color 0.2s var(--app-ease, ease);
+}
+
+.dot.active .dot-indicator {
+  width: 22px;
+  background-color: var(--app-accent, #2563eb);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-item,
+  .image-wrapper,
+  .option-image,
+  .dot-indicator {
+    transition: none;
+  }
 }
 </style>

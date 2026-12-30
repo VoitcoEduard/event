@@ -171,8 +171,8 @@ const onImageLoad = () => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: #1C1C1E;
-  border-radius: 8px;
+  background: transparent;
+  border-radius: var(--admin-radius-sm, 8px);
   min-inline-size: 0;
 }
 
@@ -185,12 +185,12 @@ const onImageLoad = () => {
   position: relative;
   width: 100%;
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm, 8px);
   overflow: hidden;
   cursor: crosshair;
   touch-action: manipulation;
-  background: #000;
-  border: 1px solid #3A3A3C;
+  background: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
 }
 
 .image-container img {
@@ -200,9 +200,9 @@ const onImageLoad = () => {
 }
 
 .targets-list-container {
-  background: #232325;
-  border-radius: 8px;
-  border: 1px solid #3A3A3C;
+  background: var(--admin-surface, var(--app-card, #ffffff));
+  border-radius: var(--admin-radius-md, 10px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
   padding: 12px;
   min-inline-size: 0;
 }
@@ -218,36 +218,36 @@ const onImageLoad = () => {
 
 .targets-header h4 {
   margin: 0;
-  color: #E5E5EA;
+  color: var(--admin-text, var(--app-ink, #14213d));
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .add-btn {
-  background: #0A84FF;
-  color: white;
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  color: #ffffff;
   border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 12px;
-  transition: all 0.2s;
+  transition: background-color 0.15s;
 }
 
 .add-btn:hover:not(:disabled) {
-  background: #007AFF;
+  background: var(--admin-primary-hover, var(--app-accent-hover, #1d4ed8));
 }
 
 .add-btn:disabled {
-  background: #3A3A3C;
-  color: #8E8E93;
+  background: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
+  color: var(--admin-text-dim, var(--app-dim, #60708f));
 }
 
 .empty-targets {
   text-align: center;
   padding: 16px;
-  color: #8E8E93;
+  color: var(--admin-text-muted, var(--app-muted, #465472));
   font-size: 13px;
 }
 
@@ -260,40 +260,43 @@ const onImageLoad = () => {
 .target-row {
   display: flex;
   align-items: center;
-  background: #1C1C1E;
+  background: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
   padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid #3A3A3C;
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
   gap: 10px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 
 .target-row:hover {
-  border-color: #48484A;
+  border-color: var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
 }
 
 .target-row.selected {
-  border-color: #0A84FF;
-  background: rgba(10, 132, 255, 0.05);
+  border-color: var(--admin-primary-solid, var(--app-accent, #2563eb));
+  background: var(--admin-primary-soft, var(--app-accent-soft, #e3ecff));
 }
 
 .target-index {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: #3A3A3C;
+  background: var(--admin-surface-hover, var(--app-surface-hover, #e3eaf7));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 11px;
-  font-weight: bold;
-  color: #fff;
+  font-weight: 800;
+  color: var(--admin-text, var(--app-ink, #14213d));
   flex-shrink: 0;
 }
 
 .target-row.selected .target-index {
-  background: #0A84FF;
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  border-color: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  color: #ffffff;
 }
 
 .target-inputs {
@@ -305,12 +308,13 @@ const onImageLoad = () => {
 }
 
 .target-input {
-  background: #2C2C2E;
-  border: 1px solid #3A3A3C;
-  color: white;
-  padding: 4px 8px;
-  border-radius: 4px;
+  background: var(--admin-surface, var(--app-card, #ffffff));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
+  color: var(--admin-text, var(--app-ink, #14213d));
+  padding: 5px 8px;
+  border-radius: 6px;
   font-size: 12px;
+  font-weight: 600;
   min-inline-size: 0;
   box-sizing: border-box;
 }
@@ -325,7 +329,7 @@ const onImageLoad = () => {
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #8E8E93;
+  color: var(--admin-text-muted, var(--app-muted, #465472));
   flex-shrink: 0;
 }
 
@@ -343,15 +347,15 @@ const onImageLoad = () => {
   background: none;
   border: none;
   border-radius: 6px;
-  color: #8E8E93;
+  color: var(--admin-text-dim, var(--app-dim, #60708f));
   cursor: pointer;
   font-size: 14px;
   padding: 4px;
-  transition: color 0.2s;
+  transition: color 0.15s;
 }
 
 .remove-btn-small:hover {
-  color: #FF453A;
+  color: var(--admin-danger, var(--app-rose-ink, #b91c1c));
 }
 
 .target-marker {
@@ -364,43 +368,45 @@ const onImageLoad = () => {
 .marker-point {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 20px;
-  height: 20px;
-  background: rgba(255, 59, 48, 0.9);
-  border: 1.5px solid white;
+  width: 22px;
+  height: 22px;
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  border: 2px solid #ffffff;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  box-shadow: 0 2px 6px rgba(20, 33, 61, 0.35);
   transition: transform 0.2s, background 0.2s;
 }
 
 .target-marker.active .marker-point {
-  background: #0A84FF;
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
   transform: translate(-50%, -50%) scale(1.1);
 }
 
 .target-number {
-  color: white;
+  color: #ffffff;
   font-size: 10px;
-  font-weight: bold;
+  font-weight: 800;
 }
 
 .hit-area {
   position: absolute;
-  border: 1.5px dashed rgba(255, 255, 255, 0.4);
+  border: 1.5px dashed var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
   border-radius: 50%;
-  background: rgba(255, 59, 48, 0.15);
+  background: color-mix(in srgb, var(--admin-primary-solid, #2563eb) 14%, transparent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
   z-index: 1;
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
 
 .hit-area.active {
-  border-color: rgba(10, 132, 255, 0.6);
-  background: rgba(10, 132, 255, 0.15);
+  border-color: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  border-style: solid;
+  background: color-mix(in srgb, var(--admin-primary-solid, #2563eb) 22%, transparent);
   z-index: 2;
 }
 
@@ -410,8 +416,9 @@ const onImageLoad = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #8E8E93;
+  color: var(--admin-text-muted, var(--app-muted, #465472));
   font-size: 13px;
+  font-weight: 600;
 }
 
 @container coord-picker (inline-size <= 520px) {

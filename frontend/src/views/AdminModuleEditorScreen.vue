@@ -1905,6 +1905,10 @@ onUnmounted(() => {
   color: var(--admin-text-muted, #475467);
 }
 
+.simple-quiz-audio-output {
+  margin-top: 14px;
+}
+
 .judge-link-bar {
   margin-top: 16px;
   padding: 12px 14px;

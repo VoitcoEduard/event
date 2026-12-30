@@ -830,7 +830,8 @@
     "answers": "Answers",
     "place_answer": "Place Answer",
     "drop_pin": "Drop Pin",
-    "interaction_hint": "Pan and zoom to align target under the selector"
+    "interaction_hint": "Pan and zoom to align target under the selector",
+    "toggle_zoom": "Toggle zoom"
   },
   "appearance": {
     "label": "Appearance",

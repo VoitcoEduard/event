@@ -41,9 +41,9 @@ const getIcon = (type) => {
 <style scoped>
 .toast-container {
   position: fixed;
-  top: 76px;
+  top: auto;
+  bottom: 20px;
   right: 20px;
-  bottom: auto;
   z-index: 9999;
   display: flex;
   flex-direction: column;

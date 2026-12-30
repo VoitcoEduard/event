@@ -45,7 +45,7 @@
 
     <div
       class="scroll-zone"
-      :class="{ active: isScrolling, hint: !hasInteracted && !isScrolling }"
+      :class="{ active: isScrolling, hint: interactive && !hasInteracted && !isScrolling }"
       ref="scrollZoneEl"
       @touchstart.prevent="onTouchStart"
       @touchmove.prevent="onTouchMove"
@@ -54,7 +54,7 @@
       @mousedown="onMouseDown"
       @wheel.prevent="onWheel"
     >
-      <div v-if="!hasInteracted && !isScrolling" class="hint-arrows">
+      <div v-if="interactive && !hasInteracted && !isScrolling" class="hint-arrows">
         <AppIcon class="arrow arrow-up" name="chevronUp" :size="24" />
         <AppIcon class="arrow arrow-down" name="chevronDown" :size="24" />
       </div>
@@ -235,20 +235,22 @@ const onWheel = (e) => {
   flex-direction: row;
   align-items: stretch;
   width: 100%;
+  max-width: 420px;
   height: 100%;
-  min-height: 260px;
+  min-height: 280px;
+  margin: 0 auto;
   user-select: none;
   touch-action: none;
-  font-family: -apple-system, 'Inter', sans-serif;
+  font-family: var(--app-font, ui-sans-serif, system-ui, sans-serif);
 }
 
 .range-left {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 12px 0;
+  padding: 26px 0;
 }
 
 .scale-col {
@@ -266,29 +268,30 @@ const onWheel = (e) => {
 }
 
 .tick-label {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  color: rgba(255,255,255,0.8);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-dim, var(--admin-text-dim, #60708f));
   text-align: right;
   min-width: 36px;
   transition: color 0.2s;
 }
-.tick-label.active { color: #ffffff; }
+.tick-label.active { color: var(--app-ink, var(--admin-text, #14213d)); }
 
 .tick-mark {
   width: 10px;
   height: 2px;
   border-radius: 1px;
-  background: rgba(255,255,255,0.45);
+  background: var(--app-border-strong, var(--admin-border-strong, rgba(20, 33, 61, 0.24)));
   transition: background 0.2s;
 }
-.tick-mark.active { background: #ffffff; }
+.tick-mark.active { background: var(--app-accent, var(--admin-primary-solid, #2563eb)); }
 
 .track-bar {
   position: relative;
-  width: 6px;
-  background: rgba(255,255,255,0.24);
-  border-radius: 6px;
+  width: 8px;
+  background: var(--app-surface-hover, var(--admin-surface-hover, #e3eaf7));
+  border-radius: 999px;
   flex-shrink: 0;
 }
 
@@ -297,8 +300,8 @@ const onWheel = (e) => {
   bottom: 0;
   left: 0;
   right: 0;
-  border-radius: 6px;
-  background: linear-gradient(to top, #0A84FF, #64D2FF);
+  border-radius: 999px;
+  background: var(--app-accent, var(--admin-primary-solid, #2563eb));
   transition: height 0.04s linear;
 }
 
@@ -306,118 +309,122 @@ const onWheel = (e) => {
   position: absolute;
   left: 50%;
   transform: translate(-50%, 50%);
-  width: 48px;
-  height: 48px;
-  background: #ffffff;
+  width: 44px;
+  height: 44px;
+  background: var(--app-card, var(--admin-surface, #ffffff));
+  border: 3px solid var(--app-accent, var(--admin-primary-solid, #2563eb));
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+  box-shadow: var(--app-shadow-soft, 0 3px 12px rgba(20, 33, 61, 0.18));
   transition: box-shadow 0.15s, transform 0.04s linear;
   z-index: 5;
 }
 .thumb.dragging {
-  box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+  box-shadow: 0 0 0 6px var(--app-accent-soft, #e3ecff), var(--app-shadow-lift, 0 8px 20px rgba(20, 33, 61, 0.22));
 }
 
 .thumb-lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 .thumb-lines span {
   display: block;
   width: 14px;
   height: 2px;
   border-radius: 1px;
-  background: rgba(0,0,0,0.22);
+  background: var(--app-accent, var(--admin-primary-solid, #2563eb));
+  opacity: 0.7;
 }
 
 .value-display {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 12px;
+  padding: 0 14px;
   gap: 2px;
   pointer-events: none;
 }
 
 .value-num {
-  font-size: 44px;
+  font-size: 42px;
   font-weight: 800;
-  color: #fff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--app-accent, var(--admin-primary, #2563eb));
   line-height: 1;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
 .value-unit {
-  font-size: 16px;
-  font-weight: 600;
-  color: rgba(255,255,255,0.85);
-  letter-spacing: 0.03em;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-dim, var(--admin-text-dim, #60708f));
+  letter-spacing: 0.02em;
 }
 
 .correct-marker {
   position: absolute;
   left: 50%;
   transform: translate(-50%, 50%);
-  width: 20px;
-  height: 3px;
-  background: #30D158;
-  border-radius: 2px;
+  width: 22px;
+  height: 4px;
+  background: var(--app-mint-ink, var(--admin-success, #15803d));
+  border-radius: 999px;
   z-index: 4;
 }
 .correct-tag {
   position: absolute;
-  left: 26px;
+  left: 28px;
   top: 50%;
   transform: translateY(-50%);
-  background: #30D158;
-  color: #000;
+  background: var(--app-mint-bg, var(--admin-success-soft, #dcfce7));
+  color: var(--app-mint-ink, var(--admin-success, #15803d));
+  border: 1px solid color-mix(in srgb, var(--app-mint-ink, #15803d) 35%, transparent);
   font-size: 11px;
-  font-weight: 700;
-  padding: 2px 5px;
-  border-radius: 4px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
   white-space: nowrap;
 }
 
 .scroll-zone {
-  width: 64px;
+  width: 60px;
   flex-shrink: 0;
   margin: 8px 0 8px 10px;
-  border-radius: 18px;
-  background: rgba(255,255,255,0.06);
-  border: 1.5px solid rgba(255,255,255,0.10);
+  border-radius: 14px;
+  background: var(--app-surface, var(--admin-surface-subtle, #eef2f9));
+  border: 1.5px solid var(--app-border, var(--admin-border, rgba(20, 33, 61, 0.14)));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: ns-resize;
-  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
   overflow: hidden;
   position: relative;
   gap: 6px;
 }
 
 @keyframes wheel-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(10, 132, 255, 0.0),  0 0 0 0   rgba(10, 132, 255, 0.0); }
-  30%  { box-shadow: 0 0 10px 3px rgba(10, 132, 255, 0.55), 0 0 22px 8px rgba(10, 132, 255, 0.2); }
-  60%  { box-shadow: 0 0 10px 3px rgba(10, 132, 255, 0.55), 0 0 22px 8px rgba(10, 132, 255, 0.2); }
-  100% { box-shadow: 0 0 0 0 rgba(10, 132, 255, 0.0),  0 0 0 0   rgba(10, 132, 255, 0.0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  50% { box-shadow: 0 0 0 4px var(--app-accent-soft, #e3ecff); }
 }
 
 .scroll-zone.hint {
-  background: rgba(10, 132, 255, 0.08);
-  border-color: rgba(10, 132, 255, 0.55);
-  animation: wheel-pulse 2s ease-in-out infinite;
+  background: var(--app-accent-soft, var(--admin-primary-soft, #e3ecff));
+  border-color: var(--app-accent-border, var(--admin-primary-border, rgba(37, 99, 235, 0.36)));
+  animation: wheel-pulse 2.2s ease-in-out infinite;
 }
 
 .scroll-zone.active {
-  background: rgba(10, 132, 255, 0.15);
-  border-color: rgba(10, 132, 255, 0.4);
+  background: var(--app-accent-soft, var(--admin-primary-soft, #e3ecff));
+  border-color: var(--app-accent, var(--admin-primary-solid, #2563eb));
   animation: none;
-  box-shadow: none;
+  box-shadow: 0 0 0 3px var(--app-accent-soft, #e3ecff);
 }
 
 .hint-arrows {
@@ -436,21 +443,20 @@ const onWheel = (e) => {
 }
 
 @keyframes arrow-bob-up {
-  0%, 100% { transform: translateY(0);   opacity: 0.6; }
-  50%       { transform: translateY(-5px); opacity: 1;   }
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(-4px); opacity: 1; }
 }
 @keyframes arrow-bob-down {
-  0%, 100% { transform: translateY(0);  opacity: 0.6; }
-  50%       { transform: translateY(5px); opacity: 1;   }
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(4px); opacity: 1; }
 }
 
 .arrow {
   width: 22px;
   height: 22px;
-  color: #0A84FF;
-  filter: drop-shadow(0 0 4px rgba(10,132,255,0.7));
+  color: var(--app-accent, var(--admin-primary, #2563eb));
 }
-.arrow-up   { animation: arrow-bob-up   1.4s ease-in-out infinite; }
+.arrow-up { animation: arrow-bob-up 1.4s ease-in-out infinite; }
 .arrow-down { animation: arrow-bob-down 1.4s ease-in-out infinite; }
 
 .notches {
@@ -458,29 +464,37 @@ const onWheel = (e) => {
   flex-direction: column;
   gap: 9px;
   align-items: center;
-  transition: opacity 0.3s;
+  transition: opacity 0.25s;
 }
 
 .notches.faded {
-  opacity: 0.35;
+  opacity: 0.4;
 }
 
 .notch {
-  width: 34px;
+  width: 30px;
   height: 2px;
   border-radius: 1px;
-  background: rgba(255,255,255,0.22);
+  background: var(--app-border-strong, var(--admin-border-strong, rgba(20, 33, 61, 0.24)));
 }
 
 .notch.center {
-  width: 42px;
-  background: rgba(255,255,255,0.45);
+  width: 38px;
+  background: var(--app-accent-border, var(--admin-primary-border, rgba(37, 99, 235, 0.36)));
 }
 
 .scroll-zone.active .notch {
-  background: rgba(100, 210, 255, 0.5);
+  background: var(--app-accent-border, var(--admin-primary-border, rgba(37, 99, 235, 0.36)));
 }
 .scroll-zone.active .notch.center {
-  background: rgba(100, 210, 255, 0.85);
+  background: var(--app-accent, var(--admin-primary-solid, #2563eb));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-zone.hint,
+  .arrow-up,
+  .arrow-down {
+    animation: none;
+  }
 }
 </style>

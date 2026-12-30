@@ -231,11 +231,12 @@ onUnmounted(() => {
 <style scoped>
 .judge-screen {
   container: judge-screen / inline-size;
-  background: #1C1C1E;
-  color: #fff;
+  background: var(--admin-bg, var(--app-bg, #f3f6fb));
+  color: var(--admin-text, var(--app-ink, #14213d));
   min-height: 100vh;
   min-height: 100dvh;
   box-sizing: border-box;
+  font-family: var(--app-font, ui-sans-serif, system-ui, sans-serif);
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(84px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   max-width: 760px;
   margin: 0 auto;
@@ -247,33 +248,66 @@ onUnmounted(() => {
   gap: 8px;
   margin-bottom: 12px;
 }
-.judge-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.judge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: var(--admin-radius-md, 10px);
+  background: var(--admin-surface, var(--app-card));
+}
 .judge-filters { display: flex; gap: 8px; align-items: center; }
-.judge-select { background: #2C2C2E; color: #fff; border: 1px solid #3A3A3C; border-radius: 8px; padding: 8px; }
-.judge-btn { background: #2C2C2E; color: #fff; border: 1px solid #3A3A3C; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
-.judge-error { color: #ff9090; background: rgba(255,0,0,0.12); padding: 10px; border-radius: 8px; }
+.judge-select { background: var(--admin-surface-subtle, var(--app-surface)); color: var(--admin-text, var(--app-ink)); border: 1px solid var(--admin-border-strong, var(--app-border-strong)); border-radius: var(--admin-radius-sm, 8px); padding: 8px 10px; font-weight: 600; }
+.judge-btn { background: var(--admin-surface, var(--app-card)); color: var(--admin-text, var(--app-ink)); border: 1px solid var(--admin-border-strong, var(--app-border-strong)); border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.judge-error { margin: 12px 0 0; color: var(--admin-danger, var(--app-rose-ink)); background: var(--admin-danger-soft, var(--app-rose-bg)); border: 1px solid color-mix(in srgb, var(--admin-danger, #b91c1c) 30%, transparent); padding: 10px 14px; border-radius: var(--admin-radius-sm, 8px); font-weight: 600; }
 .judge-progress { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
-.prog-card { background: #2C2C2E; border-radius: 8px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; font-size: 13px; }
-.prog-card.active { border: 1px solid #0A84FF; }
-.link-btn { margin-left: auto; background: none; border: 1px solid #3A3A3C; color: #0A84FF; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
-.judge-empty { color: #8E8E93; text-align: center; padding: 32px; }
-.judge-card { background: #2C2C2E; border-radius: 12px; padding: 16px; }
-.judge-qmeta { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
-.q-badge { background: #0969da; color: #fff; border-radius: 16px; padding: 4px 10px; font-weight: 800; }
-.q-text { font-weight: 700; }
-.judge-img-wrap { text-align: center; }
-.judge-img { max-width: 100%; max-height: 220px; border-radius: 8px; }
-.judge-notes { background: #1C1C1E; border: 1px dashed #48484A; border-radius: 8px; padding: 10px; font-size: 13px; margin: 8px 0; }
-.judge-points { font-size: 12px; color: #8E8E93; }
-.judge-answer { font-size: 17px; line-height: 1.5; background: #1C1C1E; border-radius: 8px; padding: 14px; white-space: pre-wrap; word-break: break-word; }
-.judge-actions { display: flex; gap: 8px; margin-top: 12px; }
-.grade-right { flex: 1; background: #32D74B; border: none; border-radius: 8px; padding: 12px; font-weight: 800; cursor: pointer; }
-.grade-wrong { flex: 1; background: #FF3B30; border: none; border-radius: 8px; padding: 12px; font-weight: 800; color: #fff; cursor: pointer; }
-.grade-later { flex: 1; background: #48484A; border: none; border-radius: 8px; padding: 12px; font-weight: 700; color: #fff; cursor: pointer; }
-.judge-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
-.judge-nav button { background: #1C1C1E; color: #fff; border: 1px solid #3A3A3C; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
-.judge-hint { color: #8E8E93; font-size: 12px; }
-.publish-hint { color: #8E8E93; font-size: 13px; margin-top: 16px; }
+.prog-card { background: var(--admin-surface, var(--app-card)); border: 1px solid var(--admin-border, var(--app-border)); border-radius: var(--admin-radius-md, 10px); padding: 10px 14px; display: flex; gap: 10px; align-items: center; font-size: 13px; box-shadow: var(--admin-shadow, var(--app-shadow-soft)); }
+.prog-card.active { border-color: var(--admin-primary-solid, var(--app-accent)); background: var(--admin-primary-soft, var(--app-accent-soft)); }
+.link-btn { margin-left: auto; background: var(--admin-primary-soft, var(--app-accent-soft)); border: 1px solid var(--admin-primary-border, var(--app-accent-border)); color: var(--admin-primary, var(--app-accent-deep)); border-radius: 999px; padding: 6px 14px; min-height: 36px; font-weight: 700; cursor: pointer; }
+.judge-empty { color: var(--admin-text-muted, var(--app-muted)); text-align: center; padding: 36px 20px; background: var(--admin-surface, var(--app-card)); border: 1px dashed var(--admin-border-strong, var(--app-border-strong)); border-radius: var(--admin-radius-lg, 12px); }
+.judge-card { background: var(--admin-surface, var(--app-card)); border: 1.5px solid var(--admin-primary-border, var(--app-accent-border)); border-radius: var(--admin-radius-lg, 12px); padding: 18px; box-shadow: var(--admin-shadow, var(--app-shadow-soft)); }
+.judge-qmeta { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.q-badge { background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb)); color: #fff; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+.q-text { font-weight: 800; color: var(--admin-text, var(--app-ink)); }
+.judge-img-wrap { text-align: center; margin: 10px 0; }
+.judge-img { max-width: 100%; max-height: 220px; border-radius: var(--admin-radius-sm, 8px); border: 1px solid var(--admin-border, var(--app-border)); }
+.judge-notes { background: var(--admin-surface-subtle, var(--app-surface)); border: 1px solid var(--admin-border, var(--app-border)); border-radius: var(--admin-radius-sm, 8px); padding: 10px 12px; font-size: 13px; margin: 8px 0; color: var(--admin-text, var(--app-ink)); }
+.judge-points { font-size: 12px; font-weight: 700; color: var(--admin-text-dim, var(--app-dim)); margin: 6px 0; }
+.judge-answer { font-size: 16px; font-weight: 600; line-height: 1.5; background: var(--admin-surface-subtle, var(--app-surface)); border: 1px solid var(--admin-border, var(--app-border)); border-left: 3px solid var(--admin-primary-solid, var(--app-accent)); border-radius: var(--admin-radius-sm, 8px); padding: 14px; white-space: pre-wrap; word-break: break-word; color: var(--admin-text, var(--app-ink)); margin: 10px 0; }
+.judge-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.grade-right,
+.grade-wrong,
+.grade-later {
+  border-radius: var(--admin-radius-sm, 8px);
+  padding: 12px 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s;
+}
+.grade-right {
+  background: var(--app-mint-bg, var(--admin-success-soft, #dcfce7));
+  border: 1.5px solid color-mix(in srgb, var(--app-mint-ink, #15803d) 45%, transparent);
+  color: var(--app-mint-ink, var(--admin-success, #15803d));
+}
+.grade-wrong {
+  background: var(--app-rose-bg, var(--admin-danger-soft, #fee2e2));
+  border: 1.5px solid color-mix(in srgb, var(--app-rose-ink, #b91c1c) 45%, transparent);
+  color: var(--app-rose-ink, var(--admin-danger, #b91c1c));
+}
+.grade-later {
+  background: var(--app-amber-bg, var(--admin-warning-soft, #fef3c7));
+  border: 1.5px solid color-mix(in srgb, var(--app-amber-ink, #92400e) 45%, transparent);
+  color: var(--app-amber-ink, var(--admin-warning, #92400e));
+}
+.judge-actions button:hover:not(:disabled) { filter: brightness(0.96); }
+.judge-actions button:active:not(:disabled) { transform: scale(0.98); }
+.judge-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.judge-nav button { background: var(--admin-surface, var(--app-card)); color: var(--admin-text, var(--app-ink)); border: 1px solid var(--admin-border-strong, var(--app-border-strong)); border-radius: var(--admin-radius-sm, 8px); padding: 8px 14px; cursor: pointer; }
+.judge-hint { color: var(--admin-text-dim, var(--app-dim)); font-size: 12px; margin-top: 8px; }
+.publish-hint { color: var(--admin-text-muted, var(--app-muted)); font-size: 13px; margin-top: 16px; display: flex; align-items: center; gap: 6px; }
 
 :global(html[data-admin-appearance="true"] .judge-screen .prog-card) {
   background: var(--admin-surface) !important;
@@ -284,6 +318,7 @@ onUnmounted(() => {
 
 :global(html[data-admin-appearance="true"] .judge-screen .prog-card.active) {
   border-color: var(--admin-primary-solid) !important;
+  background: var(--admin-primary-soft) !important;
 }
 
 :global(html[data-admin-appearance="true"] .judge-screen .judge-notes),
@@ -291,6 +326,35 @@ onUnmounted(() => {
   background: var(--admin-surface-subtle) !important;
   border-color: var(--admin-border) !important;
   color: var(--admin-text) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .judge-answer) {
+  border-left: 3px solid var(--admin-primary-solid) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .judge-actions button.grade-right),
+:global(html[data-admin-appearance="true"] .judge-screen .judge-actions button.grade-right:hover:not(:disabled)) {
+  background: var(--admin-success-soft) !important;
+  border-color: color-mix(in srgb, var(--admin-success) 48%, transparent) !important;
+  color: var(--admin-success) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .judge-actions button.grade-wrong),
+:global(html[data-admin-appearance="true"] .judge-screen .judge-actions button.grade-wrong:hover:not(:disabled)) {
+  background: var(--admin-danger-soft) !important;
+  border-color: color-mix(in srgb, var(--admin-danger) 48%, transparent) !important;
+  color: var(--admin-danger) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .judge-actions button.grade-later),
+:global(html[data-admin-appearance="true"] .judge-screen .judge-actions button.grade-later:hover:not(:disabled)) {
+  background: var(--admin-warning-soft) !important;
+  border-color: color-mix(in srgb, var(--admin-warning) 48%, transparent) !important;
+  color: var(--admin-warning) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .judge-actions button:hover:not(:disabled)) {
+  filter: brightness(0.95);
 }
 
 :global(html[data-admin-appearance="true"] .judge-screen .judge-points),
@@ -360,14 +424,13 @@ onUnmounted(() => {
   }
 
   .judge-actions {
-    flex-wrap: wrap;
+    grid-template-columns: 1fr;
     gap: 8px;
   }
 
   .grade-right,
   .grade-wrong,
   .grade-later {
-    flex: 1 1 110px;
     min-block-size: 48px;
     white-space: normal;
     line-height: 1.2;

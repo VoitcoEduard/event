@@ -178,9 +178,9 @@ function removeClip(index) {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--admin-border, rgba(255, 255, 255, 0.14));
-  background: var(--admin-surface-muted, rgba(255, 255, 255, 0.04));
+  border-radius: var(--admin-radius-md, 10px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
+  background: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
 }
 
 .audio-clips-header {
@@ -195,26 +195,28 @@ function removeClip(index) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 13px;
+  color: var(--admin-text, var(--app-ink, #14213d));
 }
 
 .audio-upload-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  background: var(--admin-primary, #0A84FF);
-  color: #fff;
-  transition: opacity 0.15s ease;
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  color: #ffffff;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .audio-upload-btn:hover {
-  opacity: 0.92;
+  background: var(--admin-primary-hover, var(--app-accent-hover, #1d4ed8));
 }
 
 .audio-upload-btn.is-disabled {
@@ -222,20 +224,33 @@ function removeClip(index) {
   pointer-events: none;
 }
 
+.audio-upload-btn:focus-within {
+  outline: 3px solid var(--admin-focus, var(--app-accent, #2563eb));
+  outline-offset: 2px;
+}
+
 .audio-file-input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .audio-clips-hint {
   margin: 0;
   font-size: 12px;
-  color: var(--admin-text-muted, #8E8E93);
+  color: var(--admin-text-muted, var(--app-muted, #465472));
 }
 
 .audio-upload-error {
   margin: 0;
   font-size: 12px;
-  color: var(--admin-danger, #ff6b6b);
+  color: var(--admin-danger, var(--app-rose-ink, #b91c1c));
 }
 
 .audio-clips-list {
@@ -249,9 +264,9 @@ function removeClip(index) {
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--admin-border, rgba(255, 255, 255, 0.12));
-  background: var(--admin-surface, rgba(0, 0, 0, 0.2));
+  border-radius: var(--admin-radius-sm, 8px);
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
+  background: var(--admin-surface, var(--app-card, #ffffff));
 }
 
 .audio-clip-top {
@@ -263,10 +278,10 @@ function removeClip(index) {
 .audio-clip-badge {
   font-size: 12px;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--admin-primary-soft, rgba(10, 132, 255, 0.18));
-  color: var(--admin-primary, #5ac8fa);
+  background: var(--admin-primary-soft, var(--app-accent-soft, #e3ecff));
+  color: var(--admin-primary, var(--app-accent-deep, #1d4ed8));
   flex-shrink: 0;
 }
 
@@ -275,9 +290,9 @@ function removeClip(index) {
   min-width: 0;
   padding: 6px 10px;
   border-radius: 6px;
-  border: 1px solid var(--admin-border-strong, rgba(255, 255, 255, 0.18));
-  background: transparent;
-  color: inherit;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
+  background: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
+  color: var(--admin-text, var(--app-ink, #14213d));
   font-size: 13px;
 }
 
@@ -292,12 +307,12 @@ function removeClip(index) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 6px;
-  border: 1px solid var(--admin-border, rgba(255, 255, 255, 0.14));
-  background: transparent;
-  color: inherit;
+  border: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
+  background: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
+  color: var(--admin-text, var(--app-ink, #14213d));
   cursor: pointer;
 }
 
@@ -307,7 +322,15 @@ function removeClip(index) {
 }
 
 .clip-icon-btn--danger {
-  color: var(--admin-danger, #ff6b6b);
+  color: var(--admin-danger, var(--app-rose-ink, #b91c1c));
+}
+
+@media (pointer: coarse) {
+  .audio-upload-btn,
+  .clip-icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 .audio-clip-preview {

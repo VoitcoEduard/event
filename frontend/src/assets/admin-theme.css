@@ -763,9 +763,9 @@ html[data-admin-appearance="true"] :is(
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .image-option-card.is-correct {
-  background: var(--admin-success-soft) !important;
-  border-color: var(--admin-success) !important;
-  box-shadow: none !important;
+  background: var(--admin-option-correct-bg) !important;
+  border-color: var(--admin-primary-solid) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-primary-solid) 18%, transparent) !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
@@ -773,6 +773,13 @@ html[data-admin-appearance="true"] :is(
   background: var(--admin-surface) !important;
   border: 1px solid var(--admin-border-strong) !important;
   color: var(--admin-text) !important;
+}
+html[data-admin-appearance="true"] :is(
+  .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
+) .image-option-card.is-correct .option-number {
+  background: var(--admin-primary-solid) !important;
+  border-color: var(--admin-primary-solid) !important;
+  color: #ffffff !important;
 }
 
 html[data-admin-appearance="true"] :is(
@@ -819,7 +826,7 @@ html[data-admin-appearance="true"] :is(
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .preview-box .value-num {
-  color: var(--admin-text) !important;
+  color: var(--admin-primary) !important;
   text-shadow: none !important;
 }
 html[data-admin-appearance="true"] :is(
@@ -840,23 +847,23 @@ html[data-admin-appearance="true"] :is(
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .preview-box .tick-mark.active {
-  background: var(--admin-text) !important;
+  background: var(--admin-primary-solid) !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .preview-box .track-bar {
-  background: var(--admin-border) !important;
+  background: var(--admin-surface-hover) !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .preview-box .thumb {
   background: var(--admin-surface) !important;
-  border: 1px solid var(--admin-border-strong) !important;
+  border: 3px solid var(--admin-primary-solid) !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .preview-box .thumb-lines span {
-  background: var(--admin-text-muted) !important;
+  background: var(--admin-primary-solid) !important;
 }
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
@@ -903,7 +910,7 @@ html[data-admin-appearance="true"] :is(
   opacity: 1 !important;
 }
 
-html[data-admin-appearance="true"] :is(.modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal) :is(label, .hint) {
+html[data-admin-appearance="true"] :is(.modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal) :is(label:not(.audio-upload-btn), .hint) {
   color: var(--admin-text-muted) !important;
   opacity: 1 !important;
 }
@@ -1046,7 +1053,7 @@ html[data-admin-appearance="true"] :is(
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) :is(.switch-small input:checked + .slider-round, .switch input:checked + .slider) {
-  background-color: var(--admin-success-solid) !important;
+  background-color: var(--admin-primary-solid) !important;
 }
 
 html[data-admin-appearance="true"] :is(
@@ -1102,8 +1109,8 @@ html[data-admin-appearance="true"] :is(
 html[data-admin-appearance="true"] :is(
   .library-screen, .modal-container, .dialog, .modal-content, .library-modal, .teams-config-modal
 ) .add-option-btn {
-  background: var(--admin-success-solid) !important;
-  border: 1px solid var(--admin-success-solid) !important;
+  background: var(--admin-primary-solid) !important;
+  border: 1px solid var(--admin-primary-solid) !important;
   color: #fff !important;
 }
 

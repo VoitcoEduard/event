@@ -131,7 +131,7 @@ const removeOption = (idx) => {
 <style scoped>
 .image-options-editor {
   margin-top: 1rem;
-  border-top: 1px solid #3A3A3C;
+  border-top: 1px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
   padding-top: 1rem;
   box-sizing: border-box;
   min-inline-size: 0;
@@ -147,22 +147,25 @@ const removeOption = (idx) => {
 }
 
 .options-header label {
-  font-weight: 600;
-  color: #8E8E93;
+  font-weight: 700;
+  color: var(--admin-text-muted, var(--app-muted, #465472));
 }
 
 .add-option-btn {
-  background: #32D74B;
-  color: white;
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  color: #ffffff;
   border: none;
   padding: 0.5rem 1rem;
-  border-radius: 4px;
+  border-radius: 999px;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: var(--admin-btn-shadow, var(--app-shadow-btn));
+  transition: background-color 0.15s;
 }
 
 .add-option-btn:hover {
-  background: #28c03d;
+  background: var(--admin-primary-hover, var(--app-accent-hover, #1d4ed8));
 }
 
 .image-options-grid {
@@ -172,19 +175,19 @@ const removeOption = (idx) => {
 }
 
 .image-option-card {
-  border: 1px solid #3A3A3C;
-  border-radius: 8px;
-  padding: 1rem;
-  background: #1C1C1E;
-  transition: all 0.2s;
+  border: 1.5px solid var(--admin-border, var(--app-border, rgba(20, 33, 61, 0.14)));
+  border-radius: var(--admin-radius-md, 10px);
+  padding: 0.9rem;
+  background: var(--admin-surface-subtle, var(--app-surface, #eef2f9));
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
   min-inline-size: 0;
   box-sizing: border-box;
 }
 
 .image-option-card.is-correct {
-  border-color: #32D74B;
-  background: rgba(50, 215, 75, 0.1);
-  box-shadow: 0 0 5px rgba(50, 215, 75, 0.3);
+  border-color: var(--admin-primary-solid, var(--app-accent, #2563eb));
+  background: var(--admin-option-correct-bg, var(--app-option-correct-bg, #eaf1ff));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--admin-primary-solid, #2563eb) 36%, transparent);
 }
 
 .option-header {
@@ -195,31 +198,39 @@ const removeOption = (idx) => {
 }
 
 .option-number {
-  font-weight: bold;
-  background: #2C2C2E;
-  color: #fff;
+  font-weight: 800;
+  background: var(--admin-surface, var(--app-card, #ffffff));
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong, rgba(20, 33, 61, 0.24)));
+  color: var(--admin-text, var(--app-ink, #14213d));
   width: 24px;
   height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   flex-shrink: 0;
+}
+
+.image-option-card.is-correct .option-number {
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  border-color: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  color: #ffffff;
 }
 
 .correct-radio {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
   cursor: pointer;
   flex: 1;
   min-inline-size: 0;
 }
 
 .radio-label {
-  font-size: 0.9rem;
-  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--admin-text, var(--app-ink, #14213d));
 }
 
 .remove-btn {
@@ -229,7 +240,7 @@ const removeOption = (idx) => {
   background: none;
   border: none;
   border-radius: 6px;
-  color: #8E8E93;
+  color: var(--admin-text-dim, var(--app-dim, #60708f));
   cursor: pointer;
   font-size: 1.2rem;
   padding: 4px;
@@ -238,7 +249,7 @@ const removeOption = (idx) => {
 }
 
 .remove-btn:hover {
-  color: #FF453A;
+  color: var(--admin-danger, var(--app-rose-ink, #b91c1c));
 }
 
 @media (pointer: coarse) {

@@ -830,7 +830,8 @@
     "answers": "Răspunsuri",
     "place_answer": "Plasează răspunsul",
     "drop_pin": "Plasează marcajul",
-    "interaction_hint": "Panorează și mărește imaginea pentru a alinia ținta cu selectorul"
+    "interaction_hint": "Panorează și mărește imaginea pentru a alinia ținta cu selectorul",
+    "toggle_zoom": "Comută mărirea"
   },
   "appearance": {
     "label": "Aspect",

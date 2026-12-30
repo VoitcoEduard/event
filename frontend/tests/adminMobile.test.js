@@ -70,12 +70,12 @@ test('admin-theme.css layers theme control below modals, sets scroll-padding/ove
   assert.doesNotMatch(themeCss, /\.data-page[^{]*\{[^}]*overflow-x:\s*hidden/s)
 })
 
-test('Toast.vue positions .toast-container top-right on desktop and bottom on mobile with non-blocking container pointer-events', () => {
+test('Toast.vue positions .toast-container bottom-right on desktop and bottom on mobile with non-blocking container pointer-events', () => {
   const { descriptor, errors } = parse(src('src/components/Toast.vue'))
   assert.deepEqual(errors, [])
 
   const styles = descriptor.styles.map((s) => s.content).join('\n')
-  assert.match(styles, /\.toast-container\s*\{[^}]*top:\s*76px\s*;[^}]*right:\s*20px\s*;[^}]*pointer-events:\s*none\s*;/s)
+  assert.match(styles, /\.toast-container\s*\{[^}]*top:\s*auto\s*;[^}]*bottom:\s*20px\s*;[^}]*right:\s*20px\s*;[^}]*pointer-events:\s*none\s*;/s)
   assert.match(styles, /\.toast\s*\{[^}]*pointer-events:\s*auto\s*;/s)
 
   const mobileBlock = styles.match(/@media\s*\(max-width:\s*640px\)\s*\{([\s\S]*?)\n\}/)
