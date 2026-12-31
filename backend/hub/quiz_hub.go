@@ -15,7 +15,6 @@ import (
 
 	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/database"
-	"github.com/user/go-expo-sample/backend/mljudge"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
 	"github.com/user/go-expo-sample/backend/scoring"
@@ -99,15 +98,6 @@ type QuizHub struct {
 	simpleQuizTimers          map[string]*time.Timer
 	simpleQuizTimerGeneration map[string]uint64
 
-	mlProvider      mljudge.Provider
-	mlCache         *mljudge.TieredCache
-	aiJudgeQueue    chan simpleQuizAIJob
-	aiJudgeCtx      context.Context
-	aiJudgeCancel   context.CancelFunc
-	aiJudgeInflight map[string]*simpleQuizAIInflight
-	aiJudgeMu       sync.Mutex
-	aiJudgeStarted  bool
-
 	allowGameStart func() (bool, string, int)
 
 	mu sync.RWMutex
@@ -171,8 +161,6 @@ type Dependencies struct {
 	Events         *services.EventService
 	Teams          *database.TeamRepository
 	QuizResults    *services.QuizResultService
-	MLProvider     mljudge.Provider
-	MLCache        *mljudge.TieredCache
 }
 
 // ActiveUser resolves an active authenticated user from a session token.
@@ -280,10 +268,6 @@ func NewQuizHub(deps Dependencies) *QuizHub {
 	if identity == nil && deps.DB != nil {
 		identity = deps.DB
 	}
-	mlCache := deps.MLCache
-	if mlCache == nil && deps.MLProvider != nil {
-		mlCache = mljudge.NewTieredCache(nil)
-	}
 	h := &QuizHub{
 		db:                        deps.DB,
 		playerIdentity:            identity,
@@ -296,8 +280,6 @@ func NewQuizHub(deps Dependencies) *QuizHub {
 		simpleQuizUndo:            make(map[string]map[string][]simpleQuizUndoEntry),
 		simpleQuizTimers:          make(map[string]*time.Timer),
 		simpleQuizTimerGeneration: make(map[string]uint64),
-		mlProvider:                deps.MLProvider,
-		mlCache:                   mlCache,
 	}
 	if deps.Events != nil {
 		h.eventByModule = deps.Events.GetByModule
@@ -336,7 +318,6 @@ func (h *QuizHub) Shutdown() {
 		clients = append(clients, client)
 	}
 	h.mu.Unlock()
-	h.stopSimpleQuizAIJudge()
 	for _, client := range clients {
 		if client.conn != nil {
 			_ = client.conn.Close()
