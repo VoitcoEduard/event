@@ -182,7 +182,7 @@ func (s *SupplyHuntState) ComputeSummaries(teams []SupplyHuntTeam) []SupplyHuntT
 			}
 		}
 	}
-	scoring := SupplyHuntScoring{ValidPoints: 5, DistortedPenalty: 2, QuotePenalty: 2}
+	scoring := SupplyHuntScoring{ValidPoints: 20, DistortedPenalty: 1, QuotePenalty: 0}
 	if s != nil {
 		scoring = s.Scoring
 	}

@@ -50,10 +50,13 @@
       Устройство не привязано к команде — зайдите в модуль «Команды», чтобы открыть сканер стихов.
     </div>
 
-    <!-- Persistent Active Garrison Role Restriction Strip -->
-    <header v-if="activeRoleLabel" class="shp-role-bar" :class="{ 'is-override': activeRole?.isOverride }">
+    <!-- Role restriction strip: shown only while a specific-roles rule is in effect -->
+    <header v-if="showRoleBar" class="shp-role-bar" :class="{ 'is-override': activeRole?.isOverride }">
       <span class="shp-role-kicker">К ТАЗИКУ БЕГУТ:</span>
       <strong class="shp-role-val">{{ activeRoleLabel }}</strong>
+    </header>
+    <header v-else class="shp-role-bar is-neutral">
+      <strong class="shp-role-val">Вперёд за стихами!</strong>
     </header>
 
     <!-- SCANNER MODE: Non-responder team members scan verse slips directly into team DB -->
@@ -96,7 +99,7 @@
           </span>
         </div>
         <p class="shp-formula-hint">
-          Верный: +{{ scoring.validPoints }} · Искажённый: −{{ scoring.distortedPenalty }} · Цитата: −{{ scoring.quotePenalty }}
+          Верный: +{{ scoring.validPoints }} · Искажённый: {{ scoring.distortedPenalty ? `−${scoring.distortedPenalty}` : '0' }} · Цитата: {{ scoring.quotePenalty ? `−${scoring.quotePenalty}` : '0' }}
         </p>
       </section>
 
@@ -115,10 +118,12 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
+            enterkeyhint="go"
             class="shp-code-input"
             placeholder="23K"
-            :disabled="scanBusy"
             @input="onScanCodeInput"
+            @compositionstart="isComposingScan = true"
+            @compositionend="onScanCompositionEnd"
             @keydown.enter.prevent="submitPlayerScan"
           />
           <button
@@ -389,9 +394,9 @@ const isScannerMode = computed(() => tmHasTeam.value && !tmIsResponder.value)
 const roleSchedule = ref([])
 const roleOverride = ref(null)
 const scoring = reactive({
-  validPoints: 5,
-  distortedPenalty: 2,
-  quotePenalty: 2,
+  validPoints: 20,
+  distortedPenalty: 1,
+  quotePenalty: 0,
   allowNegative: false
 })
 
@@ -430,11 +435,24 @@ const activeRole = computed(() => {
       return { roles: r.roles || [], label: r.label || (r.roles || []).join(' и '), isOverride: false }
     }
   }
-  return { roles: ['Все должности'], label: 'Все должности', isOverride: false }
+  return null
 })
 
-const activeRoleLabel = computed(() => activeRole.value?.label || 'Все должности')
-const isAllRoles = computed(() => activeRoleLabel.value === 'Все должности')
+// A restriction only exists when a concrete-roles rule (override or
+// schedule) is in effect; the fallback and an explicit "Все должности"
+// rule mean everyone may run, so no role bar is shown.
+const hasRoleRestriction = computed(() => {
+  const r = activeRole.value
+  if (!r || !r.label || r.label === 'Все должности') return false
+  if ((r.roles || []).length === 1 && r.roles[0] === 'Все должности') return false
+  return true
+})
+const showRoleBar = computed(() =>
+  hasRoleRestriction.value &&
+  (state.value === 'question-presenting' || state.value === 'question-active' || state.value === 'results')
+)
+const activeRoleLabel = computed(() => (hasRoleRestriction.value ? activeRole.value?.label || '' : ''))
+const isAllRoles = computed(() => !hasRoleRestriction.value)
 
 const resultCardClass = computed(() => {
   if (isCorrect.value) return 'is-correct'
@@ -551,12 +569,44 @@ async function fetchPlayerScans() {
   }
 }
 
-function onScanCodeInput() {
-  const cleaned = scanCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3)
+let isComposingScan = false
+
+function normalizeScanCode(e) {
+  const raw = e?.target?.value ?? scanCode.value
+  const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3)
+  // Only write the model back when normalization actually changes the
+  // value: rewriting it on every keystroke resets the DOM value mid-input,
+  // which drops the IME session/caret (and the mobile keyboard) in
+  // iOS Safari and Firefox.
+  if (cleaned === raw) return cleaned
   scanCode.value = cleaned
+  const pos = e?.target?.selectionStart
+  if (typeof pos === 'number') {
+    const caret = Math.min(
+      cleaned.length,
+      raw.slice(0, pos).toUpperCase().replace(/[^A-Z0-9]/g, '').length
+    )
+    nextTick(() => {
+      const el = scanInputRef.value
+      if (el && document.activeElement === el) {
+        try { el.setSelectionRange(caret, caret) } catch { /* noop */ }
+      }
+    })
+  }
+  return cleaned
+}
+
+function onScanCodeInput(e) {
+  if (isComposingScan) return
+  const cleaned = normalizeScanCode(e)
   if (cleaned.length === 3 && !scanBusy.value) {
     void submitPlayerScan()
   }
+}
+
+function onScanCompositionEnd(e) {
+  isComposingScan = false
+  onScanCodeInput(e)
 }
 
 async function submitPlayerScan() {
@@ -627,8 +677,8 @@ async function submitPlayerScan() {
       title: s.category === 'true'
         ? `Настоящий библейский стих (+${scoring.validPoints} б.)`
         : (isDistorted
-          ? `Искажённый стих (−${scoring.distortedPenalty} б.)`
-          : `Цитата известного человека (−${scoring.quotePenalty} б.)`),
+          ? `Искажённый стих (${scoring.distortedPenalty ? `−${scoring.distortedPenalty}` : '0'} б.)`
+          : `Цитата известного человека (${scoring.quotePenalty ? `−${scoring.quotePenalty}` : '0'} б.)`),
       reference: s.reference,
       text: s.text,
       flawedWord: s.flawedWord,
@@ -641,9 +691,14 @@ async function submitPlayerScan() {
       title: 'Ошибка сети — попробуйте ещё раз'
     }
   } finally {
-    if (shouldClearInput) scanCode.value = ''
+    // Clear only the code that was just submitted; the input stays enabled
+    // during the request so the mobile keyboard is never dismissed.
+    if (shouldClearInput && scanCode.value.trim().toUpperCase() === code) scanCode.value = ''
     scanBusy.value = false
-    nextTick(() => scanInputRef.value?.focus())
+    nextTick(() => {
+      const el = scanInputRef.value
+      if (el && document.activeElement !== el) el.focus()
+    })
   }
 }
 
@@ -730,7 +785,7 @@ function setupWS() {
   })
   quizWS.on('data:batch', (batch) => {
     if (batch?.questions) {
-      questionCache.storeBatch(batch)
+      questionCache.addBatch(batch)
       loadQuestionForIndex(currentQuestionIndex.value)
     }
   })
@@ -765,7 +820,7 @@ function setupWS() {
     }
   })
   quizWS.on('sync:catchup', (p) => {
-    if (p?.batch) questionCache.storeBatch(p.batch)
+    if (p?.batch) questionCache.addBatch(p.batch)
     const idx = typeof p?.currentQuestionIndex === 'number' ? p.currentQuestionIndex : p?.currentIndex
     if (typeof idx === 'number') {
       currentQuestionIndex.value = idx
@@ -994,6 +1049,12 @@ onUnmounted(() => {
   background: var(--app-violet-bg);
   border-bottom-color: color-mix(in srgb, var(--app-violet-ink) 28%, transparent);
   color: var(--app-violet-ink);
+}
+
+.shp-role-bar.is-neutral {
+  background: var(--app-mint-bg);
+  border-bottom-color: color-mix(in srgb, var(--app-mint-ink) 28%, transparent);
+  color: var(--app-mint-ink);
 }
 
 .shp-role-kicker {

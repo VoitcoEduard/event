@@ -106,8 +106,8 @@
             Вопрос {{ currentIndex + 1 }} из {{ totalQuestions || questionCount }}
             <template v-if="autoAdvance"> · Автопереход 15 сек</template>
           </span>
-          <span v-if="activeRole?.label">
-            Текущая пара: <strong>{{ activeRole.label }}</strong>
+          <span>
+            Текущая пара: <strong>{{ activeRole?.label || 'все должности' }}</strong>
           </span>
         </div>
         <div class="sh-cue-rail">
@@ -338,8 +338,8 @@
             </span>
           </div>
 
-          <div class="sh-role-hero" :class="{ 'is-override': activeRole?.isOverride }">
-            <span class="sh-role-kicker">Сейчас бегут к тазику</span>
+          <div class="sh-role-hero" :class="{ 'is-override': activeRole?.isOverride, 'is-neutral': !hasRoleRestriction }">
+            <span class="sh-role-kicker">{{ hasRoleRestriction ? 'Сейчас бегут к тазику' : 'Ограничения нет — бегут все' }}</span>
             <strong class="sh-role-name">{{ activeRole?.label || 'Все должности' }}</strong>
             <span v-if="activeRole?.nextLabel && !activeRole?.isOverride" class="sh-role-next">
               Далее с в. {{ activeRole.nextAt }}: <b>{{ activeRole.nextLabel }}</b>
@@ -488,10 +488,13 @@
                 autocomplete="off"
                 autocapitalize="characters"
                 spellcheck="false"
+                enterkeyhint="go"
                 class="sh-code-input"
                 placeholder="23K"
-                :disabled="!selectedTeamId || scanBusy"
+                :disabled="!selectedTeamId"
                 @input="onCodeInput"
+                @compositionstart="isComposingCode = true"
+                @compositionend="onCodeCompositionEnd"
                 @keydown.enter.prevent="submitCode"
               />
               <button
@@ -733,9 +736,9 @@ const manualRoles = ref([])
 const catalog = ref(null)
 const scoresPublished = ref(false)
 const scoring = reactive({
-  validPoints: 5,
-  distortedPenalty: 2,
-  quotePenalty: 2,
+  validPoints: 20,
+  distortedPenalty: 1,
+  quotePenalty: 0,
   allowNegative: false
 })
 
@@ -807,7 +810,16 @@ const activeRole = computed(() => {
       }
     }
   }
-  return { roles: ['Все должности'], label: 'Все должности', isOverride: false }
+  return null
+})
+
+// No concrete-roles rule in effect (fallback or an explicit
+// "Все должности" rule) means no restriction.
+const hasRoleRestriction = computed(() => {
+  const r = activeRole.value
+  if (!r || !r.label || r.label === 'Все должности') return false
+  if ((r.roles || []).length === 1 && r.roles[0] === 'Все должности') return false
+  return true
 })
 
 const stateLabel = computed(() => ({
@@ -898,9 +910,9 @@ function applyAdminPayload(data) {
   if (typeof data.questionCount === 'number') questionCount.value = data.questionCount
   scoresPublished.value = Boolean(data.scoresPublished)
   if (data.scoring) {
-    scoring.validPoints = data.scoring.validPoints ?? 5
-    scoring.distortedPenalty = data.scoring.distortedPenalty ?? 2
-    scoring.quotePenalty = data.scoring.quotePenalty ?? 2
+    scoring.validPoints = data.scoring.validPoints ?? 20
+    scoring.distortedPenalty = data.scoring.distortedPenalty ?? 1
+    scoring.quotePenalty = data.scoring.quotePenalty ?? 0
     scoring.allowNegative = Boolean(data.scoring.allowNegative)
   }
   if (data.teamMode) {
@@ -1073,12 +1085,39 @@ function focusAuditTab() {
   nextTick(() => codeInputRef.value?.focus())
 }
 
-function onCodeInput() {
-  const cleaned = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3)
-  codeInput.value = cleaned
+let isComposingCode = false
+
+function onCodeInput(e) {
+  if (isComposingCode) return
+  const raw = e?.target?.value ?? codeInput.value
+  const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3)
+  // Write the model back only when normalization changes the value:
+  // rewriting it on every keystroke resets the DOM value mid-input and
+  // drops the IME session/caret (and mobile keyboard) in some browsers.
+  if (cleaned !== raw) {
+    codeInput.value = cleaned
+    const pos = e?.target?.selectionStart
+    if (typeof pos === 'number') {
+      const caret = Math.min(
+        cleaned.length,
+        raw.slice(0, pos).toUpperCase().replace(/[^A-Z0-9]/g, '').length
+      )
+      nextTick(() => {
+        const el = codeInputRef.value
+        if (el && document.activeElement === el) {
+          try { el.setSelectionRange(caret, caret) } catch { /* noop */ }
+        }
+      })
+    }
+  }
   if (cleaned.length === 3 && selectedTeamId.value && !scanBusy.value) {
     submitCode()
   }
+}
+
+function onCodeCompositionEnd(e) {
+  isComposingCode = false
+  onCodeInput(e)
 }
 
 async function submitCode() {
@@ -1129,9 +1168,12 @@ async function submitCode() {
   } catch (e) {
     error(e?.message || 'Ошибка при проверке кода')
   } finally {
-    codeInput.value = ''
+    if (codeInput.value.trim().toUpperCase() === code) codeInput.value = ''
     scanBusy.value = false
-    nextTick(() => codeInputRef.value?.focus())
+    nextTick(() => {
+      const el = codeInputRef.value
+      if (el && document.activeElement !== el) el.focus()
+    })
   }
 }
 
@@ -2028,6 +2070,12 @@ button.sh-cue-seg:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.sh-role-hero.is-neutral {
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 32%, transparent);
+  color: var(--app-mint-ink);
 }
 
 .sh-role-hero.is-override {

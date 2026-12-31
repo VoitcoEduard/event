@@ -176,9 +176,9 @@ func DefaultRoleSchedule() []models.SupplyHuntRoleRule {
 func DefaultState() models.SupplyHuntState {
 	return models.SupplyHuntState{
 		Scoring: models.SupplyHuntScoring{
-			ValidPoints:      5,
-			DistortedPenalty: 2,
-			QuotePenalty:     2,
+			ValidPoints:      20,
+			DistortedPenalty: 1,
+			QuotePenalty:     0,
 			AllowNegative:    false,
 		},
 		RoleSchedule:  DefaultRoleSchedule(),

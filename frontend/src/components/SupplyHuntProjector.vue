@@ -7,8 +7,8 @@
         <h1>Результаты команд</h1>
         <p class="sh-proj-formula">
           Верный стих: <strong class="stat-good">+{{ scoring.validPoints }}</strong> ·
-          Искажённый: <strong class="stat-bad">−{{ scoring.distortedPenalty }}</strong> ·
-          Цитата: <strong class="stat-warn">−{{ scoring.quotePenalty }}</strong>
+          Искажённый: <strong class="stat-bad">{{ scoring.distortedPenalty ? `−${scoring.distortedPenalty}` : '0' }}</strong> ·
+          Цитата: <strong class="stat-warn">{{ scoring.quotePenalty ? `−${scoring.quotePenalty}` : '0' }}</strong>
         </p>
       </header>
 
@@ -47,15 +47,18 @@
     <!-- MODE 1: LIVE AUTO-QUIZ WITH ROLE RESTRICTIONS -->
     <section v-else class="sh-proj-quiz">
       <!-- Prominent Calm Semantic Role Strip -->
-      <header v-if="gameState !== 'lobby'" class="sh-proj-role-banner" :class="{ 'is-override': activeRole?.isOverride }">
+      <header v-if="gameState !== 'lobby' && hasRoleRestriction" class="sh-proj-role-banner" :class="{ 'is-override': activeRole?.isOverride }">
         <div class="sh-proj-role-main">
           <span class="sh-proj-role-kicker">Сейчас бегут к тазику</span>
-          <strong class="sh-proj-role-title">{{ activeRole?.label || 'Все должности' }}</strong>
+          <strong class="sh-proj-role-title">{{ activeRole?.label }}</strong>
         </div>
         <div v-if="activeRole?.nextLabel && !activeRole?.isOverride" class="sh-proj-role-next">
           <span>Далее с в. {{ activeRole.nextAt }}:</span>
           <strong>{{ activeRole.nextLabel }}</strong>
         </div>
+      </header>
+      <header v-else-if="gameState !== 'lobby'" class="sh-proj-role-banner is-neutral">
+        <strong class="sh-proj-role-title">Вперёд за стихами!</strong>
       </header>
 
       <!-- Lobby -->
@@ -185,7 +188,7 @@ const projectorMode = ref('quiz')
 const roleSchedule = ref([])
 const roleOverride = ref(null)
 const summaries = ref([])
-const scoring = ref({ validPoints: 5, distortedPenalty: 2, quotePenalty: 2 })
+const scoring = ref({ validPoints: 20, distortedPenalty: 1, quotePenalty: 0 })
 
 const countdown = useSmoothCountdown()
 let tickHandle = null
@@ -217,7 +220,16 @@ const activeRole = computed(() => {
       }
     }
   }
-  return { roles: ['Все должности'], label: 'Все должности', isOverride: false }
+  return null
+})
+
+// No concrete-roles rule in effect (fallback or an explicit
+// "Все должности" rule) means no restriction to announce.
+const hasRoleRestriction = computed(() => {
+  const r = activeRole.value
+  if (!r || !r.label || r.label === 'Все должности') return false
+  if ((r.roles || []).length === 1 && r.roles[0] === 'Все должности') return false
+  return true
 })
 
 async function fetchInitialState() {
@@ -437,6 +449,14 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 1.5rem;
   flex-wrap: wrap;
+}
+
+.sh-proj-role-banner.is-neutral {
+  background: var(--sh-mint-bg, var(--sh-amber-bg));
+  border-bottom-color: color-mix(in srgb, var(--sh-mint-ink, var(--sh-amber-ink)) 32%, transparent);
+  color: var(--sh-mint-ink, var(--sh-amber-ink));
+  justify-content: center;
+  text-align: center;
 }
 
 .sh-proj-role-banner.is-override {

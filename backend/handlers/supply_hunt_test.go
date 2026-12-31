@@ -74,6 +74,22 @@ func TestSupplyHuntSummariesAndScoring(t *testing.T) {
 	}
 }
 
+func TestSupplyHuntDefaultScoring(t *testing.T) {
+	st := supplyhunt.DefaultState()
+	if st.Scoring.ValidPoints != 20 || st.Scoring.DistortedPenalty != 1 || st.Scoring.QuotePenalty != 0 {
+		t.Fatalf("unexpected default scoring: %+v", st.Scoring)
+	}
+	st.Scans = []models.SupplyHuntScan{
+		{ID: "1", TeamID: "t1", Code: "23K", Category: "true", IsValid: true},
+		{ID: "2", TeamID: "t1", Code: "24P", Category: "distorted", IsValid: false},
+		{ID: "3", TeamID: "t1", Code: "24Y", Category: "quote", IsValid: false},
+	}
+	sums := st.ComputeSummaries([]models.SupplyHuntTeam{{ID: "t1", Name: "Крепость 1"}})
+	if len(sums) != 1 || sums[0].Score != 19 || sums[0].ValidCount != 1 || sums[0].DistortedCount != 1 || sums[0].QuoteCount != 1 {
+		t.Fatalf("expected score 19 (20 − 1 − 0) with one of each category, got %+v", sums)
+	}
+}
+
 func TestSupplyHuntDistortedHardCountsAsDistorted(t *testing.T) {
 	st := supplyhunt.DefaultState()
 	st.Scoring = models.SupplyHuntScoring{ValidPoints: 5, DistortedPenalty: 2, QuotePenalty: 7, AllowNegative: true}
