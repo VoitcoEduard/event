@@ -36,6 +36,11 @@ func TestRoutePatterns(t *testing.T) {
 		{"POST", "/solo/builtin/odd-one-out/sessions/s1/answer", "POST /solo/builtin/{slug}/sessions/{sessionID}/answer"},
 		{"POST", "/solo/builtin/scripture-slip/sessions/s1/finish", "POST /solo/builtin/{slug}/sessions/{sessionID}/finish"},
 		{"POST", "/solo/builtin/scripture-slip/sessions/s1/claim", "POST /solo/builtin/{slug}/sessions/{sessionID}/claim"},
+		{"GET", "/benchmark/metrics", "GET /benchmark/metrics"},
+		{"GET", "/benchmark/sandbox", "GET /benchmark/sandbox"},
+		{"POST", "/benchmark/sandbox", "POST /benchmark/sandbox"},
+		{"POST", "/benchmark/sandbox/e1/action", "POST /benchmark/sandbox/{eventID}/action"},
+		{"DELETE", "/benchmark/sandbox/e1", "DELETE /benchmark/sandbox/{eventID}"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
@@ -96,8 +101,10 @@ func TestAppHandlerKeepsAPIErrorsOutOfSPA(t *testing.T) {
 	}{
 		{http.MethodGet, "/events", http.StatusNoContent},
 		{http.MethodPost, "/events", http.StatusMethodNotAllowed},
-		{http.MethodGet, "/events/missing", http.StatusNotFound},
-		{http.MethodGet, "/admin", http.StatusOK},
+		{"GET", "/events/missing", http.StatusNotFound},
+		{"GET", "/benchmark/metrics", http.StatusNotFound},
+		{"GET", "/admin", http.StatusOK},
+		{"GET", "/admin/benchmark", http.StatusOK},
 	} {
 		w := httptest.NewRecorder()
 		app.ServeHTTP(w, httptest.NewRequest(tt.method, tt.path, nil))
@@ -189,6 +196,11 @@ func TestRouteRoleMatrix(t *testing.T) {
 		"GET /solo/admin/games/{gameID}/leaderboard",
 		"DELETE /solo/admin/games/{gameID}/leaderboard",
 		"DELETE /solo/admin/games/{gameID}/leaderboard/{playerID}",
+		"GET /benchmark/metrics",
+		"GET /benchmark/sandbox",
+		"POST /benchmark/sandbox",
+		"POST /benchmark/sandbox/{eventID}/action",
+		"DELETE /benchmark/sandbox/{eventID}",
 	}
 	for _, pattern := range adminRoutes {
 		if got[pattern] != auth.RoleAdmin {

@@ -61,6 +61,15 @@
               {{ $t('admin_shell.solo') }}
             </RouterLink>
             <RouterLink
+              v-if="canManageContent"
+              to="/admin/benchmark"
+              class="admin-nav-link" @click="mobileMenuOpen = false"
+              :class="{ active: isBenchmarkActive }"
+              :aria-current="isBenchmarkActive ? 'page' : undefined"
+            >
+              {{ $t('admin_shell.benchmark') }}
+            </RouterLink>
+            <RouterLink
               v-if="isOwner(session.user)"
               to="/admin/users"
               class="admin-nav-link admin-nav-link--users" @click="mobileMenuOpen = false"
@@ -208,6 +217,8 @@ const isLibraryActive = computed(() => {
 })
 
 const isSoloActive = computed(() => currentPath.value.startsWith('/admin/solo'))
+
+const isBenchmarkActive = computed(() => currentPath.value.startsWith('/admin/benchmark'))
 
 const isUsersActive = computed(() => currentPath.value.startsWith('/admin/users'))
 

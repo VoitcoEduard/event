@@ -55,6 +55,7 @@ export const routes = [
   { path: '/admin/library/:tab/new', name: 'admin-template-new', component: () => import('../views/AdminTemplateEditorScreen.vue'), meta: { requiresAuth: true, minRole: 'admin', adminAppearance: true } },
   { path: '/admin/library/:tab/:templateId/edit', name: 'admin-template-edit', component: () => import('../views/AdminTemplateEditorScreen.vue'), meta: { requiresAuth: true, minRole: 'admin', adminAppearance: true } },
   { path: '/admin/solo', name: 'admin-solo', component: () => import('../views/AdminSoloGamesScreen.vue'), meta: { requiresAuth: true, minRole: 'admin', adminAppearance: true } },
+  { path: '/admin/benchmark', name: 'admin-benchmark', component: () => import('../views/AdminBenchmarkScreen.vue'), meta: { requiresAuth: true, minRole: 'admin', adminAppearance: true } },
   { path: '/admin/users', name: 'admin-users', component: () => import('../views/AdminUsersScreen.vue'), meta: { requiresAuth: true, minRole: 'owner', adminAppearance: true } },
 
   { path: '/admin', redirect: to => ({ name: 'admin-events', query: to.query, hash: to.hash }) },

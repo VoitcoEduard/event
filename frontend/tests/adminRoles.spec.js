@@ -154,6 +154,7 @@ describe('AdminLayout role gating', () => {
       '/admin/events',
       '/admin/library/quizzes',
       '/admin/solo',
+      '/admin/benchmark',
     ])
     const badge = wrapper.find('.admin-role-badge')
     expect(badge.classes()).toContain('role-admin')
@@ -170,6 +171,7 @@ describe('AdminLayout role gating', () => {
       '/admin/events',
       '/admin/library/quizzes',
       '/admin/solo',
+      '/admin/benchmark',
       '/admin/users',
     ])
     const badge = wrapper.find('.admin-role-badge')

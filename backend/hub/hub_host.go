@@ -277,6 +277,32 @@ func (h *QuizHub) NextQuizQuestion(moduleID, eventID string) (*models.QuizSessio
 	return snapshotSession(session), nil
 }
 
+func (h *QuizHub) FinishQuizSession(moduleID, eventID string) (*models.QuizSession, error) {
+	h.mu.Lock()
+	session := h.sessions[moduleID]
+	if session == nil {
+		h.mu.Unlock()
+		return nil, ErrQuizNotActive
+	}
+	if session.EventID != "" && eventID != "" && session.EventID != eventID {
+		h.mu.Unlock()
+		return nil, ErrQuizEventMismatch
+	}
+	if session.State == "finishing" {
+		h.mu.Unlock()
+		return nil, ErrQuizFinishing
+	}
+	if session.State == "finished" {
+		snap := snapshotSession(session)
+		h.mu.Unlock()
+		return snap, nil
+	}
+	if err := h.finishQuizSessionLocked(moduleID, session, nil); err != nil {
+		return nil, err
+	}
+	return h.GetSession(moduleID), nil
+}
+
 func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 	h.mu.RLock()
 	isHost, moduleID := client.IsHost, client.ModuleID
@@ -413,13 +439,13 @@ func (h *QuizHub) processHostEndQuiz(client *Client, msg ClientMessage) {
 	}
 	moduleID := client.ModuleID
 	session := h.sessions[moduleID]
-	h.finishQuizSessionLocked(moduleID, session, client)
+	_ = h.finishQuizSessionLocked(moduleID, session, client)
 }
 
-func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizSession, notifyClient *Client) {
+func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizSession, notifyClient *Client) error {
 	if session == nil || session.State == "finishing" || session.State == "finished" {
 		h.mu.Unlock()
-		return
+		return nil
 	}
 	if session.RunID == "" {
 		session.RunID = uuid.NewString()
@@ -441,7 +467,7 @@ func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizS
 	defer h.mu.Unlock()
 	current := h.sessions[moduleID]
 	if current != session || current.RunID != runID {
-		return
+		return err
 	}
 	if err != nil {
 		current.State = previous
@@ -456,7 +482,7 @@ func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizS
 		} else {
 			h.broadcastToHostsAndProjectorsLocked(moduleID, ServerMessage{Type: "cmd:error", Payload: map[string]interface{}{"code": "save_failed", "message": "Could not save results. Retry ending the quiz."}})
 		}
-		return
+		return err
 	}
 	current.State = "finished"
 	payload := map[string]interface{}{"state": "finished", "currentIndex": current.CurrentIndex, "totalQuestions": len(current.Questions), "runId": current.RunID}
@@ -465,6 +491,7 @@ func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizS
 	}
 	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "cmd:state", Payload: payload})
 	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "state:update", Payload: current})
+	return nil
 }
 
 func (h *QuizHub) processHostResetQuiz(client *Client, msg ClientMessage) {

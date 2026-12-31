@@ -43,6 +43,10 @@ func NewEventService(db *postgres.Store) *EventService {
 	return &EventService{Repo: repo, store: repo}
 }
 
+func NewEventServiceWithStore(store EventStore) *EventService {
+	return &EventService{store: store}
+}
+
 func (s *EventService) db() EventStore {
 	if s.store != nil {
 		return s.store

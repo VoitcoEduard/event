@@ -69,6 +69,10 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	event := req.Event
+	if strings.HasPrefix(strings.TrimSpace(event.Name), BenchmarkEventPrefix) {
+		http.Error(w, "Event name prefix [LOADTEST] is reserved for benchmark sandboxes", http.StatusBadRequest)
+		return
+	}
 	var userID string
 	if user, ok := h.currentUser(r); ok {
 		event.OwnerUserID = user.ID
@@ -229,6 +233,10 @@ func (h *Handler) UpdateEvent(w http.ResponseWriter, r *http.Request) {
 	var event models.Event
 	if err := decodeJSON(w, r, &event); err != nil {
 		writeRequestError(w, err, http.StatusBadRequest)
+		return
+	}
+	if strings.HasPrefix(strings.TrimSpace(event.Name), BenchmarkEventPrefix) {
+		http.Error(w, "Event name prefix [LOADTEST] is reserved for benchmark sandboxes", http.StatusBadRequest)
 		return
 	}
 	if !h.isAdmin(r) {

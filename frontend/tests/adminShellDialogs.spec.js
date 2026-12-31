@@ -99,7 +99,7 @@ describe('AdminLayout', () => {
     expect(wrapper.find('.admin-brand').attributes('href')).toBe('/games')
 
     const navLinks = wrapper.findAll('.admin-nav-link')
-    expect(navLinks.map(l => l.attributes('href'))).toEqual(['/games', '/admin/events', '/admin/library/quizzes', '/admin/solo'])
+    expect(navLinks.map(l => l.attributes('href'))).toEqual(['/games', '/admin/events', '/admin/library/quizzes', '/admin/solo', '/admin/benchmark'])
     expect(navLinks[1].classes()).toContain('active')
     expect(navLinks[1].attributes('aria-current')).toBe('page')
     expect(navLinks[0].classes()).not.toContain('active')
@@ -112,6 +112,7 @@ describe('AdminLayout', () => {
       '/admin/events',
       '/admin/library/quizzes',
       '/admin/solo',
+      '/admin/benchmark',
       '/admin/users'
     ])
 

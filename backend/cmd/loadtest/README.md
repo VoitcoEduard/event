@@ -1,56 +1,48 @@
 # Deployment load test
 
-The complete NAS benchmark/profiling workflow is in
-[backend/perf/README.md](../../perf/README.md). The tool now uses a public
-projector observer, sends the required Origin header, registers participants
-for personal polling, checks failures/latency gates, and writes JSON reports.
+Run this tool from your laptop or another workstation — never from the NAS
+being measured.
 
-This command simulates the project's actual WebSocket protocol: an observer plus a
-chosen number of players join one module, then every player submits one answer
-at the same moment. It reports connection latency and the time until the host
-observes the answer burst.
+## Quick start (Single Benchmark Link)
 
-Run it from a laptop, workstation, or another server -- never from the NAS
-being measured. Use a disposable event/module because it creates real players
-and answer signals in that session.
-
-## Before running
-
-1. Create a dedicated test quiz with a long active question.
-2. Start that question from the normal host UI; its WebSocket state must be
-   `question-active`.
-3. Use the public Cloudflare hostname, not the NAS LAN address, so the result
-   includes the tunnel and normal Internet path.
-4. Open Portainer alongside the test and watch application CPU/RAM, PostgreSQL
-   CPU/RAM, network throughput, and Docker restarts/log size.
-
-## Run
-
-From `backend/`:
+1. Open `/admin/benchmark` in the deployed app (Admin/Owner only).
+2. Click **Create Benchmark Sandbox** — it creates a disposable `[LOADTEST]`
+   event, quiz, and test image, and starts Question 1 immediately.
+3. Copy the single **Benchmark Link** and run from the repository root:
 
 ```sh
-go run ./cmd/loadtest \
-  -ws-url wss://quiz.example.com/ws \
-  -module TEST_MODULE_ID \
-  -players 100 \
-  -question 0 \
-  -confirm I_UNDERSTAND_THIS_WRITES_TEST_ANSWERS
+./scripts/benchmark.sh 'https://quiz.example.com/admin/benchmark?event=...&module=...&media=...&players=150'
 ```
 
-Increase the `-players` count in steps (25, 50, 75, 100, 125) and use a fresh
-test session/question for every run. A successful run means all players join,
-all answers are observed by the host, and the answer burst stays comfortably
-below your responsiveness target (a good initial target is one second).
+Or run `./scripts/benchmark.sh` with no arguments and paste the link when prompted.
 
-## Optional polling load
+The tool automatically:
+- verifies the target event is a `[LOADTEST] ` sandbox event,
+- detects the active question index and `runId`,
+- registers each virtual player, opens WebSockets, downloads the test image,
+  polls the event endpoint, sends a simultaneous answer burst with valid
+  `submissionId` + `runId`, and verifies every `answer:ack` and observer update.
 
-The frontend normally polls an event endpoint in addition to keeping the
-WebSocket open. Add `-poll-url` to reproduce that traffic. `{id}` is replaced
-with a different simulated player ID for each client, which avoids accidentally
-measuring only one per-user cache key.
+Click **Next Question** or **Reset & Restart** in `/admin/benchmark` to reuse
+the exact same link for back-to-back runs (e.g. 25, 50, 100, 150, 200, 250).
+
+## Optional overrides
+
+You can override any preset from the link via flags:
 
 ```sh
-go run ./cmd/loadtest \
+./scripts/benchmark.sh -players 250 -hold 60s -output /tmp/bench-250.json '<BENCHMARK_LINK>'
+```
+
+- `-json` prints machine-readable JSON instead of the formatted summary table.
+- `-mode idle -hold 30m` runs a 30-minute connection & polling soak test.
+- `-join-spread 30s` spreads player arrivals over 30 seconds instead of a simultaneous storm.
+- `-origin https://quiz.example.com` overrides the Origin header when testing over LAN.
+
+## Advanced manual mode
+
+```sh
+cd backend && go run ./cmd/loadtest \
   -ws-url wss://quiz.example.com/ws \
   -module TEST_MODULE_ID \
   -players 100 \
@@ -58,9 +50,4 @@ go run ./cmd/loadtest \
   -confirm I_UNDERSTAND_THIS_WRITES_TEST_ANSWERS
 ```
 
-Add `-media-url` to download an existing media item once per player. Compare warm
-and fresh items separately because Cloudflare cache warmth affects image timings.
-Use `-output /tmp/loadtest.json` to retain machine-readable results, `-hold 60s`
-to cover cache expiry, and `-mode idle -require-active=false -hold 30m` for an idle
-soak. Tests return a nonzero exit code on failure; use a fresh unanswered question
-for every burst. For LAN testing set `-origin` to the app's PUBLIC_BASE_URL.
+For full NAS microbenchmarks and pprof capture, see [backend/perf/README.md](../../perf/README.md).

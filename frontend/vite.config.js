@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 const backend = process.env.VITE_BACKEND_TARGET || 'http://localhost:8080'
-const paths = ['/auth', '/events', '/sessions', '/quick-games', '/screensavers', '/tracks', '/media', '/templates', '/solo']
+const paths = ['/auth', '/events', '/sessions', '/quick-games', '/screensavers', '/tracks', '/media', '/templates', '/solo', '/benchmark']
 
 export default defineConfig({
   plugins: [vue()],

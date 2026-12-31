@@ -41,6 +41,7 @@ func loadTestServer(t *testing.T) (*httptest.Server, *hub.QuizHub) {
 	h := hub.NewQuizHub(hub.Dependencies{AuthService: service, PlayerIdentity: fixtureIdentity{participants: &participants}})
 	h.CreateSession("test", "event")
 	h.UpdateSession("test", func(s *models.QuizSession) {
+		s.RunID = "run-fixture-1"
 		s.State = "question-active"
 		s.Questions = []models.QuizQuestion{{Type: models.QuestionTypeClassic, Answers: []string{"A", "B"}, TimeLimit: 120, CorrectIndex: 0}}
 		s.QuestionWindows = []models.QuestionWindow{{StartTime: time.Now().Unix(), EndTime: time.Now().Unix() + 120, GraceEndTime: time.Now().Unix() + 122}}
@@ -60,6 +61,10 @@ func loadTestServer(t *testing.T) (*httptest.Server, *hub.QuizHub) {
 	})
 	mux.HandleFunc("GET /events/event", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("userId") == "" {
+			_, _ = w.Write([]byte(`{"id":"event","name":"[LOADTEST] Fixture","isActive":true}`))
+			return
+		}
 		if _, ok := participants.Load(r.URL.Query().Get("userId")); !ok {
 			_, _ = w.Write([]byte(`{"id":"event"}`))
 			return
@@ -84,8 +89,65 @@ func TestLoadRunUsesRealWebSocketProtocolAndRegisteredPolling(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := runLoad(o)
-	if !r.Passed || r.Observed != o.players || r.Polls.Count == 0 || r.Media.Count != o.players {
+	if !r.Passed || r.Observed != o.players || r.Acked != o.players || r.Acks.Count != o.players || r.Polls.Count == 0 || r.Media.Count != o.players {
 		t.Fatalf("load report: %+v", r)
+	}
+}
+
+func TestSingleBenchmarkLinkAutoConfigAndSafetyCheck(t *testing.T) {
+	server, _ := loadTestServer(t)
+	link := server.URL + "/admin/benchmark?event=event&module=test&players=4&hold=20ms"
+	o := options{
+		players:       100,
+		question:      -1,
+		timeout:       2 * time.Second,
+		warmup:        10 * time.Millisecond,
+		hold:          20 * time.Second,
+		pollInterval:  5 * time.Millisecond,
+		mode:          "burst",
+		maxBurst:      time.Second,
+		maxAckP95:     time.Second,
+		maxJoinP95:    time.Second,
+		maxPollP95:    time.Second,
+		requireActive: true,
+	}
+	if err := o.applyTargetURL(link, map[string]bool{}); err != nil {
+		t.Fatalf("applyTargetURL: %v", err)
+	}
+	if err := o.validate(); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if o.players != 4 || o.module != "test" || o.eventID != "event" || o.hold != 20*time.Millisecond {
+		t.Fatalf("unexpected parsed options: %+v", o)
+	}
+	if err := verifyBenchmarkSandboxEvent(o.origin, o.eventID, o.timeout); err != nil {
+		t.Fatalf("verifyBenchmarkSandboxEvent failed: %v", err)
+	}
+	r := runLoad(o)
+	if !r.Passed || r.Acked != 4 || r.Observed != 4 || r.Question != 0 {
+		t.Fatalf("single-link run failed: %+v", r)
+	}
+
+	// Non-sandbox events must be rejected by verifyBenchmarkSandboxEvent.
+	realEventSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"real","name":"Sunday Live Event","isActive":true}`))
+	}))
+	defer realEventSrv.Close()
+	if err := verifyBenchmarkSandboxEvent(realEventSrv.URL, "real", time.Second); err == nil {
+		t.Fatal("expected non-[LOADTEST] event to be rejected")
+	}
+
+	// Unbounded players/hold/spread in link must be rejected.
+	for _, badLink := range []string{
+		server.URL + "/admin/benchmark?event=event&module=test&players=100000",
+		server.URL + "/admin/benchmark?event=event&module=test&hold=10h",
+		server.URL + "/admin/benchmark?event=event&module=test&spread=30m",
+	} {
+		var bad options
+		if err := bad.applyTargetURL(badLink, map[string]bool{}); err == nil {
+			t.Fatalf("expected bad link %q to be rejected", badLink)
+		}
 	}
 }
 
@@ -165,7 +227,7 @@ func TestInvalidOptions(t *testing.T) {
 		func(o *options) { o.players = 0 }, func(o *options) { o.pollInterval = 0 },
 		func(o *options) { o.wsURL = "https://example.test/ws" },
 		func(o *options) { o.wsURL = "ws://user:password@example.test/ws" },
-		func(o *options) { o.mode = "unknown" }, func(o *options) { o.question = -1 },
+		func(o *options) { o.mode = "unknown" }, func(o *options) { o.question = -2 },
 	} {
 		o := fixtureOptions("ws://example.test/ws")
 		mutate(&o)

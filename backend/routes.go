@@ -134,6 +134,11 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"POST /solo/builtin/{slug}/sessions/{sessionID}/answer", h.SubmitBuiltinSoloAnswer, ""},
 		{"POST /solo/builtin/{slug}/sessions/{sessionID}/finish", h.FinishBuiltinSoloSession, ""},
 		{"POST /solo/builtin/{slug}/sessions/{sessionID}/claim", h.ClaimBuiltinSoloScore, ""},
+		{"GET /benchmark/metrics", h.GetBenchmarkMetrics, auth.RoleAdmin},
+		{"GET /benchmark/sandbox", h.GetBenchmarkSandbox, auth.RoleAdmin},
+		{"POST /benchmark/sandbox", h.CreateBenchmarkSandbox, auth.RoleAdmin},
+		{"POST /benchmark/sandbox/{eventID}/action", h.BenchmarkSandboxAction, auth.RoleAdmin},
+		{"DELETE /benchmark/sandbox/{eventID}", h.DeleteBenchmarkSandbox, auth.RoleAdmin},
 	}
 }
 
