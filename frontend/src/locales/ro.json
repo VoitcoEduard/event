@@ -661,7 +661,8 @@
       "wrong_pictures": "Găsește greșeala",
       "teams": "Activitate de echipă",
       "form": "Formular",
-      "default": "Activitate"
+      "default": "Activitate",
+      "supply_hunt": "Vânătoarea de provizii"
     },
     "registration_notice": "A fost creată o identitate nouă. Punctele vechi rămân în înregistrarea anterioară. Cere ajutorul gazdei dacă este nevoie.",
     "name_update_failed": "Nu s-a putut actualiza numele: {error}"
@@ -990,6 +991,21 @@
     "dark": "Întunecat",
     "language": "Limba evenimentului"
   },
+  "team_mode": {
+    "you_responder": "Ești răspunzătorul — răspunde pentru echipă.",
+    "waiting_responder": "{name} răspunde pentru echipă.",
+    "role_free": "Rolul de răspunzător este liber.",
+    "claim": "Devino răspunzător",
+    "only_responder": "Doar răspunzătorul echipei poate răspunde.",
+    "team_answered": "Echipa ta a răspuns deja la această întrebare.",
+    "editor_title": "Mod echipă",
+    "editor_help": "Doar răspunzătorul din modulul sursă poate răspunde pentru echipă. Punctele merg echipei și fiecărui membru.",
+    "editor_enable": "Răspund echipele",
+    "editor_source": "Modul sursă cu echipe",
+    "editor_role": "Rolul de răspunzător",
+    "editor_no_sources": "Adaugă mai întâi un modul de echipe anterior în acest eveniment — echipele și rolurile lui sunt reutilizate aici.",
+    "editor_no_roles": "Modulul sursă nu are încă roluri. Adaugă rolul de răspunzător în setările modulului sursă."
+  },
   "teams_module": {
     "participant_count": "{count} participanți | {count} participant | {count} participanți",
     "member_count": "{count} membri | {count} membru | {count} membri",
@@ -1292,7 +1308,8 @@
       "simple_quiz": "Quiz Simplu",
       "wrong_pictures": "Imagini Greșite",
       "form": "Formular",
-      "teams": "Echipe"
+      "teams": "Echipe",
+      "supply_hunt": "Vânătoarea de provizii"
     },
     "not_found": "Evenimentul nu a fost găsit",
     "load_failed": "Nu s-au putut încărca detaliile evenimentului"
@@ -1325,7 +1342,8 @@
       "simple_quiz": "ex. Rundă deschisă",
       "wrong_pictures": "ex. Găsește greșeala",
       "form": "ex. Formular de înscriere",
-      "teams": "ex. Echipe"
+      "teams": "ex. Echipe",
+      "supply_hunt": "ex. Vânătoarea de provizii"
     },
     "types": {
       "quiz": {
@@ -1347,6 +1365,10 @@
       "teams": {
         "title": "Echipe",
         "desc": "Organizează jucătorii în echipe și acordă puncte de grup."
+      },
+      "supply_hunt": {
+        "title": "Vânătoarea de provizii (Custom)",
+        "desc": "Quiz automat 15s cu restricții de roluri și verificare 400 cartonașe după cod."
       }
     }
   },

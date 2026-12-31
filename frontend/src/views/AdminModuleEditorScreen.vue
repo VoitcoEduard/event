@@ -191,7 +191,7 @@
             </div>
           </div>
 
-          <template v-if="moduleType === 'quiz'">
+          <template v-if="moduleType === 'quiz' || moduleType === 'supply_hunt'">
             <QuizEditor
               ref="quizEditorRef"
               v-model:active-index="activeIndex"
@@ -270,6 +270,8 @@
                 </div>
               </div>
             </section>
+
+            <TeamModeSettings v-model="teamMode" :sources="teamModeSources" />
           </template>
 
           <template v-else-if="moduleType === 'simple_quiz'">
@@ -326,6 +328,8 @@
                 </button>
               </div>
             </section>
+
+            <TeamModeSettings v-model="teamMode" :sources="teamModeSources" />
           </template>
 
           <template v-else-if="moduleType === 'wrong_pictures'">
@@ -403,6 +407,8 @@
                 </div>
               </div>
             </section>
+
+            <TeamModeSettings v-model="teamMode" :sources="teamModeSources" />
           </template>
 
           <template v-else-if="moduleType === 'form'">
@@ -589,6 +595,7 @@ import QuizEditor from '../components/QuizEditor.vue'
 import WrongPicturesEditor from '../components/WrongPicturesEditor.vue'
 import FormEditor from '../components/FormEditor.vue'
 import TeamsConfigFields from '../components/TeamsConfigFields.vue'
+import TeamModeSettings from '../components/TeamModeSettings.vue'
 import { API_BASE_URL, getAuthHeaders, normalizeTemplates } from '../utils'
 import { getTracks } from '../services/media'
 import { teamsActivity } from '../services/teamsActivity'
@@ -611,7 +618,8 @@ const MODULE_ICONS = {
   simple_quiz: 'message',
   wrong_pictures: 'image',
   form: 'form',
-  teams: 'teams'
+  teams: 'teams',
+  supply_hunt: 'fire'
 }
 
 const TEMPLATE_CAPABLE_TYPES = new Set(['quiz', 'form', 'wrong_pictures'])
@@ -661,6 +669,10 @@ const judgeToken = ref('')
 const timeline = ref([])
 const mandatoryOnEntry = ref(false)
 const hideAfterCompletion = ref(false)
+
+const teamMode = ref({ sourceModuleId: '', roleId: '' })
+const teamModeSources = ref([])
+const teamModePayload = () => (teamMode.value.sourceModuleId ? { sourceModuleId: teamMode.value.sourceModuleId, roleId: teamMode.value.roleId } : null)
 
 const teamsConfig = ref(defaultTeamsConfig())
 const persistedTeamsConfig = ref(defaultTeamsConfig())
@@ -716,7 +728,7 @@ const audioSummaryText = computed(() => {
     both: t('quiz_config.settings.both')
   }
   const base = `${trackName} · ${outputMap[audioOutput.value] || audioOutput.value}`
-  if (moduleType.value === 'quiz' && autoAdvance.value) {
+  if ((moduleType.value === 'quiz' || moduleType.value === 'supply_hunt') && autoAdvance.value) {
     return `${t('quiz_config.settings.auto_advance_badge')} · ${base}`
   }
   return base
@@ -776,7 +788,7 @@ function moduleTypeLabel(type) {
 }
 
 function isHostableModule(type) {
-  return type === 'quiz' || type === 'wrong_pictures' || type === 'simple_quiz' || type === 'teams'
+  return type === 'quiz' || type === 'wrong_pictures' || type === 'simple_quiz' || type === 'teams' || type === 'supply_hunt'
 }
 
 function makeItemId() {
@@ -872,7 +884,7 @@ function createDefaultQuestion(type = 'classic') {
     text: '',
     answers: ['', '', '', ''],
     correctIndex: 0,
-    timeLimit: moduleType.value === 'quiz' && autoAdvance.value ? 15 : 20,
+    timeLimit: (moduleType.value === 'quiz' || moduleType.value === 'supply_hunt') && autoAdvance.value ? 15 : 20,
     explainTime: 5
   }
 
@@ -912,13 +924,14 @@ function createDefaultQuestion(type = 'classic') {
 
 function serializeState(nameOverride = moduleName.value) {
   const base = { name: nameOverride }
-  if (moduleType.value === 'quiz' || moduleType.value === 'wrong_pictures') {
+  if (moduleType.value === 'quiz' || moduleType.value === 'wrong_pictures' || moduleType.value === 'supply_hunt') {
     return JSON.stringify({
       ...base,
       questions: questions.value,
       backgroundMusicId: selectedMusicId.value,
       audioOutput: audioOutput.value,
-      ...(moduleType.value === 'quiz' ? { autoAdvance: autoAdvance.value } : {})
+      ...(moduleType.value === 'quiz' || moduleType.value === 'supply_hunt' ? { autoAdvance: autoAdvance.value } : {}),
+      teamMode: teamModePayload()
     })
   }
   if (moduleType.value === 'simple_quiz') {
@@ -928,7 +941,8 @@ function serializeState(nameOverride = moduleName.value) {
       allowReveal: allowReveal.value,
       audioOutput: audioOutput.value,
       autoPlayAudio: autoPlayAudio.value,
-      autoAdvance: autoAdvance.value
+      autoAdvance: autoAdvance.value,
+      teamMode: teamModePayload()
     })
   }
   if (moduleType.value === 'form') {
@@ -1025,7 +1039,15 @@ async function loadEditorContext() {
     moduleData.value = mod?.data && typeof mod.data === 'object' ? JSON.parse(JSON.stringify(mod.data)) : {}
 
     const rawData = moduleData.value
-    if (moduleType.value === 'quiz') {
+    {
+      const modulesList = Array.isArray(eventData?.modules) ? eventData.modules : []
+      const currentIdx = modulesList.findIndex(m => String(m.id) === String(currentModuleId))
+      const priorModules = currentIdx >= 0 ? modulesList.slice(0, currentIdx) : modulesList
+      teamModeSources.value = priorModules.filter(m => m.type === 'teams' && String(m.id) !== String(currentModuleId))
+      const tm = rawData.teamMode && typeof rawData.teamMode === 'object' ? rawData.teamMode : {}
+      teamMode.value = { sourceModuleId: String(tm.sourceModuleId || ''), roleId: String(tm.roleId || '') }
+    }
+    if (moduleType.value === 'quiz' || moduleType.value === 'supply_hunt') {
       const rawQuestions = Array.isArray(rawData.questions) ? rawData.questions : []
       questions.value = rawQuestions.map(q => normalizeQuizQuestion(q))
       selectedMusicId.value = rawData.backgroundMusicId || ''
@@ -1095,7 +1117,7 @@ watch([eventId, moduleId], loadEditorContext, { immediate: true })
 
 function runValidation() {
   let errs = []
-  if (moduleType.value === 'quiz') {
+  if (moduleType.value === 'quiz' || moduleType.value === 'supply_hunt') {
     errs = validateQuizQuestions(questions.value, { mode: 'quiz' })
   } else if (moduleType.value === 'simple_quiz') {
     errs = validateQuizQuestions(questions.value, { mode: 'simple_quiz' })
@@ -1219,7 +1241,7 @@ async function handleSave() {
     return
   }
 
-  if (['quiz', 'simple_quiz', 'wrong_pictures'].includes(moduleType.value)) {
+  if (['quiz', 'simple_quiz', 'wrong_pictures', 'supply_hunt'].includes(moduleType.value)) {
     hasValidated.value = true
     const errs = runValidation()
     if (errs.length > 0) {
@@ -1244,7 +1266,7 @@ async function handleSave() {
     const mId = encodeURIComponent(moduleId.value)
     const headers = { 'Content-Type': 'application/json', ...getAuthHeaders() }
 
-    if (moduleType.value === 'quiz' || moduleType.value === 'wrong_pictures') {
+    if (moduleType.value === 'quiz' || moduleType.value === 'wrong_pictures' || moduleType.value === 'supply_hunt') {
       const questionsPayload = questions.value
       const musicId = selectedMusicId.value
       const musicUrl = getSelectedMusicUrl()
@@ -1254,7 +1276,8 @@ async function handleSave() {
         backgroundMusicId: musicId,
         backgroundMusicUrl: musicUrl,
         audioOutput: audioOutputValue,
-        ...(moduleType.value === 'quiz' ? { autoAdvance: autoAdvance.value } : {})
+        ...(moduleType.value === 'quiz' || moduleType.value === 'supply_hunt' ? { autoAdvance: autoAdvance.value } : {}),
+        teamMode: teamModePayload()
       }
       const questionsRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}/quiz/questions`, {
         method: 'PUT',
@@ -1278,7 +1301,8 @@ async function handleSave() {
         backgroundMusicId: musicId,
         backgroundMusicUrl: musicUrl,
         audioOutput: audioOutputValue,
-        ...(moduleType.value === 'quiz' ? { autoAdvance: autoAdvance.value } : {})
+        ...(moduleType.value === 'quiz' || moduleType.value === 'supply_hunt' ? { autoAdvance: autoAdvance.value } : {}),
+        teamMode: teamModePayload()
       }
     } else if (moduleType.value === 'simple_quiz') {
       const dataPayload = {
@@ -1286,7 +1310,8 @@ async function handleSave() {
         allowAnswerReveal: allowReveal.value,
         audioOutput: audioOutput.value,
         autoPlayAudio: autoPlayAudio.value,
-        autoAdvance: autoAdvance.value
+        autoAdvance: autoAdvance.value,
+        teamMode: teamModePayload()
       }
       const modRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}`, {
         method: 'PUT',

@@ -368,7 +368,7 @@ func (s *Store) SetModuleActive(ctx context.Context, eventID, moduleID string, a
 	return tag.RowsAffected() > 0, translate(err)
 }
 
-var preservedModuleDataKeys = []string{"manualScoreTarget", "judgeToken"}
+var preservedModuleDataKeys = []string{"manualScoreTarget", "judgeToken", "supplyHunt", "teamMode"}
 
 func mergePreservedModuleData(existing, next map[string]any) map[string]any {
 	merged := make(map[string]any, len(next)+len(preservedModuleDataKeys))

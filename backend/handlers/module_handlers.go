@@ -9,6 +9,7 @@ import (
 	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/services"
+	"github.com/user/go-expo-sample/backend/supplyhunt"
 )
 
 var errEmptyModuleName = errors.New("Module name cannot be empty")
@@ -37,6 +38,22 @@ func (h *Handler) AddModule(w http.ResponseWriter, r *http.Request) {
 	if err := validateQuizRangesData(input.Data); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
+	}
+	if models.ModuleType(input.Type) == models.ModuleTypeSupplyHunt {
+		defaults, err := supplyhunt.DefaultModuleData()
+		if err != nil {
+			writeRequestError(w, err, http.StatusInternalServerError)
+			return
+		}
+		if input.Data == nil {
+			input.Data = defaults
+		} else {
+			for k, v := range defaults {
+				if _, exists := input.Data[k]; !exists {
+					input.Data[k] = v
+				}
+			}
+		}
 	}
 	module := models.Module{Type: models.ModuleType(input.Type), Name: input.Name, Data: input.Data}
 	eventID := r.PathValue("eventID")

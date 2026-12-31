@@ -1,7 +1,8 @@
 <template>
-  <div class="quiz-player-screen">
+  <div class="quiz-player-screen" :class="{ 'team-blocked': teamBlocked }">
     <div class="bg-layer"></div>
 	<div v-if="!connectionReady && joined" class="connection-status" role="status">{{ $t('quiz.player.reconnecting') }}</div>
+    <TeamModeBanner :has-team="tmHasTeam" :team-name="tmTeamName" :team-color="tmTeamColor" :is-responder="tmIsResponder" :responder-name="tmResponderName" :claiming="tmClaiming" @claim="tmClaim" />
 
     <div class="language-switcher-container">
       <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
@@ -376,6 +377,8 @@ import MapCoordinatePicker from '../components/MapCoordinatePicker.vue'
 import WrongPictureAnswerReview from '../components/WrongPictureAnswerReview.vue'
 import AppIcon from '../components/AppIcon.vue'
 import QuizPromptTimerRail from '../components/QuizPromptTimerRail.vue'
+import TeamModeBanner from '../components/TeamModeBanner.vue'
+import { useTeamModeRights } from '../composables/useTeamModeRights.js'
 import { useSmoothCountdown } from '../composables/useSmoothCountdown'
 import { questionCache } from '../utils/questionCache'
 import { signalQueue } from '../utils/signalQueue'
@@ -394,6 +397,10 @@ const joinError = ref('')
 const currentRunId = ref('')
 const pendingAnswerId = ref(null)
 const answerStatus = ref('')
+const teamSourceModuleId = ref('')
+const teamRoleId = ref('')
+const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId)
+const teamBlocked = computed(() => tmHasTeam.value && !tmIsResponder.value)
 const submittedGuesses = ref([])
 
 const changeLanguage = (event) => {
@@ -759,6 +766,11 @@ const submitNumberAnswer = () => {
 
 const submitAnswer = (answerData) => {
     if (hasSubmitted.value) return
+    if (teamBlocked.value) {
+        answerStatus.value = t('team_mode.only_responder')
+        void tmRefresh()
+        return
+    }
     if (!questionCache.get(currentQuestionIndex.value)) return
     hasSubmitted.value = true
     if (!autoAdvance.value) {
@@ -1017,7 +1029,15 @@ onMounted(async () => {
 		if (payload?.submissionId !== pendingAnswerId.value || payload.questionIndex !== currentQuestionIndex.value || payload.runId !== currentRunId.value) return
 		pendingAnswerId.value = null
 		if (!payload.accepted) {
-			answerStatus.value = t('quiz.player.answer_rejected', { reason: payload.reason || t('quiz.player.answer_rejected_retry') })
+			if (payload.reason === 'not_responder') {
+				hasSubmitted.value = false
+				answerStatus.value = t('team_mode.only_responder')
+				void tmRefresh()
+			} else if (payload.reason === 'team_already_answered') {
+				answerStatus.value = t('team_mode.team_answered')
+			} else {
+				answerStatus.value = t('quiz.player.answer_rejected', { reason: payload.reason || t('quiz.player.answer_rejected_retry') })
+			}
 			return
 		}
 		answerStatus.value = t('quiz.player.answer_confirmed')
@@ -1067,6 +1087,8 @@ onMounted(async () => {
 	quizWS.on('disconnect', () => { connectionReady.value = false })
 
     quizWS.on('state:update', (session) => {
+        if (typeof session.teamSourceModuleId === 'string') teamSourceModuleId.value = session.teamSourceModuleId
+        if (typeof session.teamRoleId === 'string') teamRoleId.value = session.teamRoleId
         if (typeof session.autoAdvance === 'boolean') {
             autoAdvance.value = session.autoAdvance
         }
@@ -1103,6 +1125,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.quiz-player-screen.team-blocked .state-container :is(button, [role="button"]) { pointer-events: none; }
 .connection-status {
     position: absolute;
     z-index: 30;

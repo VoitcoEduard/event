@@ -58,6 +58,14 @@
 
     <template v-else>
       <TeamsProjector v-if="isTeams" :key="activeModuleId" :event-id="eventId" :module-id="activeModuleId" />
+      <SupplyHuntProjector
+        v-else-if="isSupplyHunt"
+        :key="`sh-${activeModuleId}`"
+        :event-id="eventId"
+        :module-id="activeModuleId"
+        :pin="String(pinCode)"
+        :join-url="joinUrl"
+      />
       <SimpleQuizProjector
         v-else-if="isSimpleQuiz"
         :event-id="eventId"
@@ -591,6 +599,7 @@ import { preloader } from '../utils/imagePreload'
 import WrongPictureTargetCrop from '../components/WrongPictureTargetCrop.vue'
 import SimpleQuizProjector from '../components/SimpleQuizProjector.vue'
 import TeamsProjector from '../components/TeamsProjector.vue'
+import SupplyHuntProjector from '../components/SupplyHuntProjector.vue'
 import EventTimerDisplay from '../components/EventTimerDisplay.vue'
 import AppIcon from '../components/AppIcon.vue'
 import QuizTimerEdgeBar from '../components/QuizTimerEdgeBar.vue'
@@ -614,7 +623,8 @@ const currentEvent = ref(null)
 const activeModule = computed(() => currentEvent.value?.modules?.find(m => m.id === activeModuleId.value) || null)
 const isTeams = computed(() => activeModule.value?.type === 'teams')
 const isSimpleQuiz = computed(() => activeModule.value?.type === 'simple_quiz')
-const supportedProjectorTypes = new Set(['quiz', 'wrong_pictures', 'simple_quiz', 'teams'])
+const isSupplyHunt = computed(() => activeModule.value?.type === 'supply_hunt')
+const supportedProjectorTypes = new Set(['quiz', 'wrong_pictures', 'simple_quiz', 'teams', 'supply_hunt'])
 let pollingInterval = null
 let stopped = false
 
@@ -1130,7 +1140,7 @@ const connectToModule = (module) => {
   activeModuleId.value = module.id
   applyModuleConfig(module)
   displayMode.value = 'connecting'
-  if (module.type === 'teams') {
+  if (module.type === 'teams' || module.type === 'supply_hunt') {
     displayMode.value = 'module'
     return
   }

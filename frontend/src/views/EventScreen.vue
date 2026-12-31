@@ -336,6 +336,7 @@ const currentEvent = ref(readStoredEvent())
 const moduleIcon = (type) => ({
   form: 'form',
   quiz: 'quiz',
+  supply_hunt: 'fire',
   wrong_pictures: 'image',
   simple_quiz: 'edit',
   teams: 'teams'
@@ -343,6 +344,7 @@ const moduleIcon = (type) => ({
 
 const moduleTone = (type) => ({
   quiz: 'violet',
+  supply_hunt: 'amber',
   simple_quiz: 'violet',
   wrong_pictures: 'amber',
   teams: 'peach',
@@ -388,7 +390,7 @@ const moduleKicker = (module) => {
   if (module.type === 'teams' && team.value && team.value.moduleId === module.id) {
     return t('event.team_kicker', { name: team.value.name })
   }
-  const typeKey = ['quiz', 'simple_quiz', 'wrong_pictures', 'teams', 'form'].includes(module.type)
+  const typeKey = ['quiz', 'supply_hunt', 'simple_quiz', 'wrong_pictures', 'teams', 'form'].includes(module.type)
     ? module.type
     : 'default'
   return t(`event.module_types.${typeKey}`)
@@ -602,6 +604,10 @@ const selectModule = (module) => {
   }
   if (module.type === 'quiz') {
     router.push(`/quiz/${currentEvent.value.id}/${module.id}/player`)
+    return
+  }
+  if (module.type === 'supply_hunt') {
+    router.push(`/supply-hunt/${currentEvent.value.id}/${module.id}/player`)
     return
   }
   if (module.type === 'wrong_pictures') {

@@ -148,10 +148,31 @@ type QuizSession struct {
 	QuestionWindows     []QuestionWindow    `json:"questionWindows"`
 	StartTime           int64               `json:"startTime"`
 	AutoAdvance         bool                `json:"autoAdvance,omitempty"`
+	Paused              bool                `json:"paused,omitempty"`
+	PausedPhase         string              `json:"-"`
+	PausedRemainingMs   int64               `json:"pausedRemainingMs,omitempty"`
+	PausedAt            time.Time           `json:"-"`
 
 	Batches []QuestionBatch `json:"-"`
 
 	Questions []QuizQuestion `json:"-"`
+
+	// Team mode (module.data["teamMode"]): only the current holder of the
+	// answering role in the source Teams activity may answer for a team.
+	TeamSourceModuleID string              `json:"teamSourceModuleId,omitempty"`
+	TeamRoleID         string              `json:"teamRoleId,omitempty"`
+	AnsweredTeamIDs    map[string]struct{} `json:"-"`
+	TeamAnswers        []TeamAnswerRecord  `json:"-"`
+}
+
+// TeamAnswerRecord snapshots one scored team answer of a quiz run. Points
+// are credited to the team and every RecipientID at persistence time.
+type TeamAnswerRecord struct {
+	QuestionIndex int      `json:"questionIndex"`
+	TeamID        string   `json:"teamId"`
+	ResponderID   string   `json:"responderId"`
+	Points        int      `json:"points"`
+	RecipientIDs  []string `json:"recipientIds"`
 }
 
 type QuizResult struct {

@@ -89,3 +89,37 @@ func TestSnapshotSimpleQuizQuestion(t *testing.T) {
 		t.Fatalf("snapshot = %+v", snap)
 	}
 }
+
+func TestPublishedSnapshotZeroTeamAnswerScores(t *testing.T) {
+	snap := &SimpleQuizPublishedSnapshot{
+		TeamMode: true,
+		Players: []SimpleQuizPlayerResult{
+			{PlayerID: "anna", TotalScore: 15, PerQuestion: []SimpleQuizPerQuestionResult{{QuestionIndex: 0, PointsEarned: 10}, {QuestionIndex: 1, PointsEarned: 5}}},
+			{PlayerID: "eve", TotalScore: 5, PerQuestion: []SimpleQuizPerQuestionResult{{QuestionIndex: 0}, {QuestionIndex: 1, PointsEarned: 5}}},
+		},
+	}
+	answers := []SimpleQuizAnswer{
+		{ID: "a1", PlayerID: "anna", QuestionIndex: 0, TeamID: "blue"},
+		{ID: "a2", PlayerID: "anna", QuestionIndex: 1, TeamID: "blue"},
+		{ID: "a3", PlayerID: "eve", QuestionIndex: 1},
+	}
+	grades := map[string]*SimpleQuizGrade{
+		"a1": {Verdict: SimpleQuizVerdictRight},
+		"a2": {Verdict: SimpleQuizVerdictRight},
+		"a3": {Verdict: SimpleQuizVerdictRight},
+	}
+	snap.ZeroTeamAnswerScores(answers, grades)
+	if snap.Players[0].TotalScore != 0 {
+		t.Fatalf("responder total = %d, want 0", snap.Players[0].TotalScore)
+	}
+	if snap.Players[1].TotalScore != 5 {
+		t.Fatalf("individual player total = %d, want 5 (untouched)", snap.Players[1].TotalScore)
+	}
+	snap.TeamMode = false
+	snap.Players[0].TotalScore = 15
+	snap.Players[0].PerQuestion[0].PointsEarned = 10
+	snap.ZeroTeamAnswerScores(answers, grades)
+	if snap.Players[0].TotalScore != 15 {
+		t.Fatalf("non-team-mode snapshot modified: %+v", snap.Players[0])
+	}
+}

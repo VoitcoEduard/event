@@ -80,6 +80,16 @@ func (h *QuizHub) cmdStateTimingLocked(moduleID string, session *models.QuizSess
 	if session.AutoAdvance {
 		payload["autoAdvance"] = true
 	}
+	if session.Paused {
+		payload["paused"] = true
+		payload["pausedRemainingMs"] = session.PausedRemainingMs
+		if session.State == "question-active" && session.CurrentIndex >= 0 && session.CurrentIndex < len(session.Questions) {
+			payload["timeLimit"] = effectiveSessionTimeLimit(session, session.Questions[session.CurrentIndex])
+		} else if session.State == "results" {
+			payload["timeLimit"] = AutoAdvanceRevealSeconds
+		}
+		return
+	}
 	pending := h.quizTimers[moduleID]
 	if !h.timerCompatibleLocked(session, pending) {
 		if session.State == "question-active" && session.CurrentIndex >= 0 && session.CurrentIndex < len(session.QuestionWindows) && session.CurrentIndex < len(session.Questions) {
@@ -169,6 +179,10 @@ func (h *QuizHub) enterActiveQuestionLocked(session *models.QuizSession, idx int
 	limit := effectiveSessionTimeLimit(session, session.Questions[idx])
 	deadline := now.Add(time.Duration(limit) * time.Second)
 	session.State = "question-active"
+	session.Paused = false
+	session.PausedPhase = ""
+	session.PausedRemainingMs = 0
+	session.PausedAt = time.Time{}
 	session.StartTime = now.Unix()
 	if idx < len(session.QuestionWindows) {
 		window := &session.QuestionWindows[idx]
@@ -209,11 +223,15 @@ func (h *QuizHub) enterActiveQuestionLocked(session *models.QuizSession, idx int
 }
 
 func (h *QuizHub) showResultsLocked(session *models.QuizSession) {
-	if session == nil || session.State == "finishing" || session.State == "finished" {
+	if session == nil || session.State == "finishing" || session.State == "finished" || session.Paused {
 		return
 	}
 	h.cancelQuizTransitionLocked(session.ModuleID)
 	session.State = "results"
+	session.Paused = false
+	session.PausedPhase = ""
+	session.PausedRemainingMs = 0
+	session.PausedAt = time.Time{}
 	if session.CurrentIndex >= 0 && session.CurrentIndex < len(session.Questions) {
 		q := session.Questions[session.CurrentIndex]
 		h.broadcastToSessionLocked(session.ModuleID, ServerMessage{
@@ -290,4 +308,128 @@ func (h *QuizHub) autoAdvanceFromResults(moduleID string, pending *quizTransitio
 		return
 	}
 	h.finishQuizSessionLocked(moduleID, session, nil)
+}
+
+func (h *QuizHub) PauseQuizSession(moduleID, eventID string) (bool, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	session := h.sessions[moduleID]
+	if session == nil {
+		return false, ErrQuizNotActive
+	}
+	if eventID != "" && session.EventID != "" && session.EventID != eventID {
+		return false, ErrQuizEventMismatch
+	}
+	if !session.AutoAdvance || (session.State != "question-active" && session.State != "results") {
+		return false, nil
+	}
+	if session.Paused {
+		return true, nil
+	}
+	phase := quizPhaseResults
+	defaultRemaining := AutoAdvanceDefaultQuestionSeconds * 1000
+	if session.State == "results" {
+		phase = quizPhaseAdvance
+		defaultRemaining = AutoAdvanceRevealSeconds * 1000
+	} else if session.CurrentIndex >= 0 && session.CurrentIndex < len(session.Questions) {
+		defaultRemaining = effectiveSessionTimeLimit(session, session.Questions[session.CurrentIndex]) * 1000
+	}
+	remainingMs := defaultRemaining
+	if pending := h.quizTimers[moduleID]; h.timerCompatibleLocked(session, pending) {
+		phase = pending.phase
+		remainingMs = time.Until(pending.deadline).Milliseconds()
+	}
+	if remainingMs < 1000 {
+		remainingMs = 1000
+	}
+	h.cancelQuizTransitionLocked(moduleID)
+	session.Paused = true
+	session.PausedPhase = phase
+	session.PausedRemainingMs = remainingMs
+	session.PausedAt = time.Now()
+
+	payload := map[string]interface{}{
+		"state":             session.State,
+		"currentIndex":      session.CurrentIndex,
+		"totalQuestions":    len(session.Questions),
+		"runId":             session.RunID,
+		"autoAdvance":       true,
+		"paused":            true,
+		"pausedRemainingMs": remainingMs,
+	}
+	h.cmdStateTimingLocked(moduleID, session, payload)
+	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "cmd:state", Payload: payload})
+	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "state:update", Payload: session})
+	return true, nil
+}
+
+func (h *QuizHub) ResumeQuizSession(moduleID, eventID string) (bool, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	session := h.sessions[moduleID]
+	if session == nil {
+		return false, ErrQuizNotActive
+	}
+	if eventID != "" && session.EventID != "" && session.EventID != eventID {
+		return false, ErrQuizEventMismatch
+	}
+	if !session.Paused {
+		return false, nil
+	}
+	remainingMs := session.PausedRemainingMs
+	if remainingMs < 1000 {
+		remainingMs = 1000
+	}
+	phase := session.PausedPhase
+	if phase == "" {
+		if session.State == "results" {
+			phase = quizPhaseAdvance
+		} else {
+			phase = quizPhaseResults
+		}
+	}
+	now := time.Now()
+	var pausedShiftSec int64
+	if !session.PausedAt.IsZero() {
+		if dur := now.Sub(session.PausedAt); dur > 0 {
+			pausedShiftSec = int64(dur.Round(time.Second).Seconds())
+		}
+	}
+	delay := time.Duration(remainingMs) * time.Millisecond
+	deadline := now.Add(delay)
+
+	session.Paused = false
+	session.PausedPhase = ""
+	session.PausedRemainingMs = 0
+	session.PausedAt = time.Time{}
+
+	if session.State == "question-active" && session.CurrentIndex >= 0 && session.CurrentIndex < len(session.QuestionWindows) {
+		w := &session.QuestionWindows[session.CurrentIndex]
+		if pausedShiftSec > 0 {
+			w.StartTime += pausedShiftSec
+			session.StartTime = w.StartTime
+		}
+		w.EndTime = deadline.Unix()
+		w.GraceEndTime = w.EndTime + GracePeriodSeconds
+	}
+	h.scheduleQuizPhaseLocked(session, phase, delay)
+
+	payload := map[string]interface{}{
+		"state":          session.State,
+		"currentIndex":   session.CurrentIndex,
+		"totalQuestions": len(session.Questions),
+		"runId":          session.RunID,
+		"autoAdvance":    session.AutoAdvance,
+		"paused":         false,
+		"serverNow":      now.UnixMilli(),
+		"deadline":       deadline.UnixMilli(),
+	}
+	if session.State == "question-active" && session.CurrentIndex >= 0 && session.CurrentIndex < len(session.Questions) {
+		payload["timeLimit"] = effectiveSessionTimeLimit(session, session.Questions[session.CurrentIndex])
+	} else if session.State == "results" {
+		payload["timeLimit"] = AutoAdvanceRevealSeconds
+	}
+	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "cmd:state", Payload: payload})
+	h.broadcastToSessionLocked(moduleID, ServerMessage{Type: "state:update", Payload: session})
+	return true, nil
 }

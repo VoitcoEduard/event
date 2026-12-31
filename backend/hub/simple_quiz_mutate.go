@@ -148,6 +148,13 @@ const (
 )
 
 func (h *QuizHub) SubmitSimpleQuizAnswer(moduleID, playerID, secret, answerID string, questionIndex int, text string, now time.Time) (string, string) {
+	return h.SubmitSimpleQuizAnswerTeam(moduleID, playerID, secret, answerID, questionIndex, text, now, "", nil)
+}
+
+// SubmitSimpleQuizAnswerTeam is SubmitSimpleQuizAnswer with team-mode
+// attribution: when teamID is set, at most one answer per team per question
+// is stored (atomically, under the session lock).
+func (h *QuizHub) SubmitSimpleQuizAnswerTeam(moduleID, playerID, secret, answerID string, questionIndex int, text string, now time.Time, teamID string, teamRecipients []string) (string, string) {
 	if now.IsZero() {
 		now = time.Now()
 	}
@@ -188,12 +195,22 @@ func (h *QuizHub) SubmitSimpleQuizAnswer(moduleID, playerID, secret, answerID st
 				code = SimpleQuizSubmitDuplicate
 				return errNoSimpleChange
 			}
+			if teamID != "" && a.TeamID == teamID && a.QuestionIndex == questionIndex {
+				id = a.ID
+				code = SimpleQuizSubmitDuplicate
+				return errNoSimpleChange
+			}
 		}
 		if questionIndex < 0 || questionIndex >= len(s.Questions) {
 			code = SimpleQuizSubmitInvalid
 			return errNoSimpleChange
 		}
-		s.Answers = append(s.Answers, models.SimpleQuizAnswer{ID: answerID, PlayerID: playerID, QuestionIndex: questionIndex, QuestionID: s.Questions[questionIndex].ID, Text: text, CreatedAt: now})
+		answer := models.SimpleQuizAnswer{ID: answerID, PlayerID: playerID, QuestionIndex: questionIndex, QuestionID: s.Questions[questionIndex].ID, Text: text, CreatedAt: now}
+		if teamID != "" {
+			answer.TeamID = teamID
+			answer.TeamRecipients = append([]string(nil), teamRecipients...)
+		}
+		s.Answers = append(s.Answers, answer)
 		return nil
 	})
 	lock.Unlock()

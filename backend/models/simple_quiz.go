@@ -59,6 +59,10 @@ type SimpleQuizAnswer struct {
 	QuestionID    string    `json:"questionId"`
 	Text          string    `json:"text"`
 	CreatedAt     time.Time `json:"createdAt"`
+	// Team fields are set only in team mode: TeamID is the answering team
+	// and TeamRecipients snapshots its members at submission time.
+	TeamID         string   `json:"teamId,omitempty"`
+	TeamRecipients []string `json:"teamRecipients,omitempty"`
 }
 
 type SimpleQuizGradeHistoryEntry struct {
@@ -94,30 +98,69 @@ type SimpleQuizPublishedSnapshot struct {
 	Version     int                      `json:"version"`
 	PublishedAt time.Time                `json:"publishedAt"`
 	Players     []SimpleQuizPlayerResult `json:"players"`
+	// TeamMode marks snapshots published from a team-mode session: the
+	// responders' personal points are carried by team score entries, so
+	// event-score aggregation zeroes them (see ZeroTeamAnswerScores).
+	TeamMode bool `json:"teamMode,omitempty"`
+}
+
+// ZeroTeamAnswerScores removes team-mode points earned by responders from
+// their personal rows. Individual (non-team) answers keep their points.
+func (s *SimpleQuizPublishedSnapshot) ZeroTeamAnswerScores(answers []SimpleQuizAnswer, grades map[string]*SimpleQuizGrade) {
+	if s == nil || !s.TeamMode {
+		return
+	}
+	byPlayer := make(map[string]*SimpleQuizPlayerResult, len(s.Players))
+	for i := range s.Players {
+		byPlayer[s.Players[i].PlayerID] = &s.Players[i]
+	}
+	for _, answer := range answers {
+		if answer.TeamID == "" {
+			continue
+		}
+		grade, ok := grades[answer.ID]
+		if !ok || grade == nil || grade.Verdict != SimpleQuizVerdictRight {
+			continue
+		}
+		row, ok := byPlayer[answer.PlayerID]
+		if !ok || answer.QuestionIndex < 0 || answer.QuestionIndex >= len(row.PerQuestion) {
+			continue
+		}
+		row.PerQuestion[answer.QuestionIndex].PointsEarned = 0
+	}
+	for i := range s.Players {
+		total := 0
+		for _, per := range s.Players[i].PerQuestion {
+			total += per.PointsEarned
+		}
+		s.Players[i].TotalScore = total
+	}
 }
 
 type SimpleQuizSession struct {
-	EventID          string                       `json:"eventId"`
-	ModuleID         string                       `json:"moduleId"`
-	Title            string                       `json:"title,omitempty"`
-	Status           string                       `json:"status"`
-	CurrentIndex     int                          `json:"currentIndex"`
-	Questions        []SimpleQuizQuestionSnapshot `json:"questions"`
-	Players          map[string]*SimpleQuizPlayer `json:"players"`
-	Answers          []SimpleQuizAnswer           `json:"answers"`
-	Grades           map[string]*SimpleQuizGrade  `json:"grades"`
-	Revealed         map[int]bool                 `json:"revealed"`
-	Published        *SimpleQuizPublishedSnapshot `json:"published,omitempty"`
-	PublishedVer     int                          `json:"publishedVersion"`
-	AllowReveal      bool                         `json:"allowReveal"`
-	AudioOutput      string                       `json:"audioOutput,omitempty"`
-	AutoPlayAudio    bool                         `json:"autoPlayAudio,omitempty"`
-	AutoAdvance      bool                         `json:"autoAdvance,omitempty"`
-	DeadlineUnix     int64                        `json:"deadlineUnix,omitempty"`
-	QuestionOpenedAt time.Time                    `json:"questionOpenedAt,omitempty"`
-	PausedFrom       string                       `json:"pausedFrom,omitempty"`
-	CreatedAt        time.Time                    `json:"createdAt"`
-	UpdatedAt        time.Time                    `json:"updatedAt"`
+	EventID            string                       `json:"eventId"`
+	ModuleID           string                       `json:"moduleId"`
+	Title              string                       `json:"title,omitempty"`
+	Status             string                       `json:"status"`
+	CurrentIndex       int                          `json:"currentIndex"`
+	Questions          []SimpleQuizQuestionSnapshot `json:"questions"`
+	Players            map[string]*SimpleQuizPlayer `json:"players"`
+	Answers            []SimpleQuizAnswer           `json:"answers"`
+	Grades             map[string]*SimpleQuizGrade  `json:"grades"`
+	Revealed           map[int]bool                 `json:"revealed"`
+	Published          *SimpleQuizPublishedSnapshot `json:"published,omitempty"`
+	PublishedVer       int                          `json:"publishedVersion"`
+	AllowReveal        bool                         `json:"allowReveal"`
+	TeamSourceModuleID string                       `json:"teamSourceModuleId,omitempty"`
+	TeamRoleID         string                       `json:"teamRoleId,omitempty"`
+	AudioOutput        string                       `json:"audioOutput,omitempty"`
+	AutoPlayAudio      bool                         `json:"autoPlayAudio,omitempty"`
+	AutoAdvance        bool                         `json:"autoAdvance,omitempty"`
+	DeadlineUnix       int64                        `json:"deadlineUnix,omitempty"`
+	QuestionOpenedAt   time.Time                    `json:"questionOpenedAt,omitempty"`
+	PausedFrom         string                       `json:"pausedFrom,omitempty"`
+	CreatedAt          time.Time                    `json:"createdAt"`
+	UpdatedAt          time.Time                    `json:"updatedAt"`
 }
 
 func SnapshotSimpleQuizQuestion(q QuizQuestion) SimpleQuizQuestionSnapshot {

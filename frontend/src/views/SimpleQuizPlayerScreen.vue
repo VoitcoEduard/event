@@ -30,6 +30,7 @@
       <div class="lobby-content">
         <h2 class="waiting-text">{{ $t('simple_quiz.player.you_are_in') }}</h2>
         <div class="nickname-display">{{ identity.nickname }}</div>
+        <TeamModeBanner :has-team="tmHasTeam" :team-name="tmTeamName" :team-color="tmTeamColor" :is-responder="tmIsResponder" :responder-name="tmResponderName" :claiming="tmClaiming" @claim="tmClaim" />
         <p class="status-msg">{{ $t('simple_quiz.player.see_name') }}</p>
         <div class="loader"></div>
       </div>
@@ -47,11 +48,16 @@
       </div>
       <img v-if="questionImage" :src="questionImage" class="sq-q-image" alt="" />
       <div class="sq-points">{{ question?.points }} {{ $t('simple_quiz.player.points') }}</div>
+      <TeamModeBanner :has-team="tmHasTeam" :team-name="tmTeamName" :team-color="tmTeamColor" :is-responder="tmIsResponder" :responder-name="tmResponderName" :claiming="tmClaiming" @claim="tmClaim" />
 
       <div v-if="submitted" class="sq-locked">
         <AppIcon class="sq-check" name="check" :size="42" />
         <p>{{ $t('simple_quiz.player.submitted') }}</p>
         <p class="sq-sub">{{ $t('simple_quiz.player.waiting_others') }}</p>
+      </div>
+      <div v-else-if="tmHasTeam && !tmIsResponder" class="sq-locked">
+        <p>{{ tmResponderName ? $t('team_mode.waiting_responder', { name: tmResponderName }) : $t('team_mode.role_free') }}</p>
+        <p class="sq-sub">{{ $t('team_mode.only_responder') }}</p>
       </div>
       <div v-else class="sq-answer-box">
         <textarea
@@ -141,6 +147,8 @@ import { quizWS } from '../services/websocket'
 import { simpleQuizApi, loadDraft, saveDraft, clearDraft, newAnswerId } from '../services/simpleQuiz'
 import { getImageUrl } from '../services/media'
 import AppIcon from '../components/AppIcon.vue'
+import TeamModeBanner from '../components/TeamModeBanner.vue'
+import { useTeamModeRights } from '../composables/useTeamModeRights.js'
 import { getUserId, getParticipantSecret } from '../utils'
 
 const { locale, t } = useI18n()
@@ -166,6 +174,9 @@ const deadlineLeft = ref(null)
 const submitted = ref(false)
 const draft = ref('')
 const me = ref(null)
+const teamSourceModuleId = ref('')
+const teamRoleId = ref('')
+const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId)
 const leaderboard = ref([])
 const revealedAnswers = ref([])
 
@@ -275,6 +286,8 @@ const refresh = async () => {
     total.value = s.total || 0
     question.value = s.question || null
     deadlineUnix.value = s.deadlineUnix || 0
+    teamSourceModuleId.value = s.teamSourceModuleId || ''
+    teamRoleId.value = s.teamRoleId || ''
     if (prevIndex !== nextIndex) {
       pendingAnswer = null
       draft.value = ''
@@ -314,6 +327,11 @@ const refreshResults = async (reqSeq, activePlayer) => {
 }
 
 const submit = async () => {
+  if (tmHasTeam.value && !tmIsResponder.value) {
+    error.value = t('team_mode.only_responder')
+    void tmRefresh()
+    return
+  }
   const text = draft.value.trim()
   if (!text || submitting.value || submitted.value || !identity.value) return
   submitting.value = true
@@ -339,11 +357,18 @@ const submit = async () => {
       submitted.value = true
     }
   } catch (e) {
-    if (e.status === 403 || e.status === 404) {
+    if (tmHasTeam.value && !tmIsResponder.value) {
+      error.value = t('team_mode.only_responder')
+      void tmRefresh()
+    } else if (/ответственны|responder/i.test(e.message || '')) {
+      error.value = t('team_mode.only_responder')
+      void tmRefresh()
+    } else if (e.status === 403 || e.status === 404) {
       clearIdentity()
       return
+    } else {
+      error.value = e.message
     }
-    error.value = e.message
   } finally {
     submitting.value = false
   }

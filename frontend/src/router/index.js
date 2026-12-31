@@ -30,6 +30,7 @@ export const routes = [
   { path: '/login', name: 'login', component: LoginScreen, meta: { adminAppearance: true } },
   { path: '/pending', name: 'pending', component: () => import('../views/PendingAccessScreen.vue'), meta: { adminAppearance: true } },
   { path: '/quiz/:eventId/:moduleId/player', name: 'quiz-player', component: QuizPlayerScreen },
+  { path: '/supply-hunt/:eventId/:moduleId/player', name: 'supply-hunt-player', component: () => import('../views/SupplyHuntPlayerScreen.vue') },
   { path: '/wrong-pictures/:eventId/:moduleId/player', name: 'wrong-pictures-player', component: QuizPlayerScreen },
   { path: '/simple-quiz/:eventId/:moduleId/player', name: 'simple-quiz-player', component: () => import('../views/SimpleQuizPlayerScreen.vue') },
   { path: '/simple-quiz/:eventId/:moduleId/judge', name: 'simple-quiz-judge', component: () => import('../views/SimpleQuizJudgeScreen.vue'), meta: { adminAppearance: true } },

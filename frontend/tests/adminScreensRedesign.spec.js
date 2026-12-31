@@ -165,7 +165,7 @@ describe('AddModuleModal (Phase 3)', () => {
     await flushPromises()
 
     const typeCards = document.body.querySelectorAll('.module-type-card')
-    expect(typeCards.length).toBe(5)
+    expect(typeCards.length).toBe(6)
 
     typeCards[0].click()
     await flushPromises()

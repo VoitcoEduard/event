@@ -14,9 +14,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/hub"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
+	"github.com/user/go-expo-sample/backend/services"
 )
 
 func (h *Handler) RequireSimpleQuizModule(next http.HandlerFunc) http.HandlerFunc {
@@ -97,6 +99,27 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Add at least one text question", http.StatusBadRequest)
 		return
 	}
+	var teamCfg services.TeamModeConfig
+	if h.deps.DB != nil {
+		if module, err := h.deps.DB.GetModule(ctx, eventID, moduleID); err == nil && module != nil {
+			teamCfg, _ = services.ParseTeamMode(module.Data)
+		}
+	}
+	if teamCfg.Enabled() {
+		if h.deps.DB == nil {
+			http.Error(w, "Team mode storage unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		event, err := h.deps.DB.GetEvent(ctx, eventID)
+		if err != nil || event == nil {
+			http.Error(w, "Team mode event unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		if err := services.ValidateTeamMode(event, moduleID, teamCfg); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+	}
 	token := h.simpleQuizHub().EnsureSimpleJudgeToken(ctx, eventID, moduleID)
 	if token == "" {
 		http.Error(w, "Quiz storage unavailable", http.StatusServiceUnavailable)
@@ -104,22 +127,24 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now()
 	sess := &models.SimpleQuizSession{
-		EventID:       eventID,
-		ModuleID:      moduleID,
-		Title:         title,
-		Status:        models.SimpleQuizStateLobby,
-		CurrentIndex:  0,
-		Questions:     snaps,
-		Players:       make(map[string]*models.SimpleQuizPlayer),
-		Answers:       []models.SimpleQuizAnswer{},
-		Grades:        make(map[string]*models.SimpleQuizGrade),
-		Revealed:      make(map[int]bool),
-		AllowReveal:   allowReveal,
-		AudioOutput:   audioOutput,
-		AutoPlayAudio: autoPlayAudio,
-		AutoAdvance:   autoAdvance,
-		CreatedAt:     now,
-		UpdatedAt:     now,
+		EventID:            eventID,
+		ModuleID:           moduleID,
+		Title:              title,
+		Status:             models.SimpleQuizStateLobby,
+		CurrentIndex:       0,
+		Questions:          snaps,
+		Players:            make(map[string]*models.SimpleQuizPlayer),
+		Answers:            []models.SimpleQuizAnswer{},
+		Grades:             make(map[string]*models.SimpleQuizGrade),
+		Revealed:           make(map[int]bool),
+		AllowReveal:        allowReveal,
+		TeamSourceModuleID: teamCfg.SourceModuleID,
+		TeamRoleID:         teamCfg.RoleID,
+		AudioOutput:        audioOutput,
+		AutoPlayAudio:      autoPlayAudio,
+		AutoAdvance:        autoAdvance,
+		CreatedAt:          now,
+		UpdatedAt:          now,
 	}
 	if err := h.simpleQuizHub().TryCreateSimpleQuiz(sess); err != nil {
 		if errors.Is(err, postgres.ErrConflict) {
@@ -427,6 +452,7 @@ func (h *Handler) PublishSimpleQuizResults(w http.ResponseWriter, r *http.Reques
 			Version:     sess.PublishedVer,
 			PublishedAt: time.Now(),
 			Players:     rows,
+			TeamMode:    sess.TeamSourceModuleID != "",
 		}
 		sess.Status = models.SimpleQuizStateResultsPublished
 	})
@@ -436,6 +462,10 @@ func (h *Handler) PublishSimpleQuizResults(w http.ResponseWriter, r *http.Reques
 		} else {
 			http.Error(w, "Quiz storage unavailable", http.StatusServiceUnavailable)
 		}
+		return
+	}
+	if err := h.writeSimpleQuizTeamEntries(r.Context(), eventID, updated); err != nil {
+		http.Error(w, "Team scores unavailable; republish to retry", http.StatusInternalServerError)
 		return
 	}
 	invalidateEventCache(eventID)
@@ -468,6 +498,7 @@ func (h *Handler) UpdateSimpleQuizPublished(w http.ResponseWriter, r *http.Reque
 			Version:     sess.PublishedVer,
 			PublishedAt: time.Now(),
 			Players:     rows,
+			TeamMode:    sess.TeamSourceModuleID != "",
 		}
 	})
 	if updateErr != nil {
@@ -478,11 +509,43 @@ func (h *Handler) UpdateSimpleQuizPublished(w http.ResponseWriter, r *http.Reque
 		}
 		return
 	}
+	if err := h.writeSimpleQuizTeamEntries(r.Context(), eventID, updated); err != nil {
+		http.Error(w, "Team scores unavailable; republish to retry", http.StatusInternalServerError)
+		return
+	}
 	invalidateEventCache(eventID)
 	writeJSON(w, map[string]any{
 		"session":   publicSimpleQuizState(updated, "host", ""),
 		"published": updated.Published,
 	})
+}
+
+// writeSimpleQuizTeamEntries upserts one score-entry set per graded team
+// answer (team row plus member rows) from the submission-time recipients
+// snapshot. Deterministic IDs make republishing after regrades idempotent.
+func (h *Handler) writeSimpleQuizTeamEntries(ctx context.Context, eventID string, sess *models.SimpleQuizSession) error {
+	if sess == nil || sess.TeamSourceModuleID == "" || h.deps.DB == nil {
+		return nil
+	}
+	now := time.Now()
+	for _, answer := range sess.Answers {
+		if answer.TeamID == "" || answer.QuestionIndex < 0 || answer.QuestionIndex >= len(sess.Questions) {
+			continue
+		}
+		points := 0
+		if grade := sess.Grades[answer.ID]; grade != nil && grade.Verdict == models.SimpleQuizVerdictRight {
+			points = sess.Questions[answer.QuestionIndex].Points
+		}
+		baseID := "sqteam:" + answer.ID
+		reason := "Командный ответ, вопрос " + strconv.Itoa(answer.QuestionIndex+1)
+		for _, entry := range services.TeamAnswerEntries(eventID, sess.ModuleID, baseID, answer.TeamID, points, answer.TeamRecipients, reason, now) {
+			e := entry
+			if err := h.deps.DB.SaveScore(ctx, &e, true); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (h *Handler) CompleteSimpleQuiz(w http.ResponseWriter, r *http.Request) {
@@ -656,7 +719,7 @@ func (h *Handler) SubmitSimpleQuizAnswer(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "Quiz hub not initialized", http.StatusInternalServerError)
 		return
 	}
-	_, moduleID := simpleQuizIDs(r)
+	eventID, moduleID := simpleQuizIDs(r)
 	var body struct {
 		PlayerID      string `json:"playerId"`
 		Secret        string `json:"secret"`
@@ -690,7 +753,30 @@ func (h *Handler) SubmitSimpleQuizAnswer(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "Answer exceeds 2000 characters", http.StatusBadRequest)
 		return
 	}
-	id, code := qh.SubmitSimpleQuizAnswer(moduleID, body.PlayerID, body.Secret, body.AnswerID, body.QuestionIndex, text, time.Now())
+	// Team mode: a linked participant with a source team may answer only
+	// while holding the answering role. Unlinked or team-less players fall
+	// back to individual answers.
+	teamID := ""
+	var teamRecipients []string
+	if sess := qh.GetSimpleQuiz(moduleID); sess != nil && sess.TeamSourceModuleID != "" && h.deps.DB != nil {
+		participantID := ""
+		if player := sess.Players[body.PlayerID]; player != nil {
+			participantID = player.ParticipantID
+		}
+		if participantID != "" {
+			if activity, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, sess.TeamSourceModuleID); err == nil {
+				if rights, ok := services.ResolveTeamAnswerRights(activity, participantID, sess.TeamRoleID); ok {
+					if !rights.IsResponder {
+						http.Error(w, "Только ответственный за команду может отвечать", http.StatusForbidden)
+						return
+					}
+					teamID = rights.TeamID
+					teamRecipients = rights.MemberIDs
+				}
+			}
+		}
+	}
+	id, code := qh.SubmitSimpleQuizAnswerTeam(moduleID, body.PlayerID, body.Secret, body.AnswerID, body.QuestionIndex, text, time.Now(), teamID, teamRecipients)
 	switch code {
 	case hub.SimpleQuizSubmitNoSession:
 		http.Error(w, "No session", http.StatusNotFound)

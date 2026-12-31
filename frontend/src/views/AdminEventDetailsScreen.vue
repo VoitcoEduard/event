@@ -284,7 +284,8 @@ const MODULE_ICONS = {
   simple_quiz: 'message',
   wrong_pictures: 'image',
   form: 'form',
-  teams: 'teams'
+  teams: 'teams',
+  supply_hunt: 'fire'
 }
 
 const { t } = useI18n()
@@ -364,7 +365,7 @@ const moduleTypeLabel = (type) => {
 }
 
 const isHostableModule = (type) => (
-  type === 'quiz' || type === 'wrong_pictures' || type === 'simple_quiz' || type === 'teams'
+  type === 'quiz' || type === 'wrong_pictures' || type === 'simple_quiz' || type === 'teams' || type === 'supply_hunt'
 )
 
 const isTemplateCapableModule = (type) => IMPORTABLE_TEMPLATE_TYPES.has(type)
@@ -522,7 +523,7 @@ const toggleModuleStatus = async (module) => {
   try {
     // Deactivating a live quiz module normally resets its results first. That
     // reset is admin-only, so hosts just flip the active flag.
-    if (canManageContent.value && module.isActive && (module.type === 'quiz' || module.type === 'wrong_pictures' || module.type === 'simple_quiz')) {
+    if (canManageContent.value && module.isActive && (module.type === 'quiz' || module.type === 'wrong_pictures' || module.type === 'simple_quiz' || module.type === 'supply_hunt')) {
       try {
         const resetPath = module.type === 'simple_quiz'
           ? `${API_BASE_URL}/events/${eId}/modules/${mId}/simple-quiz/reset`

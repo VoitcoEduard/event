@@ -3,6 +3,7 @@ package hub
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"maps"
 	"runtime/debug"
@@ -427,6 +428,10 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		return
 	}
 
+	if msg.Type == "player:signal" {
+		h.prepareTeamRights(client)
+	}
+
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if session := h.sessions[client.ModuleID]; session != nil && session.State == "finishing" && strings.HasPrefix(msg.Type, "host:") {
@@ -565,6 +570,7 @@ func publicSessionMessage(message interface{}, original []byte, session *models.
 		"answerCounts": s.AnswerCounts, "answeredCount": len(s.AnsweredPlayerIDs),
 		"questionWindows": s.QuestionWindows, "startTime": s.StartTime,
 		"autoAdvance": s.AutoAdvance,
+		"paused":      s.Paused, "pausedRemainingMs": s.PausedRemainingMs,
 	}})
 	if err != nil {
 		return nil
@@ -628,6 +634,13 @@ func snapshotSession(s *models.QuizSession) *models.QuizSession {
 	}
 	copy.AnswerCounts = maps.Clone(s.AnswerCounts)
 	copy.AnsweredPlayerIDs = maps.Clone(s.AnsweredPlayerIDs)
+	copy.AnsweredTeamIDs = maps.Clone(s.AnsweredTeamIDs)
+	copy.TeamAnswers = make([]models.TeamAnswerRecord, len(s.TeamAnswers))
+	for i, rec := range s.TeamAnswers {
+		recCopy := rec
+		recCopy.RecipientIDs = slices.Clone(rec.RecipientIDs)
+		copy.TeamAnswers[i] = recCopy
+	}
 	copy.QuestionWindows = slices.Clone(s.QuestionWindows)
 	copy.Questions = cloneQuestions(s.Questions)
 	copy.Batches = slices.Clone(s.Batches)
@@ -726,6 +739,10 @@ func (h *QuizHub) resetSessionLocked(moduleID string) {
 	session.QuestionWindows = nil
 	session.StartTime = 0
 	session.AutoAdvance = false
+	session.Paused = false
+	session.PausedPhase = ""
+	session.PausedRemainingMs = 0
+	session.PausedAt = time.Time{}
 
 	h.broadcastToSessionLocked(moduleID, ServerMessage{
 		Type:    "cmd:state",
@@ -747,10 +764,101 @@ func (h *QuizHub) resetSessionLocked(moduleID string) {
 	DebugLog("resetSessionLocked: Reset complete for module: %s, broadcast sent", moduleID)
 }
 
+// prepareTeamRights resolves the client's team-mode rights against the
+// source Teams activity before the hub lock is taken, so the answer path
+// never blocks on the database while holding the lock. A failed lookup
+// leaves rights unresolved and the player falls back to individual mode.
+func (h *QuizHub) prepareTeamRights(client *Client) {
+	if client == nil || client.ModuleID == "" {
+		return
+	}
+	h.mu.RLock()
+	session := h.sessions[client.ModuleID]
+	var sourceModuleID, roleID, eventID string
+	if session != nil {
+		sourceModuleID, roleID, eventID = session.TeamSourceModuleID, session.TeamRoleID, session.EventID
+	}
+	h.mu.RUnlock()
+	if sourceModuleID == "" || eventID == "" {
+		client.teamRights = nil
+		client.teamRightsResolved = false
+		return
+	}
+	if h.db == nil || client.PlayerID == "" {
+		// Cannot resolve here; keep any previously stashed rights.
+		return
+	}
+	client.teamRights = nil
+	client.teamRightsResolved = false
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	activity, err := h.db.TeamsActivity(ctx, eventID, sourceModuleID)
+	if err != nil {
+		return
+	}
+	if rights, ok := services.ResolveTeamAnswerRights(activity, client.PlayerID, roleID); ok {
+		r := rights
+		client.teamRights = &r
+	}
+	client.teamRightsResolved = true
+}
+
 func (h *QuizHub) saveQuizResults(session *models.QuizSession) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return h.quizResults.SaveQuiz(ctx, session)
+	// In team mode the responder's personal Player score must not double
+	// count the team points that are written as score entries below.
+	persist := session
+	if len(session.TeamAnswers) > 0 {
+		adjusted := *session
+		adjusted.Players = make(map[string]*models.Player, len(session.Players))
+		for id, player := range session.Players {
+			if player == nil {
+				adjusted.Players[id] = nil
+				continue
+			}
+			p := *player
+			adjusted.Players[id] = &p
+		}
+		for _, rec := range session.TeamAnswers {
+			if p := adjusted.Players[rec.ResponderID]; p != nil {
+				p.Score -= rec.Points
+				if p.Score < 0 {
+					p.Score = 0
+				}
+			}
+		}
+		persist = &adjusted
+	}
+	if err := h.quizResults.SaveQuiz(ctx, persist); err != nil {
+		return err
+	}
+	if len(session.TeamAnswers) == 0 || h.db == nil {
+		return nil
+	}
+	eventID := session.EventID
+	if eventID == "" {
+		event, err := h.db.GetEventByModule(ctx, session.ModuleID)
+		if err != nil || event == nil {
+			return err
+		}
+		eventID = event.ID
+	}
+	now := time.Now()
+	for _, rec := range session.TeamAnswers {
+		if rec.Points == 0 {
+			continue
+		}
+		baseID := fmt.Sprintf("quizteam:%s:%d:%s", session.RunID, rec.QuestionIndex, rec.TeamID)
+		reason := fmt.Sprintf("Командный ответ, вопрос %d", rec.QuestionIndex+1)
+		for _, entry := range services.TeamAnswerEntries(eventID, session.ModuleID, baseID, rec.TeamID, rec.Points, rec.RecipientIDs, reason, now) {
+			e := entry
+			if err := h.db.SaveScore(ctx, &e, true); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (h *QuizHub) saveTeamResults(eventID, moduleID, moduleName string) (*models.TeamResult, error) {

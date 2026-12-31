@@ -171,6 +171,8 @@ func (s *Store) PublishedSimpleQuizResults(ctx context.Context, eventID string) 
 		}
 		var state struct {
 			Published *models.SimpleQuizPublishedSnapshot `json:"published"`
+			Answers   []models.SimpleQuizAnswer           `json:"answers"`
+			Grades    map[string]*models.SimpleQuizGrade  `json:"grades"`
 		}
 		if err := json.Unmarshal(raw, &state); err != nil {
 			return nil, err
@@ -178,6 +180,7 @@ func (s *Store) PublishedSimpleQuizResults(ctx context.Context, eventID string) 
 		if state.Published == nil {
 			continue
 		}
+		state.Published.ZeroTeamAnswerScores(state.Answers, state.Grades)
 		result := models.QuizResult{EventID: eventID, ModuleID: moduleID, FinishedAt: state.Published.PublishedAt, Players: []models.PlayerResult{}}
 		for _, p := range state.Published.Players {
 			id := linked[moduleID][p.PlayerID]
@@ -232,6 +235,28 @@ func (s *Store) SaveScore(ctx context.Context, e *models.ScoreEntry, upsert bool
 	}
 	_, err := s.Pool.Exec(ctx, query, e.ID, e.EventID, e.ModuleID, e.ParticipantID, e.TeamID, e.Category, e.Points, e.Reason, e.CreatedAt)
 	return translate(err)
+}
+func (s *Store) ReplaceModuleScoreEntriesByPrefix(ctx context.Context, eventID, moduleID, prefix string, entries []models.ScoreEntry) error {
+	for _, e := range entries {
+		if math.IsNaN(e.Points) || math.IsInf(e.Points, 0) {
+			return errors.New("points must be finite")
+		}
+	}
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return translate(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `DELETE FROM score_entries WHERE event_id=$1 AND module_id=$2 AND id LIKE $3`, eventID, moduleID, prefix+"%"); err != nil {
+		return translate(err)
+	}
+	for _, e := range entries {
+		if _, err := tx.Exec(ctx, `INSERT INTO score_entries(id,event_id,module_id,participant_id,team_id,category,points,reason,created_at) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,''),$6,$7,$8,$9)`,
+			e.ID, e.EventID, e.ModuleID, e.ParticipantID, e.TeamID, e.Category, e.Points, e.Reason, e.CreatedAt); err != nil {
+			return translate(err)
+		}
+	}
+	return translate(tx.Commit(ctx))
 }
 func (s *Store) ScoreEntries(ctx context.Context, eventID string) ([]models.ScoreEntry, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT `+scoreColumns+` FROM score_entries WHERE event_id=$1 ORDER BY created_at,id`, eventID)

@@ -120,7 +120,7 @@ func (s *ModuleService) Responses(ctx context.Context, eventID, moduleID string)
 		}
 		return s.Repo.TeamResults(ctx, eventID, moduleID)
 	}
-	if module != nil && (module.Type == "quiz" || module.Type == "wrong_pictures") {
+	if module != nil && (module.Type == "quiz" || module.Type == "wrong_pictures" || module.Type == "supply_hunt") {
 		return s.Repo.QuizResults(ctx, eventID, moduleID)
 	}
 	return s.Repo.FormResponses(ctx, eventID, moduleID)

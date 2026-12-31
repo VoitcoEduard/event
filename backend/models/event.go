@@ -12,6 +12,7 @@ const (
 	ModuleTypeWrongPictures ModuleType = "wrong_pictures"
 	ModuleTypeSimpleQuiz    ModuleType = "simple_quiz"
 	ModuleTypeTeams         ModuleType = "teams"
+	ModuleTypeSupplyHunt    ModuleType = "supply_hunt"
 )
 
 type Module struct {

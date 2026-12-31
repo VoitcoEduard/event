@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"encoding/json"
+
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
 )
@@ -55,16 +57,42 @@ func LoadEventScores(ctx context.Context, db *postgres.Store, eventID string) (*
 			out.Entries = append(out.Entries, entry)
 		}
 	}
+	seenTeams := map[string]bool{}
 	for _, a := range activities {
 		if !modules[a.ModuleID] {
 			continue
 		}
 		out.Entries = append(out.Entries, a.ScoreEntries()...)
 		for _, team := range a.Teams {
+			seenTeams[team.ID] = true
 			out.Teams = append(out.Teams, EventScoreTeam{team.ID, team.Name, a.ModuleID})
 		}
 		for _, person := range a.Entrants {
 			out.Participants = append(out.Participants, EventScoreParticipant{person.ParticipantID, person.Name})
+		}
+	}
+	for _, m := range event.Modules {
+		if m.Type != models.ModuleTypeSupplyHunt || m.Data == nil {
+			continue
+		}
+		rawSH, ok := m.Data["supplyHunt"]
+		if !ok || rawSH == nil {
+			continue
+		}
+		b, err := json.Marshal(rawSH)
+		if err != nil {
+			continue
+		}
+		var sh models.SupplyHuntState
+		if err := json.Unmarshal(b, &sh); err != nil {
+			continue
+		}
+		for _, team := range sh.CustomTeams {
+			if team.ID == "" || team.Name == "" || seenTeams[team.ID] {
+				continue
+			}
+			seenTeams[team.ID] = true
+			out.Teams = append(out.Teams, EventScoreTeam{team.ID, team.Name, m.ID})
 		}
 	}
 	return out, nil

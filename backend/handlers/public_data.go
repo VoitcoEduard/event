@@ -7,7 +7,7 @@ import (
 )
 
 func publicModule(module models.Module) models.Module {
-	if module.Type != models.ModuleTypeSimpleQuiz && module.Type != models.ModuleTypeQuiz && module.Type != models.ModuleTypeWrongPictures && module.Type != models.ModuleTypeTeams {
+	if module.Type != models.ModuleTypeSimpleQuiz && module.Type != models.ModuleTypeQuiz && module.Type != models.ModuleTypeWrongPictures && module.Type != models.ModuleTypeTeams && module.Type != models.ModuleTypeSupplyHunt {
 		return module
 	}
 	data, err := json.Marshal(module.Data)
@@ -27,6 +27,11 @@ func publicModule(module models.Module) models.Module {
 	}
 	delete(filtered, "judgeToken")
 	delete(filtered, "questions")
+	if module.Type == models.ModuleTypeSupplyHunt {
+		if rawSH, ok := filtered["supplyHunt"].(map[string]any); ok {
+			delete(rawSH, "scans")
+		}
+	}
 	module.Data = filtered
 	return module
 }

@@ -661,7 +661,8 @@
       "wrong_pictures": "Spot the mistake",
       "teams": "Team activity",
       "form": "Form",
-      "default": "Activity"
+      "default": "Activity",
+      "supply_hunt": "Supply Hunt"
     },
     "registration_notice": "A new player identity was created. Earlier points remain on your previous record. Ask the host for help if needed.",
     "name_update_failed": "Could not update your name: {error}"
@@ -990,6 +991,21 @@
     "dark": "Dark",
     "language": "Event language"
   },
+  "team_mode": {
+    "you_responder": "You are the responder — answer for your team.",
+    "waiting_responder": "{name} is answering for the team.",
+    "role_free": "The responder role is free.",
+    "claim": "Become responder",
+    "only_responder": "Only the team responder can answer.",
+    "team_answered": "Your team has already answered this question.",
+    "editor_title": "Team mode",
+    "editor_help": "Only the responder named in the source Teams module can answer for a team. Points go to the team and every member.",
+    "editor_enable": "Answer by team",
+    "editor_source": "Source teams module",
+    "editor_role": "Answering role",
+    "editor_no_sources": "Add an earlier Teams module to this event first — its teams and roles are reused here.",
+    "editor_no_roles": "The source module has no roles yet. Add the answering role in the source Teams module settings first."
+  },
   "teams_module": {
     "participant_count": "{count} participants | {count} participant | {count} participants",
     "member_count": "{count} members | {count} member | {count} members",
@@ -1292,7 +1308,8 @@
       "simple_quiz": "Simple Quiz",
       "wrong_pictures": "Wrong Pictures",
       "form": "Form",
-      "teams": "Teams"
+      "teams": "Teams",
+      "supply_hunt": "Supply Hunt"
     },
     "not_found": "Event not found",
     "load_failed": "Failed to load event details"
@@ -1325,7 +1342,8 @@
       "simple_quiz": "e.g. Open Q&A Round",
       "wrong_pictures": "e.g. Spot the Mistake",
       "form": "e.g. Check-in Form",
-      "teams": "e.g. House Teams"
+      "teams": "e.g. House Teams",
+      "supply_hunt": "e.g. Supply Hunt"
     },
     "types": {
       "quiz": {
@@ -1347,6 +1365,10 @@
       "teams": {
         "title": "Teams",
         "desc": "Organize players into teams and award collaborative points."
+      },
+      "supply_hunt": {
+        "title": "Supply Hunt (Custom)",
+        "desc": "15s auto-quiz with live role restrictions and 400-card 3-char code checker."
       }
     }
   },

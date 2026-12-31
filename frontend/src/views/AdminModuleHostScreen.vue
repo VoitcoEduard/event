@@ -13,6 +13,13 @@
     :event-name="eventName"
     :module-name="moduleName"
   />
+  <SupplyHuntHostScreen
+    v-else-if="moduleType === 'supply_hunt'"
+    :key="`supply-hunt-host-${eventId}-${moduleId}`"
+    :event-name="eventName"
+    :module-name="moduleName"
+    :pin="eventPin"
+  />
   <AdminLayout v-else :breadcrumbs="breadcrumbs">
     <main class="host-loader-page">
       <div v-if="loading" class="host-state-card" role="status" aria-live="polite">
@@ -61,6 +68,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import AppIcon from '../components/AppIcon.vue'
 import QuizHostScreen from './QuizHostScreen.vue'
 import SimpleQuizHostScreen from './SimpleQuizHostScreen.vue'
+import SupplyHuntHostScreen from './SupplyHuntHostScreen.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
 
 const route = useRoute()

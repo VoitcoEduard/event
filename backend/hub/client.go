@@ -9,6 +9,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/user/go-expo-sample/backend/auth"
+	"github.com/user/go-expo-sample/backend/services"
 )
 
 const (
@@ -43,6 +44,10 @@ type Client struct {
 	IsProjector bool
 	AdminToken  string
 	quizBinding *quizPlayerBinding
+	// Team-mode rights pre-resolved outside the hub lock for the next
+	// player:signal message (see QuizHub.prepareTeamRights).
+	teamRights         *services.TeamAnswerRights
+	teamRightsResolved bool
 }
 
 type quizPlayerBinding struct{ eventID, moduleID, playerID string }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/user/go-expo-sample/backend/models"
+	"github.com/user/go-expo-sample/backend/services"
 )
 
 var (
@@ -17,6 +18,7 @@ var (
 	ErrQuizEventMismatch   = errors.New("quiz session belongs to another event")
 	ErrQuizFinishing       = errors.New("quiz results are being saved")
 	ErrQuizFinished        = errors.New("quiz session already finished")
+	ErrQuizPaused          = errors.New("quiz session is paused")
 	ErrQuizNoMoreQuestions = errors.New("no more questions")
 	ErrInvalidImageMeta    = errors.New("invalid image metadata")
 )
@@ -94,7 +96,7 @@ func (h *QuizHub) WrongPictureAspects(ctx context.Context, questions []models.Qu
 	return aspects, nil
 }
 
-func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool) error {
+func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool, teamCfg services.TeamModeConfig) error {
 	if session == nil {
 		return ErrQuizNotActive
 	}
@@ -111,10 +113,18 @@ func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, 
 	session.RunID = uuid.NewString()
 	session.EventID = eventID
 	session.AutoAdvance = autoAdvance
+	session.Paused = false
+	session.PausedPhase = ""
+	session.PausedRemainingMs = 0
+	session.PausedAt = time.Time{}
 	session.CurrentIndex = 0
 	session.PlayerSignals = []models.PlayerSignal{}
 	session.AnswerCounts = make(map[int]int)
 	session.AnsweredPlayerIDs = make(map[string]struct{})
+	session.TeamSourceModuleID = teamCfg.SourceModuleID
+	session.TeamRoleID = teamCfg.RoleID
+	session.AnsweredTeamIDs = make(map[string]struct{})
+	session.TeamAnswers = nil
 	session.Streaks = make(map[string]int)
 	for _, player := range session.Players {
 		if player != nil {
@@ -184,6 +194,9 @@ func (h *QuizHub) nextQuizQuestionLocked(session *models.QuizSession, eventID st
 	if session.State == "finished" {
 		return ErrQuizFinished
 	}
+	if session.Paused {
+		return ErrQuizPaused
+	}
 	if session.CurrentIndex+1 >= len(session.Questions) {
 		return ErrQuizNoMoreQuestions
 	}
@@ -198,6 +211,7 @@ func (h *QuizHub) nextQuizQuestionLocked(session *models.QuizSession, eventID st
 	session.CurrentIndex++
 	session.AnswerCounts = make(map[int]int)
 	session.AnsweredPlayerIDs = make(map[string]struct{})
+	session.AnsweredTeamIDs = make(map[string]struct{})
 	session.StartTime = time.Now().Unix()
 
 	limit := effectiveSessionTimeLimit(session, session.Questions[session.CurrentIndex])
@@ -243,7 +257,7 @@ func (h *QuizHub) StartQuizSession(moduleID, eventID string, questions []models.
 	return h.StartQuizSessionWithMode(moduleID, eventID, questions, aspects, false)
 }
 
-func (h *QuizHub) StartQuizSessionWithMode(moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool) (*models.QuizSession, error) {
+func (h *QuizHub) StartQuizSessionWithTeamMode(moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool, teamCfg services.TeamModeConfig) (*models.QuizSession, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed {
@@ -261,10 +275,14 @@ func (h *QuizHub) StartQuizSessionWithMode(moduleID, eventID string, questions [
 		}
 		h.sessions[moduleID] = session
 	}
-	if err := h.startQuizSessionLocked(session, moduleID, eventID, questions, aspects, autoAdvance); err != nil {
+	if err := h.startQuizSessionLocked(session, moduleID, eventID, questions, aspects, autoAdvance, teamCfg); err != nil {
 		return nil, err
 	}
 	return snapshotSession(session), nil
+}
+
+func (h *QuizHub) StartQuizSessionWithMode(moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool) (*models.QuizSession, error) {
+	return h.StartQuizSessionWithTeamMode(moduleID, eventID, questions, aspects, autoAdvance, services.TeamModeConfig{})
 }
 
 func (h *QuizHub) NextQuizQuestion(moduleID, eventID string) (*models.QuizSession, error) {
@@ -358,7 +376,8 @@ func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 		return
 	}
 
-	if err := h.startQuizSessionLocked(h.sessions[moduleID], client.ModuleID, event.ID, quizData.Questions, aspects, quizData.AutoAdvance); err != nil {
+	teamCfg, _ := services.ParseTeamMode(quizDataModuleData(event, client.ModuleID))
+	if err := h.startQuizSessionLocked(h.sessions[moduleID], client.ModuleID, event.ID, quizData.Questions, aspects, quizData.AutoAdvance, teamCfg); err != nil {
 		if errors.Is(err, ErrQuizFinishing) {
 			h.sendToClientLocked(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{
 				"code": "quiz_finishing", "message": "Quiz results are being saved. Wait a moment and try again.",
@@ -369,6 +388,15 @@ func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 			}}))
 		}
 	}
+}
+
+func quizDataModuleData(event *models.Event, moduleID string) map[string]any {
+	for _, mod := range event.Modules {
+		if mod.ID == moduleID {
+			return mod.Data
+		}
+	}
+	return nil
 }
 
 func quizDataForModule(event *models.Event, moduleID string) (models.QuizModuleData, error) {
@@ -418,6 +446,10 @@ func (h *QuizHub) processHostShowLeaderboard(client *Client, msg ClientMessage) 
 			return
 		}
 		h.cancelQuizTransitionLocked(client.ModuleID)
+		session.Paused = false
+		session.PausedPhase = ""
+		session.PausedRemainingMs = 0
+		session.PausedAt = time.Time{}
 		session.State = "leaderboard"
 		h.broadcastToSessionLocked(session.ModuleID, ServerMessage{
 			Type:    "cmd:state",
@@ -452,9 +484,17 @@ func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizS
 	}
 	runID := session.RunID
 	previous := session.State
+	wasPaused := session.Paused
+	savedPausedPhase := session.PausedPhase
+	savedPausedRemainingMs := session.PausedRemainingMs
+	savedPausedAt := session.PausedAt
 	pending := h.quizTimers[moduleID]
 	h.cancelQuizTransitionLocked(moduleID)
 	session.State = "finishing"
+	session.Paused = false
+	session.PausedPhase = ""
+	session.PausedRemainingMs = 0
+	session.PausedAt = time.Time{}
 	snapshot := snapshotSession(session)
 	h.mu.Unlock()
 	var err error
@@ -471,8 +511,17 @@ func (h *QuizHub) finishQuizSessionLocked(moduleID string, session *models.QuizS
 	}
 	if err != nil {
 		current.State = previous
-		if pending != nil && previous == "question-presenting" {
-			h.scheduleQuizTransitionLocked(current, time.Until(pending.deadline))
+		if wasPaused {
+			current.Paused = true
+			current.PausedPhase = savedPausedPhase
+			current.PausedRemainingMs = savedPausedRemainingMs
+			current.PausedAt = savedPausedAt
+		} else if pending != nil {
+			phase := pending.phase
+			if phase == "" {
+				phase = quizPhaseActivate
+			}
+			h.scheduleQuizPhaseLocked(current, phase, time.Until(pending.deadline))
 		}
 		log.Printf("Error saving quiz results for module %s: %v", moduleID, err)
 		if notifyClient != nil {

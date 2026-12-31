@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
+	"github.com/user/go-expo-sample/backend/services"
 )
 
 func (h *QuizHub) processPlayerJoinWithPersistence(client *Client, msg ClientMessage) {
@@ -40,7 +42,7 @@ func (h *QuizHub) processPlayerJoinWithPersistence(client *Client, msg ClientMes
 		}
 		quizModule := false
 		for _, module := range event.Modules {
-			if module.ID == moduleID && (module.Type == models.ModuleTypeQuiz || module.Type == models.ModuleTypeWrongPictures) {
+			if module.ID == moduleID && (module.Type == models.ModuleTypeQuiz || module.Type == models.ModuleTypeWrongPictures || module.Type == models.ModuleTypeSupplyHunt) {
 				quizModule = true
 				break
 			}
@@ -259,6 +261,10 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 			ack(false, "quiz_finishing", 0)
 			return
 		}
+		if session.Paused {
+			ack(false, "paused", 0)
+			return
+		}
 		DebugLog("player:signal - Session found, state: %s, currentIndex: %d, questionWindows: %d",
 			session.State, session.CurrentIndex, len(session.QuestionWindows))
 
@@ -283,6 +289,23 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 				client.ModuleID, questionIndex, session.CurrentIndex, len(session.QuestionWindows))
 			ack(false, "wrong_question", 0)
 			return
+		}
+
+		// Team mode: a player with a source team may answer only while
+		// holding the answering role, and only once per team per question.
+		// Players without a source team fall back to individual answers.
+		var teamRights *services.TeamAnswerRights
+		if session.TeamSourceModuleID != "" && client.teamRightsResolved && client.teamRights != nil {
+			if !client.teamRights.IsResponder {
+				ack(false, "not_responder", 0)
+				return
+			}
+			teamKey := fmt.Sprintf("%s|%d", client.teamRights.TeamID, questionIndex)
+			if _, done := session.AnsweredTeamIDs[teamKey]; done {
+				ack(false, "team_already_answered", 0)
+				return
+			}
+			teamRights = client.teamRights
 		}
 
 		qWindow := session.QuestionWindows[questionIndex]
@@ -347,6 +370,19 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 			if acceptance.Scored {
 				if player, exists := session.Players[client.PlayerID]; exists {
 					player.Score += awarded
+				}
+				if teamRights != nil {
+					if session.AnsweredTeamIDs == nil {
+						session.AnsweredTeamIDs = make(map[string]struct{})
+					}
+					session.AnsweredTeamIDs[fmt.Sprintf("%s|%d", teamRights.TeamID, questionIndex)] = struct{}{}
+					session.TeamAnswers = append(session.TeamAnswers, models.TeamAnswerRecord{
+						QuestionIndex: questionIndex,
+						TeamID:        teamRights.TeamID,
+						ResponderID:   client.PlayerID,
+						Points:        awarded,
+						RecipientIDs:  append([]string(nil), teamRights.MemberIDs...),
+					})
 				}
 			}
 
@@ -507,6 +543,8 @@ func (h *QuizHub) processPlayerReconnect(client *Client, msg ClientMessage) {
 			"streak":               session.Streaks[player.ID],
 			"isActive":             isActive,
 			"batchesNeeded":        batchesNeeded,
+			"paused":               session.Paused,
+			"pausedRemainingMs":    session.PausedRemainingMs,
 		},
 	}))
 }

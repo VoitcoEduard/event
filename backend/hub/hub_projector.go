@@ -60,6 +60,7 @@ func (h *QuizHub) processProjectorJoin(client *Client, msg ClientMessage) {
 				"answeredCount":   len(s.AnsweredPlayerIDs),
 				"questionWindows": s.QuestionWindows, "startTime": s.StartTime,
 				"autoAdvance": s.AutoAdvance,
+				"paused": s.Paused, "pausedRemainingMs": s.PausedRemainingMs,
 			},
 		})
 		if !h.sendToClientLocked(client, jsonMsg2) {

@@ -186,7 +186,8 @@ const MODULE_TYPES = [
   { type: 'simple_quiz', icon: 'message' },
   { type: 'wrong_pictures', icon: 'image' },
   { type: 'form', icon: 'form' },
-  { type: 'teams', icon: 'teams' }
+  { type: 'teams', icon: 'teams' },
+  { type: 'supply_hunt', icon: 'fire' }
 ]
 
 const TEMPLATE_CAPABLE_TYPES = new Set(['quiz', 'simple_quiz', 'form', 'wrong_pictures'])

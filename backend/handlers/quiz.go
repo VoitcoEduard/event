@@ -133,11 +133,12 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	var questions []models.QuizQuestion
 	var autoAdvance bool
+	var teamCfg services.TeamModeConfig
 	foundModule := false
 	for _, mod := range event.Modules {
 		if mod.ID == moduleID {
 			foundModule = true
-			if mod.Type != models.ModuleTypeQuiz && mod.Type != models.ModuleTypeWrongPictures {
+			if mod.Type != models.ModuleTypeQuiz && mod.Type != models.ModuleTypeWrongPictures && mod.Type != models.ModuleTypeSupplyHunt {
 				http.Error(w, "Module is not a quiz", http.StatusBadRequest)
 				return
 			}
@@ -153,6 +154,11 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 			}
 			questions = qData.Questions
 			autoAdvance = qData.AutoAdvance
+			teamCfg, _ = services.ParseTeamMode(mod.Data)
+			if err := services.ValidateTeamMode(event, moduleID, teamCfg); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
 			break
 		}
 	}
@@ -172,7 +178,7 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	started, err := h.deps.QuizHub.StartQuizSessionWithMode(moduleID, eventID, questions, aspects, autoAdvance)
+	started, err := h.deps.QuizHub.StartQuizSessionWithTeamMode(moduleID, eventID, questions, aspects, autoAdvance, teamCfg)
 	if err != nil {
 		switch {
 		case errors.Is(err, hub.ErrQuizEventMismatch):
