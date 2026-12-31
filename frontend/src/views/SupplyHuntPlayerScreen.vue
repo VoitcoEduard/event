@@ -41,6 +41,13 @@
           </button>
         </template>
       </div>
+      <div v-if="tmActionError" class="shp-team-action-error" role="alert">
+        {{ tmActionError }}
+      </div>
+    </div>
+
+    <div v-else-if="teamSourceModuleId && tmRightsLoaded && !tmHasTeam" class="shp-no-team-hint" role="status">
+      Устройство не привязано к команде — зайдите в модуль «Команды», чтобы открыть сканер стихов.
     </div>
 
     <!-- Persistent Active Garrison Role Restriction Strip -->
@@ -260,7 +267,10 @@
           </button>
         </div>
 
-        <p v-if="hasSubmitted" class="shp-submitted-note">
+        <p v-if="answerNotice" class="shp-answer-notice" role="status">
+          {{ answerNotice }}
+        </p>
+        <p v-else-if="hasSubmitted" class="shp-submitted-note">
           Ответ принят! Ждём окончания таймера...
         </p>
       </div>
@@ -347,6 +357,8 @@ const currentQuestionIndex = ref(0)
 const currentQuestion = ref(null)
 const selectedAnswer = ref(null)
 const hasSubmitted = ref(false)
+const pendingSubmissionId = ref('')
+const answerNotice = ref('')
 const isCorrect = ref(false)
 const revealedCorrectIndex = ref(-1)
 const paused = ref(false)
@@ -363,11 +375,13 @@ const {
   isResponder: tmIsResponder,
   responderName: tmResponderName,
   claiming: tmClaiming,
+  rightsLoaded: tmRightsLoaded,
+  actionError: tmActionError,
   claim: tmClaim,
   release: tmRelease
 } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
 
-const teamBlocked = computed(() => tmHasTeam.value && !tmIsResponder.value)
+const teamBlocked = computed(() => (Boolean(teamSourceModuleId.value) && !tmRightsLoaded.value) || (tmHasTeam.value && !tmIsResponder.value))
 const isScannerMode = computed(() => tmHasTeam.value && !tmIsResponder.value)
 
 const roleSchedule = ref([])
@@ -384,6 +398,8 @@ const scanCode = ref('')
 const scanInputRef = ref(null)
 const scanBusy = ref(false)
 const scansLoading = ref(false)
+let scansDirty = false
+let scansFetchSeq = 0
 const scanFeedback = ref(null)
 const teamScans = ref([])
 const teamSummary = ref({
@@ -496,15 +512,22 @@ async function fetchSupplyHuntMeta() {
 }
 
 async function fetchPlayerScans() {
-  if (!tmHasTeam.value || scansLoading.value) return
+  if (!tmHasTeam.value) return
+  if (scansLoading.value) {
+    scansDirty = true
+    return
+  }
   scansLoading.value = true
+  scansDirty = false
+  const mySeq = ++scansFetchSeq
   try {
     const res = await fetch(
       `${API_BASE_URL}/events/${encodeURIComponent(eventId)}/modules/${encodeURIComponent(moduleId)}/supply-hunt/player-scans`,
       { headers: { 'X-Teams-Player': getUserId() } }
     )
-    if (!res.ok) return
+    if (!res.ok || mySeq !== scansFetchSeq) return
     const data = await res.json()
+    if (mySeq !== scansFetchSeq) return
     if (Array.isArray(data.scans)) teamScans.value = data.scans
     if (data.summary) {
       teamSummary.value = {
@@ -519,6 +542,10 @@ async function fetchPlayerScans() {
     // Retry on next update
   } finally {
     scansLoading.value = false
+    if (scansDirty && tmHasTeam.value) {
+      scansDirty = false
+      void fetchPlayerScans()
+    }
   }
 }
 
@@ -534,6 +561,7 @@ async function submitPlayerScan() {
   const code = scanCode.value.trim().toUpperCase()
   if (code.length !== 3 || scanBusy.value) return
   scanBusy.value = true
+  let shouldClearInput = false
   try {
     const res = await fetch(
       `${API_BASE_URL}/events/${encodeURIComponent(eventId)}/modules/${encodeURIComponent(moduleId)}/supply-hunt/player-scan`,
@@ -548,6 +576,7 @@ async function submitPlayerScan() {
     )
     const payload = await res.json().catch(() => ({}))
     if (res.status === 404) {
+      shouldClearInput = true
       scanFeedback.value = {
         kind: 'error',
         code,
@@ -557,13 +586,14 @@ async function submitPlayerScan() {
       return
     }
     if (res.status === 409) {
+      shouldClearInput = true
       scanFeedback.value = {
         kind: 'duplicate',
         code,
         title: 'Эта карточка уже была пробита!',
         detail: payload.isOwnTeam
           ? 'Ваша команда уже добавила этот код.'
-          : (payload.teamName ? `Уже записана за командой: ${payload.teamName}` : 'Дубликат кода.')
+          : 'Эта карточка уже записана за другой командой.'
       }
       return
     }
@@ -575,6 +605,8 @@ async function submitPlayerScan() {
       }
       return
     }
+    shouldClearInput = true
+    scansFetchSeq++
     if (Array.isArray(payload.scans)) teamScans.value = payload.scans
     if (payload.summary) {
       teamSummary.value = {
@@ -607,7 +639,7 @@ async function submitPlayerScan() {
       title: 'Ошибка сети — попробуйте ещё раз'
     }
   } finally {
-    scanCode.value = ''
+    if (shouldClearInput) scanCode.value = ''
     scanBusy.value = false
     nextTick(() => scanInputRef.value?.focus())
   }
@@ -634,10 +666,13 @@ function loadQuestionForIndex(idx) {
 function selectAnswer(idx) {
   if (teamBlocked.value) return
   if (hasSubmitted.value || paused.value || state.value !== 'question-active') return
+  const submissionId = newUUID()
+  pendingSubmissionId.value = submissionId
+  answerNotice.value = ''
   selectedAnswer.value = idx
   hasSubmitted.value = true
   signalQueue.enqueue({
-    submissionId: newUUID(),
+    submissionId,
     runId: currentRunId.value,
     questionIndex: currentQuestionIndex.value,
     answerIndex: Number(idx)
@@ -705,11 +740,24 @@ function setupWS() {
     }
   })
   quizWS.on('answer:ack', (p) => {
-    if (p?.accepted && (p?.awarded > 0 || p?.scoreEarned > 0)) {
-      isCorrect.value = true
+    if (!p) return
+    if (typeof p.questionIndex === 'number' && p.questionIndex !== currentQuestionIndex.value) return
+    if (pendingSubmissionId.value && p.submissionId && p.submissionId !== pendingSubmissionId.value) return
+    pendingSubmissionId.value = ''
+    if (p.accepted) {
+      if (p.awarded > 0 || p.scoreEarned > 0) {
+        isCorrect.value = true
+      }
+      return
     }
-    if (!p?.accepted && p?.reason === 'not_responder') {
-      hasSubmitted.value = false
+    hasSubmitted.value = false
+    selectedAnswer.value = null
+    if (p.reason === 'team_already_answered') {
+      answerNotice.value = 'Ваша команда уже ответила на этот вопрос.'
+    } else if (p.reason === 'not_responder') {
+      answerNotice.value = 'Отвечать может только ответственный за викторину.'
+    } else if (p.reason === 'team_rights_unavailable') {
+      answerNotice.value = 'Не удалось проверить роль команды — попробуйте ещё раз.'
     }
   })
   quizWS.on('sync:catchup', (p) => {
@@ -750,6 +798,8 @@ function setupWS() {
     if (p.state === 'lobby' || idxChanged || (prevState !== 'question-active' && p.state === 'question-active')) {
       selectedAnswer.value = null
       hasSubmitted.value = false
+      pendingSubmissionId.value = ''
+      answerNotice.value = ''
       isCorrect.value = false
       revealedCorrectIndex.value = -1
     }
@@ -1641,6 +1691,35 @@ onUnmounted(() => {
 }
 
 .shp-correct-hint strong {
+  color: var(--app-ink);
+}
+
+.shp-team-action-error {
+  flex-basis: 100%;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--app-rose-ink, #f87171);
+}
+
+.shp-no-team-hint {
+  padding: 0.55rem 0.9rem;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--app-surface, #1e293b);
+  border-bottom: 1px solid var(--app-border, rgba(148, 163, 184, 0.2));
+  color: var(--app-muted, #94a3b8);
+}
+
+.shp-answer-notice {
+  margin: 0.35rem 0 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.5);
   color: var(--app-ink);
 }
 </style>

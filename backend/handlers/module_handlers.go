@@ -261,6 +261,12 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 	if input.Data != nil || name != nil {
 		invalidateEventCache(eventID)
 	}
+	if input.Data != nil && h.deps.QuizHub != nil {
+		if _, hasTeamMode := input.Data["teamMode"]; hasTeamMode {
+			teamCfg, _ := services.ParseTeamMode(input.Data)
+			h.deps.QuizHub.SetSessionTeamMode(moduleID, teamCfg)
+		}
+	}
 	if isTeamsModule && h.deps.DB != nil {
 		nextTeamsPresentation, _ := json.Marshal(input.Data["quizPresentation"])
 		if string(prevTeamsPresentation) != string(nextTeamsPresentation) {

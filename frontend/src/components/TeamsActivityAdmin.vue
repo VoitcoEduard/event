@@ -142,7 +142,7 @@
       </section>
       <section v-if="activity.status !== 'completed'" class="teams-panel teams-toolbar">
         <div><strong>{{ $t('teams_module.full_points_help') }}</strong><label>{{ $t('teams_module.reason') }}<input v-model="reason" maxlength="500" :placeholder="$t('teams_module.reason_placeholder')" /></label></div>
-        <div class="teams-actions"><button v-if="roles.length" type="button" :disabled="busy || !hasRoleAssignments" @click="resetAllRoles">{{ $t('teams_module.reset_roles') }}</button><template v-if="activity.status === 'setup' && activity.config.method === 'random'"><button type="button" :disabled="busy" @click="act({ action: 'distribute', reshuffle: false })">{{ $t('teams_module.distribute') }}</button><button type="button" :disabled="busy" @click="reshuffle">{{ $t('teams_module.reshuffle') }}</button></template></div>
+        <div class="teams-actions"><button v-if="roles.length || hasDefaultResponders" type="button" :disabled="busy || !hasRoleAssignments" @click="resetAllRoles">{{ $t('teams_module.reset_roles') }}</button><template v-if="activity.status === 'setup' && activity.config.method === 'random'"><button type="button" :disabled="busy" @click="act({ action: 'distribute', reshuffle: false })">{{ $t('teams_module.distribute') }}</button><button type="button" :disabled="busy" @click="reshuffle">{{ $t('teams_module.reshuffle') }}</button></template></div>
       </section>
       <div class="teams-admin-grid">
         <section ref="scoringPanel" tabindex="-1" class="teams-cards" :aria-label="$t('teams_module.teams')">
@@ -159,6 +159,22 @@
               <button v-if="activity.status !== 'completed'" type="button" :disabled="busy" @click="assignTeam = team; assignParticipantId = ''">{{ $t('teams_module.assign_participant') }}</button>
             </div>
             <ul v-else-if="!team.disabled" class="teams-roster"><li v-for="person in members(team.id)" :key="person.participantId"><span>{{ person.name }}</span><span v-if="activity.status === 'completed'">{{ totals.people.get(person.participantId) || 0 }} {{ $t('teams_module.points') }}</span><select v-else :value="person.teamId" :disabled="busy" :aria-label="$t('teams_module.assign_person', { name: person.name })" @change="act({ action: 'assign', participantId: person.participantId, teamId: $event.target.value })"><option value="">{{ $t('teams_module.unassigned') }}</option><option v-for="target in enabledTeams" :key="target.id" :value="target.id">{{ target.name }}</option></select></li></ul>
+            <div v-if="!team.disabled && members(team.id).length" class="admin-team-roles admin-default-responder-box">
+              <div class="admin-default-responder-row">
+                <span class="admin-role-label">{{ $t('teams_module.default_responder_name') }}</span>
+                <span v-if="activity.status === 'completed'" class="teams-muted">{{ defaultResponderName(team.id) || $t('teams_module.role_available') }}</span>
+                <select
+                  v-else
+                  :value="defaultResponderId(team.id)"
+                  :disabled="busy"
+                  :aria-label="$t('teams_module.assign_role_label', { role: $t('teams_module.default_responder_name'), team: team.name })"
+                  @change="act({ action: 'assign_role', teamId: team.id, roleId: DEFAULT_RESPONDER_ROLE_ID, participantId: $event.target.value })"
+                >
+                  <option value="">{{ $t('teams_module.role_available') }}</option>
+                  <option v-for="person in members(team.id)" :key="person.participantId" :value="person.participantId">{{ person.name }}</option>
+                </select>
+              </div>
+            </div>
             <div v-if="roles.length && members(team.id).length" class="admin-team-roles">
               <h3>{{ $t('teams_module.team_roles') }}</h3>
               <div v-for="role in roles" :key="role.id" class="admin-team-role-row">
@@ -237,6 +253,7 @@ import { useTeamsActivity } from '../composables/useTeamsActivity'
 import { teamsActivity } from '../services/teamsActivity'
 import { newUUID } from '../utils'
 import {
+  DEFAULT_RESPONDER_ROLE_ID,
   activityTotals,
   defaultTeamsConfig,
   formatPresentationCorrectAnswer,
@@ -314,7 +331,13 @@ function stepPresentation(delta) {
   const nextIndex = Math.max(0, Math.min(total - 1, presentationIndex.value + delta))
   return setPresentationView('question', nextIndex)
 }
-const hasRoleAssignments = computed(() => (activity.value?.roleAssignments || []).length > 0)
+const hasDefaultResponders = computed(() => Object.keys(activity.value?.defaultResponders || {}).length > 0)
+const hasRoleAssignments = computed(() => (activity.value?.roleAssignments || []).length > 0 || hasDefaultResponders.value)
+const defaultResponderId = (teamId) => activity.value?.defaultResponders?.[teamId] || ''
+const defaultResponderName = (teamId) => {
+  const participantId = defaultResponderId(teamId)
+  return participantId ? activity.value?.entrants?.find(person => person.participantId === participantId)?.name || '' : ''
+}
 const roleHolderId = (teamId, roleId) => activity.value?.roleAssignments?.find(item => item.teamId === teamId && item.roleId === roleId)?.participantId || ''
 const roleHolderName = (teamId, roleId) => {
   const participantId = roleHolderId(teamId, roleId)

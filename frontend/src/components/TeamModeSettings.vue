@@ -16,10 +16,11 @@
       <div class="setting-field">
         <label for="team-mode-role">{{ $t('team_mode.editor_role') }}</label>
         <select id="team-mode-role" class="setting-select" :value="modelValue.roleId" @change="setRole($event.target.value)">
+          <option :value="DEFAULT_RESPONDER_ROLE_ID">{{ $t('team_mode.editor_role_default_responder') }}</option>
           <option value="">{{ $t('team_mode.editor_role_module_default') }}</option>
           <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
         </select>
-        <p class="setting-help">{{ $t('team_mode.editor_role_module_help') }}</p>
+        <p class="setting-help">{{ $t('team_mode.editor_role_default_help') }}</p>
       </div>
     </template>
     <p v-else-if="!sources.length" class="setting-help">{{ $t('team_mode.editor_no_sources') }}</p>
@@ -28,6 +29,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { DEFAULT_RESPONDER_ROLE_ID } from '../utils/teamsActivity'
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
@@ -48,11 +50,11 @@ function toggle(checked) {
     return
   }
   const source = props.sources[0]
-  emit('update:modelValue', { sourceModuleId: source?.id || '', roleId: '' })
+  emit('update:modelValue', { sourceModuleId: source?.id || '', roleId: DEFAULT_RESPONDER_ROLE_ID })
 }
 
 function setSource(sourceModuleId) {
-  emit('update:modelValue', { sourceModuleId, roleId: '' })
+  emit('update:modelValue', { sourceModuleId, roleId: DEFAULT_RESPONDER_ROLE_ID })
 }
 
 function setRole(roleId) {

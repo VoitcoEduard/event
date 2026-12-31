@@ -142,7 +142,7 @@ describe('per-module responder & TeamModeSettings without source roles', () => {
     vi.useRealTimers()
   })
 
-  it('allows enabling team mode even when source Teams module has no roles', async () => {
+  it('allows enabling team mode even when source Teams module has no roles (defaults to team_responder)', async () => {
     const wrapper = mount(TeamModeSettings, {
       props: {
         modelValue: { sourceModuleId: '', roleId: '' },
@@ -151,6 +151,63 @@ describe('per-module responder & TeamModeSettings without source roles', () => {
       global: { plugins: [i18n()] },
     })
     await wrapper.find('input[type="checkbox"]').setValue(true)
-    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual({ sourceModuleId: 'teams-1', roleId: '' })
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual({ sourceModuleId: 'teams-1', roleId: 'team_responder' })
+    vi.useRealTimers()
+  })
+
+  it('resolves and claims the standard default team_responder role', async () => {
+    harness.state = {
+      myTeamId: 'blue',
+      isDefaultResponder: false,
+      defaultResponderName: 'Anna',
+      teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', roleSlots: [] }],
+    }
+    harness.claimRole.mockResolvedValueOnce({
+      myTeamId: 'blue',
+      isDefaultResponder: true,
+      defaultResponderName: 'Bob',
+      teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', roleSlots: [] }],
+    })
+    const rights = useTeamModeRights('e1', ref('relay'), ref('team_responder'), ref('quiz-1'))
+    await flushPromises()
+    expect(rights.hasTeam.value).toBe(true)
+    expect(rights.isResponder.value).toBe(false)
+    expect(rights.responderName.value).toBe('Anna')
+
+    await rights.claim()
+    expect(harness.claimRole).toHaveBeenCalledWith('e1', 'relay', 'team_responder')
+    expect(rights.isResponder.value).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('prevents stale in-flight poll from reverting a newer claim and surfaces claim errors', async () => {
+    const { teamsActivity } = await import('../src/services/teamsActivity')
+    let resolveStalePoll
+    teamsActivity.state.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveStalePoll = resolve
+    }))
+
+    const rights = useTeamModeRights('e1', ref('relay'), ref(''), ref('hunt-1'))
+    expect(rights.rightsLoaded.value).toBe(false)
+
+    await rights.claim()
+    expect(rights.isResponder.value).toBe(true)
+    expect(rights.rightsLoaded.value).toBe(true)
+
+    // Now the older in-flight poll resolves with isModuleResponder: false.
+    resolveStalePoll({
+      myTeamId: 'blue',
+      isModuleResponder: false,
+      moduleResponderName: 'Anna',
+      teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', roleSlots: [] }],
+    })
+    await flushPromises()
+    expect(rights.isResponder.value).toBe(true)
+
+    harness.claimModuleResponder.mockRejectedValueOnce(new Error('Conflict'))
+    const ok = await rights.claim()
+    expect(ok).toBe(false)
+    expect(rights.actionError.value).toBe('Conflict')
+    vi.useRealTimers()
   })
 })

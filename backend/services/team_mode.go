@@ -74,7 +74,7 @@ func ValidateTeamModeWithRoles(event *models.Event, moduleID string, cfg TeamMod
 	if source == nil || source.Type != models.ModuleTypeTeams || sourceIndex < 0 || (currentIndex >= 0 && sourceIndex >= currentIndex) {
 		return teamsError("Team mode source must be an earlier Teams module in this event")
 	}
-	if cfg.RoleID == "" {
+	if cfg.RoleID == "" || cfg.RoleID == models.DefaultResponderRoleID {
 		return nil
 	}
 	roles := teamsRolesFromModuleData(source)
@@ -163,7 +163,16 @@ func ResolveTeamAnswerRightsForModule(a *models.TeamsActivity, moduleID, partici
 	}
 	roleID = strings.TrimSpace(roleID)
 	moduleID = strings.TrimSpace(moduleID)
-	if roleID != "" {
+	if roleID == models.DefaultResponderRoleID {
+		if a.DefaultResponders != nil {
+			if pid := a.DefaultResponders[teamID]; pid != "" {
+				if name, inTeam := entrantName[pid]; inTeam {
+					rights.ResponderID = pid
+					rights.ResponderName = name
+				}
+			}
+		}
+	} else if roleID != "" {
 		for _, ra := range a.RoleAssignments {
 			if ra.TeamID != teamID || ra.RoleID != roleID {
 				continue

@@ -31,6 +31,14 @@ type TeamsActivityService struct{ Store TeamsActivityStore }
 
 func (s *TeamsActivityService) Mutate(ctx context.Context, eventID, moduleID string, fn func(*models.TeamsActivity) error) (*models.TeamsActivity, error) {
 	for attempt := 0; attempt < 24; attempt++ {
+		if attempt > 0 {
+			delay := time.Duration(2+rand.IntN(min(40, attempt*4+4))) * time.Millisecond
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(delay):
+			}
+		}
 		a, err := s.Store.Get(ctx, eventID, moduleID)
 		if err != nil {
 			return nil, err
@@ -107,6 +115,9 @@ func ValidateTeamRoles(roles []models.TeamRole) ([]models.TeamRole, error) {
 		if r.ID == "" {
 			r.ID = utils.NewID()
 		}
+		if r.ID == models.DefaultResponderRoleID {
+			return nil, teamsError("Role ID is reserved for the default team responder")
+		}
 		if len(r.ID) > 120 {
 			return nil, teamsError("Role ID is too long")
 		}
@@ -149,6 +160,12 @@ func PruneRoleAssignments(a *models.TeamsActivity) {
 		}
 		a.RoleAssignments = kept
 	}
+	for teamID, pid := range a.DefaultResponders {
+		idx := TeamIndex(a, teamID)
+		if idx < 0 || a.Teams[idx].Disabled || teamByParticipant[pid] != teamID {
+			delete(a.DefaultResponders, teamID)
+		}
+	}
 	for modID, byTeam := range a.ModuleResponders {
 		for teamID, pid := range byTeam {
 			idx := TeamIndex(a, teamID)
@@ -182,7 +199,8 @@ func ClaimTeamRole(a *models.TeamsActivity, participantID, roleID string) error 
 		return teamsError("Enter the activity first")
 	}
 	teamID := a.Entrants[i].TeamID
-	if teamID == "" || TeamIndex(a, teamID) < 0 {
+	idx := TeamIndex(a, teamID)
+	if teamID == "" || idx < 0 || a.Teams[idx].Disabled {
 		return teamsError("Join a team before claiming a role")
 	}
 	if RoleIndex(a, roleID) < 0 {
@@ -230,6 +248,49 @@ func ReleaseTeamRole(a *models.TeamsActivity, participantID, roleID string) erro
 		filtered = append(filtered, ra)
 	}
 	a.RoleAssignments = filtered
+	return nil
+}
+
+// ClaimDefaultResponder assigns participantID as their team's standard
+// responder (DefaultResponderRoleID), shared across game modules that activate
+// the default role. Works even when the Teams activity has no custom roles or
+// has already completed.
+func ClaimDefaultResponder(a *models.TeamsActivity, participantID string) error {
+	if a.Deleted {
+		return teamsError("Teams activity is no longer available")
+	}
+	i := entrantIndex(a, participantID)
+	if i < 0 {
+		return teamsError("Enter the activity first")
+	}
+	teamID := a.Entrants[i].TeamID
+	idx := TeamIndex(a, teamID)
+	if teamID == "" || idx < 0 || a.Teams[idx].Disabled {
+		return teamsError("Join a team before claiming a role")
+	}
+	if a.DefaultResponders == nil {
+		a.DefaultResponders = make(map[string]string)
+	}
+	a.DefaultResponders[teamID] = participantID
+	return nil
+}
+
+// ReleaseDefaultResponder frees the caller's standard responder slot for their team.
+func ReleaseDefaultResponder(a *models.TeamsActivity, participantID string) error {
+	if a.Deleted {
+		return teamsError("Teams activity is no longer available")
+	}
+	i := entrantIndex(a, participantID)
+	if i < 0 {
+		return teamsError("Enter the activity first")
+	}
+	teamID := a.Entrants[i].TeamID
+	if teamID == "" || a.DefaultResponders == nil {
+		return nil
+	}
+	if a.DefaultResponders[teamID] == participantID {
+		delete(a.DefaultResponders, teamID)
+	}
 	return nil
 }
 
@@ -297,17 +358,32 @@ func AdminAssignTeamRole(a *models.TeamsActivity, teamID, roleID, participantID 
 	if err := ensureEditable(a); err != nil {
 		return err
 	}
-	if TeamIndex(a, teamID) < 0 {
+	idx := TeamIndex(a, teamID)
+	if idx < 0 {
 		return teamsError("Team not found in this activity")
 	}
-	if RoleIndex(a, roleID) < 0 {
-		return teamsError("Role not found in this activity")
+	if a.Teams[idx].Disabled {
+		return teamsError("This team is turned off")
 	}
 	if participantID != "" {
 		i := entrantIndex(a, participantID)
 		if i < 0 || a.Entrants[i].TeamID != teamID {
 			return teamsError("Participant is not in this team")
 		}
+	}
+	if roleID == models.DefaultResponderRoleID {
+		if participantID == "" {
+			delete(a.DefaultResponders, teamID)
+			return nil
+		}
+		if a.DefaultResponders == nil {
+			a.DefaultResponders = make(map[string]string)
+		}
+		a.DefaultResponders[teamID] = participantID
+		return nil
+	}
+	if RoleIndex(a, roleID) < 0 {
+		return teamsError("Role not found in this activity")
 	}
 	filtered := make([]models.TeamRoleAssignment, 0, len(a.RoleAssignments)+1)
 	for _, ra := range a.RoleAssignments {
@@ -336,11 +412,13 @@ func ResetTeamRoles(a *models.TeamsActivity, teamID string) error {
 	}
 	if teamID == "" {
 		a.RoleAssignments = []models.TeamRoleAssignment{}
+		a.DefaultResponders = nil
 		return nil
 	}
 	if TeamIndex(a, teamID) < 0 {
 		return teamsError("Team not found in this activity")
 	}
+	delete(a.DefaultResponders, teamID)
 	filtered := make([]models.TeamRoleAssignment, 0, len(a.RoleAssignments))
 	for _, ra := range a.RoleAssignments {
 		if ra.TeamID == teamID {

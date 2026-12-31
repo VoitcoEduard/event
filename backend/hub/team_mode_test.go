@@ -114,3 +114,58 @@ func TestTeamModeSignalGateAndDedupe(t *testing.T) {
 		t.Fatalf("second team answer = %+v", s.TeamAnswers[1])
 	}
 }
+
+func TestTeamModeFailClosedOnRightsError(t *testing.T) {
+	h := NewQuizHub(Dependencies{})
+	t.Cleanup(h.Shutdown)
+	h.CreateSession("m", "e")
+
+	h.mu.Lock()
+	s := h.sessions["m"]
+	s.RunID = "run-err"
+	s.State = "question-active"
+	s.CurrentIndex = 0
+	s.Questions = []models.QuizQuestion{{ID: "q0", Type: "classic", TimeLimit: 20, CorrectIndex: 1, Answers: []string{"no", "yes"}}}
+	now := time.Now().Unix()
+	s.QuestionWindows = []models.QuestionWindow{{QuestionIndex: 0, StartTime: now, EndTime: now + 20, GraceEndTime: now + 22}}
+	s.TeamSourceModuleID = "relay"
+	s.Players["anna"] = &models.Player{ID: "anna", Nickname: "Anna"}
+	h.mu.Unlock()
+
+	anna := teamModeSignalClient(t, h, "m", "anna", nil)
+	anna.teamRightsErr = true
+
+	h.ProcessMessage(anna, signalMsg("run-err", "00000000-0000-4000-8000-0000000000e1"))
+	if ack := drainAck(t, anna); ack["accepted"] != false || ack["reason"] != "team_rights_unavailable" {
+		t.Fatalf("rights error ack = %v, want team_rights_unavailable", ack)
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	if s.Players["anna"].Score != 0 || len(s.PlayerSignals) != 0 {
+		t.Fatalf("failed-rights signal must not be scored: score=%d signals=%d", s.Players["anna"].Score, len(s.PlayerSignals))
+	}
+}
+
+func TestBroadcastToSessionOrEventDoesNotDoubleDeliver(t *testing.T) {
+	h := NewQuizHub(Dependencies{})
+	t.Cleanup(h.Shutdown)
+
+	both := &Client{ModuleID: "m1", EventID: "e1", send: make(chan []byte, 4)}
+	eventOnly := &Client{EventID: "e1", send: make(chan []byte, 4)}
+	other := &Client{ModuleID: "m2", EventID: "e2", send: make(chan []byte, 4)}
+	h.Register(both)
+	h.Register(eventOnly)
+	h.Register(other)
+
+	h.BroadcastToSessionOrEvent("m1", "e1", ServerMessage{Type: "supply_hunt:state", Payload: map[string]any{"ok": true}})
+
+	if len(both.send) != 1 {
+		t.Fatalf("client matching both module and event got %d messages, want 1", len(both.send))
+	}
+	if len(eventOnly.send) != 1 {
+		t.Fatalf("event-only client got %d messages, want 1", len(eventOnly.send))
+	}
+	if len(other.send) != 0 {
+		t.Fatalf("unrelated client got %d messages, want 0", len(other.send))
+	}
+}

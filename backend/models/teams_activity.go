@@ -6,6 +6,11 @@ import (
 	"time"
 )
 
+// DefaultResponderRoleID is the built-in standard team responder role available
+// on every Teams activity without manual role setup. Any game module can
+// activate it so one player answers for their team across games.
+const DefaultResponderRoleID = "team_responder"
+
 type TeamRole struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -87,24 +92,25 @@ type QuizPresentation struct {
 }
 
 type TeamsActivity struct {
-	ID               string                       `json:"id"`
-	EventID          string                       `json:"eventId"`
-	ModuleID         string                       `json:"moduleId"`
-	Name             string                       `json:"name"`
-	Status           string                       `json:"status"`
-	Revision         int64                        `json:"revision"`
-	Config           TeamsConfig                  `json:"config"`
-	Teams            []ActivityTeam               `json:"teams"`
-	Entrants         []TeamsEntrant               `json:"entrants"`
-	SourceMembers    []TeamsEntrant               `json:"sourceMembers"`
-	Awards           []TeamAward                  `json:"awards"`
-	RoleAssignments  []TeamRoleAssignment         `json:"roleAssignments,omitempty"`
-	ModuleResponders map[string]map[string]string `json:"moduleResponders,omitempty"`
-	Presentation     *TeamsPresentationState      `json:"presentation,omitempty"`
-	CreatedAt        time.Time                    `json:"createdAt"`
-	UpdatedAt        time.Time                    `json:"updatedAt"`
-	FinishedAt       *time.Time                   `json:"finishedAt,omitempty"`
-	Deleted          bool                         `json:"-"`
+	ID                string                       `json:"id"`
+	EventID           string                       `json:"eventId"`
+	ModuleID          string                       `json:"moduleId"`
+	Name              string                       `json:"name"`
+	Status            string                       `json:"status"`
+	Revision          int64                        `json:"revision"`
+	Config            TeamsConfig                  `json:"config"`
+	Teams             []ActivityTeam               `json:"teams"`
+	Entrants          []TeamsEntrant               `json:"entrants"`
+	SourceMembers     []TeamsEntrant               `json:"sourceMembers"`
+	Awards            []TeamAward                  `json:"awards"`
+	RoleAssignments   []TeamRoleAssignment         `json:"roleAssignments,omitempty"`
+	DefaultResponders map[string]string            `json:"defaultResponders,omitempty"`
+	ModuleResponders  map[string]map[string]string `json:"moduleResponders,omitempty"`
+	Presentation      *TeamsPresentationState      `json:"presentation,omitempty"`
+	CreatedAt         time.Time                    `json:"createdAt"`
+	UpdatedAt         time.Time                    `json:"updatedAt"`
+	FinishedAt        *time.Time                   `json:"finishedAt,omitempty"`
+	Deleted           bool                         `json:"-"`
 }
 
 func (a *TeamsActivity) Scores() (map[string]int, map[string]int) {

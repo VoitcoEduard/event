@@ -1,7 +1,10 @@
 import { ref, watch, onUnmounted, unref } from 'vue'
 import { teamsActivity } from '../services/teamsActivity'
+import { DEFAULT_RESPONDER_ROLE_ID } from '../utils/teamsActivity'
 
-const POLL_MS = 4000
+const POLL_BASE_MS = 4000
+const POLL_JITTER_MS = 750
+const POLL_MAX_BACKOFF_MS = 30000
 
 // Rights of the current participant in a team-mode game module, resolved
 // against the source Teams activity. Supports either an explicit Teams-level
@@ -17,8 +20,12 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
   const isResponder = ref(false)
   const responderName = ref('')
   const claiming = ref(false)
+  const rightsLoaded = ref(false)
+  const actionError = ref('')
   let timer = null
   let stopped = false
+  let inFlight = false
+  let consecutiveFailures = 0
   let seq = 0
 
   function applyState(state) {
@@ -31,7 +38,10 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
     teamName.value = team?.name || ''
     teamColor.value = team?.color || ''
     myName.value = state?.myName || ''
-    if (role) {
+    if (role === DEFAULT_RESPONDER_ROLE_ID) {
+      isResponder.value = Boolean(state?.isDefaultResponder)
+      responderName.value = isResponder.value ? '' : (state?.defaultResponderName || '')
+    } else if (role) {
       isResponder.value = state?.myRoleId === role
       const slot = (team?.roleSlots || []).find((row) => row.roleId === role)
       responderName.value = isResponder.value ? '' : (slot?.holderName || '')
@@ -42,23 +52,52 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
       isResponder.value = false
       responderName.value = ''
     }
+    rightsLoaded.value = true
+  }
+
+  function clearTimer() {
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+
+  function nextPollDelay() {
+    const base = Math.min(POLL_MAX_BACKOFF_MS, POLL_BASE_MS * (2 ** consecutiveFailures))
+    const jitter = Math.round((Math.random() * 2 - 1) * Math.min(POLL_JITTER_MS, base * 0.2))
+    return Math.max(1000, base + jitter)
+  }
+
+  function scheduleNext() {
+    clearTimer()
+    if (stopped || !unref(sourceModuleId)) return
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    timer = setTimeout(() => {
+      timer = null
+      void refresh()
+    }, nextPollDelay())
   }
 
   async function refresh() {
     const source = unref(sourceModuleId)
-    if (stopped || !source) return
+    if (stopped || !source || inFlight) return
+    clearTimer()
     const role = unref(roleId)
     const target = !role ? unref(targetModuleId) : ''
     const mySeq = ++seq
+    inFlight = true
     try {
       const state = target
-        ? await teamsActivity.state(eventId, source, target)
-        : await teamsActivity.state(eventId, source)
+        ? await teamsActivity.state(eventId, source, target, { lite: true })
+        : await teamsActivity.state(eventId, source, '', { lite: true })
       if (stopped || mySeq !== seq) return
+      consecutiveFailures = 0
       applyState(state)
     } catch {
-      // Rights are advisory in the UI; the server enforces them. Retry on
-      // the next poll instead of surfacing transient fetch errors.
+      consecutiveFailures = Math.min(consecutiveFailures + 1, 4)
+    } finally {
+      inFlight = false
+      scheduleNext()
     }
   }
 
@@ -66,21 +105,30 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
     const source = unref(sourceModuleId)
     const role = unref(roleId)
     const target = unref(targetModuleId)
-    if (claiming.value || !source || (!role && !target)) return
+    if (claiming.value || !source || (!role && !target)) return false
     claiming.value = true
+    actionError.value = ''
+    const mySeq = ++seq
     try {
       const nextState = role
         ? await teamsActivity.claimRole(eventId, source, role)
         : await teamsActivity.claimModuleResponder(eventId, source, target)
-      if (!stopped && nextState && typeof nextState === 'object') {
+      if (stopped || mySeq !== seq) return false
+      consecutiveFailures = 0
+      if (nextState && typeof nextState === 'object') {
         applyState(nextState)
       } else {
         await refresh()
       }
-    } catch {
-      // Claim is best-effort from the banner; a later poll reconciles.
+      return true
+    } catch (err) {
+      if (!stopped && mySeq === seq) {
+        actionError.value = err?.message || 'Не удалось переключить роль'
+      }
+      return false
     } finally {
       claiming.value = false
+      scheduleNext()
     }
   }
 
@@ -88,25 +136,34 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
     const source = unref(sourceModuleId)
     const role = unref(roleId)
     const target = unref(targetModuleId)
-    if (claiming.value || !source || (!role && !target)) return
+    if (claiming.value || !source || (!role && !target)) return false
     claiming.value = true
+    actionError.value = ''
+    const mySeq = ++seq
     try {
       const nextState = role
         ? await teamsActivity.releaseRole(eventId, source, role)
         : await teamsActivity.releaseModuleResponder(eventId, source, target)
-      if (!stopped && nextState && typeof nextState === 'object') {
+      if (stopped || mySeq !== seq) return false
+      consecutiveFailures = 0
+      if (nextState && typeof nextState === 'object') {
         applyState(nextState)
       } else {
         await refresh()
       }
-    } catch {
-      // Release is best-effort; a later poll reconciles.
+      return true
+    } catch (err) {
+      if (!stopped && mySeq === seq) {
+        actionError.value = err?.message || 'Не удалось освободить роль'
+      }
+      return false
     } finally {
       claiming.value = false
+      scheduleNext()
     }
   }
 
-  function resetRights() {
+  function resetRights(source) {
     hasTeam.value = false
     teamId.value = ''
     teamName.value = ''
@@ -114,23 +171,42 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
     myName.value = ''
     isResponder.value = false
     responderName.value = ''
+    actionError.value = ''
+    rightsLoaded.value = !source
+    consecutiveFailures = 0
+  }
+
+  function onVisibilityChange() {
+    if (stopped || !unref(sourceModuleId)) return
+    if (document.visibilityState === 'hidden') {
+      clearTimer()
+    } else {
+      void refresh()
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibilityChange)
   }
 
   watch(
     () => [unref(sourceModuleId), unref(roleId), unref(targetModuleId)],
     ([source]) => {
       seq++
-      resetRights()
+      clearTimer()
+      resetRights(source)
       if (source) void refresh()
     },
     { immediate: true },
   )
 
-  timer = setInterval(refresh, POLL_MS)
   onUnmounted(() => {
     stopped = true
-    if (timer) clearInterval(timer)
+    clearTimer()
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   })
 
-  return { hasTeam, teamId, teamName, teamColor, myName, isResponder, responderName, claiming, claim, release, refresh }
+  return { hasTeam, teamId, teamName, teamColor, myName, isResponder, responderName, claiming, rightsLoaded, actionError, claim, release, refresh }
 }

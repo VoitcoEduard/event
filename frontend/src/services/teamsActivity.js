@@ -25,7 +25,12 @@ export const teamsActivity = {
     })
     if (!response.ok) throw new Error((await response.text()).trim() || `HTTP ${response.status}`)
   },
-  state: (e, m, targetModuleId = '') => request(e, m, targetModuleId ? `state?moduleId=${encodeURIComponent(targetModuleId)}` : 'state'),
+  state: (e, m, targetModuleId = '', options = {}) => {
+    const params = []
+    if (targetModuleId) params.push(`moduleId=${encodeURIComponent(targetModuleId)}`)
+    if (options?.lite) params.push('lite=1')
+    return request(e, m, params.length ? `state?${params.join('&')}` : 'state')
+  },
   projector: async (e, m) => {
     const response = await fetch(`${teamsBase(e, m)}/projector`)
     if (!response.ok) throw new Error(await response.text())

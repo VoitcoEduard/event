@@ -215,6 +215,16 @@ func publicTeamsStateForModule(a *models.TeamsActivity, userID string, total flo
 		}
 	}
 	out := map[string]any{"initialized": true, "eventId": a.EventID, "moduleId": a.ModuleID, "name": a.Name, "status": a.Status, "revision": a.Revision, "method": a.Config.Method, "roles": roles, "teams": teams, "awards": awards, "unassigned": unassigned, "joined": joined, "myTeamId": teamID, "myRoleId": myRoleID, "myName": myName, "myPoints": scores[userID], "totalPoints": total, "entrantCount": len(a.Entrants), "finishedAt": a.FinishedAt}
+	defaultResponderName := ""
+	isDefaultResponder := false
+	if teamID != "" && a.DefaultResponders != nil {
+		if holderID := a.DefaultResponders[teamID]; holderID != "" && entrantTeamByID[holderID] == teamID {
+			defaultResponderName = entrantNameByID[holderID]
+			isDefaultResponder = userID != "" && holderID == userID
+		}
+	}
+	out["isDefaultResponder"] = isDefaultResponder
+	out["defaultResponderName"] = defaultResponderName
 	if targetModuleID = strings.TrimSpace(targetModuleID); targetModuleID != "" {
 		responderName := ""
 		isModuleResponder := false
@@ -247,7 +257,8 @@ func (h *Handler) GetTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := r.Header.Get("X-Teams-Player")
 	total := 0.0
-	if userID != "" {
+	lite := r.URL.Query().Get("lite") == "1"
+	if userID != "" && !lite {
 		scores, err := database.LoadEventScores(r.Context(), h.deps.DB, e)
 		if err != nil {
 			teamsFailure(w, err)
@@ -500,12 +511,24 @@ func (h *Handler) ClaimTeamsRole(w http.ResponseWriter, r *http.Request) {
 	roleID := strings.TrimSpace(input.RoleID)
 	targetModuleID := strings.TrimSpace(input.TargetModuleID)
 	if targetModuleID != "" && roleID == "" {
-		if _, err := h.deps.Modules.Get(r.Context(), e, targetModuleID); err != nil {
+		targetMod, err := h.deps.Modules.Get(r.Context(), e, targetModuleID)
+		if err != nil {
 			teamsFailure(w, err)
+			return
+		}
+		teamCfg, enabled := services.ParseTeamMode(targetMod.Data)
+		if !enabled || teamCfg.SourceModuleID != m {
+			teamsFailure(w, &services.TeamsError{Message: "Target module is not linked to this Teams module"})
 			return
 		}
 	}
 	a, err := h.teamsService().Mutate(r.Context(), e, m, func(a *models.TeamsActivity) error {
+		if roleID == models.DefaultResponderRoleID {
+			if action == "release" {
+				return services.ReleaseDefaultResponder(a, id)
+			}
+			return services.ClaimDefaultResponder(a, id)
+		}
 		if targetModuleID != "" && roleID == "" {
 			if action == "release" {
 				return services.ReleaseModuleResponder(a, targetModuleID, id)
@@ -523,8 +546,10 @@ func (h *Handler) ClaimTeamsRole(w http.ResponseWriter, r *http.Request) {
 	}
 	h.teamsChanged(a)
 	total := 0.0
-	if scores, err := database.LoadEventScores(r.Context(), h.deps.DB, e); err == nil {
-		total = scores.PlayerTotal(id)
+	if targetModuleID == "" && r.URL.Query().Get("lite") != "1" {
+		if scores, err := database.LoadEventScores(r.Context(), h.deps.DB, e); err == nil {
+			total = scores.PlayerTotal(id)
+		}
 	}
 	writeJSON(w, publicTeamsStateForModule(a, id, total, targetModuleID))
 }

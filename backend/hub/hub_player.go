@@ -293,19 +293,26 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 
 		// Team mode: a player with a source team may answer only while
 		// holding the answering role, and only once per team per question.
+		// Fail closed if the rights lookup encountered a transient DB error.
 		// Players without a source team fall back to individual answers.
 		var teamRights *services.TeamAnswerRights
-		if session.TeamSourceModuleID != "" && client.teamRightsResolved && client.teamRights != nil {
-			if !client.teamRights.IsResponder {
-				ack(false, "not_responder", 0)
+		if session.TeamSourceModuleID != "" {
+			if client.teamRightsErr {
+				ack(false, "team_rights_unavailable", 0)
 				return
 			}
-			teamKey := fmt.Sprintf("%s|%d", client.teamRights.TeamID, questionIndex)
-			if _, done := session.AnsweredTeamIDs[teamKey]; done {
-				ack(false, "team_already_answered", 0)
-				return
+			if client.teamRightsResolved && client.teamRights != nil {
+				if !client.teamRights.IsResponder {
+					ack(false, "not_responder", 0)
+					return
+				}
+				teamKey := fmt.Sprintf("%s|%d", client.teamRights.TeamID, questionIndex)
+				if _, done := session.AnsweredTeamIDs[teamKey]; done {
+					ack(false, "team_already_answered", 0)
+					return
+				}
+				teamRights = client.teamRights
 			}
-			teamRights = client.teamRights
 		}
 
 		qWindow := session.QuestionWindows[questionIndex]

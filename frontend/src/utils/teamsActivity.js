@@ -1,3 +1,5 @@
+export const DEFAULT_RESPONDER_ROLE_ID = 'team_responder'
+
 export function teamAwardTracker() {
   const seen = new Set()
   let initialized = false

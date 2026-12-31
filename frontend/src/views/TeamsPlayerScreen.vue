@@ -19,6 +19,19 @@
           </li>
         </ul>
       </section>
+      <section v-if="myTeam && hasDefaultResponderFeature" class="teams-panel player-default-responder" :aria-label="$t('teams_module.default_responder_name')">
+        <div class="role-card-top">
+          <h2>{{ $t('teams_module.default_responder_name') }}</h2>
+          <span v-if="state.isDefaultResponder" class="role-status-badge is-mine">{{ $t('teams_module.role_yours') }}</span>
+          <span v-else-if="state.defaultResponderName" class="role-status-badge is-taken">{{ $t('teams_module.role_claimed_by', { name: state.defaultResponderName }) }}</span>
+          <span v-else class="role-status-badge is-open">{{ $t('teams_module.role_available') }}</span>
+        </div>
+        <p class="role-description">{{ $t('teams_module.default_responder_desc') }}</p>
+        <div class="role-card-actions">
+          <button v-if="state.isDefaultResponder" type="button" :disabled="busy" @click="releaseRole(DEFAULT_RESPONDER_ROLE_ID)">{{ $t('teams_module.release_role') }}</button>
+          <button v-else type="button" :class="{ primary: !state.defaultResponderName }" :disabled="busy" @click="claimRole(DEFAULT_RESPONDER_ROLE_ID)">{{ $t('teams_module.claim_role') }}</button>
+        </div>
+      </section>
       <section v-if="myTeam && roleCards.length" class="teams-panel player-roles" :aria-label="$t('teams_module.team_roles')">
         <div class="player-roles-head">
           <h2>{{ $t('teams_module.team_roles') }}</h2>
@@ -52,7 +65,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getUserName, setUserName } from '../utils'
 import { useTeamsActivity } from '../composables/useTeamsActivity'
 import { teamsActivity } from '../services/teamsActivity'
-import { teamAwardTracker } from '../utils/teamsActivity'
+import { DEFAULT_RESPONDER_ROLE_ID, teamAwardTracker } from '../utils/teamsActivity'
 import '../styles/teams-activity.css'
 import AppIcon from '../components/AppIcon.vue'
 const route = useRoute(), router = useRouter()
@@ -60,6 +73,7 @@ const eventId = route.params.eventId, moduleId = route.params.moduleId
 const { state, loading, disconnected, error } = useTeamsActivity(eventId, moduleId)
 const name = ref(getUserName()), busy = ref(false), message = ref(''), celebration = ref(null)
 const myTeam = computed(() => state.value?.teams?.find(team => team.id === state.value.myTeamId))
+const hasDefaultResponderFeature = computed(() => typeof state.value?.isDefaultResponder === 'boolean')
 const roleCards = computed(() => {
   const roles = state.value?.roles || []
   if (!roles.length || !myTeam.value) return []

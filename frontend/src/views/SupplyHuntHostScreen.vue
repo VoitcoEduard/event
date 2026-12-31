@@ -751,6 +751,7 @@ const selectedTeamSourceId = ref('')
 
 let timerWatchHandle = null
 let scansSyncTimer = null
+let scansSyncSeq = 0
 
 const shapeIcons = ['triangle', 'diamond', 'circle', 'square']
 
@@ -919,7 +920,7 @@ function applyAdminPayload(data) {
 async function enableTeamModeSource() {
   if (!selectedTeamSourceId.value) return
   await patchSettings(
-    { teamMode: { sourceModuleId: selectedTeamSourceId.value, roleId: '' } },
+    { teamMode: { sourceModuleId: selectedTeamSourceId.value, roleId: 'team_responder' } },
     'Командный режим включён: 1 отвечает на викторину, остальные сканируют стихи'
   )
 }
@@ -935,13 +936,30 @@ function scheduleScansSync() {
   if (scansSyncTimer) return
   scansSyncTimer = setTimeout(async () => {
     scansSyncTimer = null
+    const mySeq = ++scansSyncSeq
     try {
       const res = await fetch(
         `${API_BASE_URL}/events/${eventId.value}/modules/${moduleId.value}/supply-hunt/admin`,
         { headers: getAuthHeaders() }
       )
-      if (res.ok) {
-        applyAdminPayload(await res.json())
+      if (!res.ok || mySeq !== scansSyncSeq) return
+      const data = await res.json()
+      if (mySeq !== scansSyncSeq || !data) return
+      if (Array.isArray(data.scans)) scans.value = data.scans
+      if (Array.isArray(data.summaries)) summaries.value = data.summaries
+      if (Array.isArray(data.teams)) {
+        teams.value = data.teams
+        if (!selectedTeamId.value && teams.value.length > 0) {
+          selectedTeamId.value = teams.value[0].id
+        }
+      }
+      scoresPublished.value = Boolean(data.scoresPublished)
+      if (data.teamMode) {
+        teamMode.sourceModuleId = data.teamMode.sourceModuleId || ''
+        teamMode.roleId = data.teamMode.roleId || ''
+      }
+      if (Array.isArray(data.availableTeamSources)) {
+        availableTeamSources.value = data.availableTeamSources
       }
     } catch {
       // Non-fatal; next update will reconcile
@@ -1098,10 +1116,11 @@ async function submitCode() {
     if (Array.isArray(payload.scans)) scans.value = payload.scans
     if (Array.isArray(payload.summaries)) summaries.value = payload.summaries
     const s = payload.scan
+    const isDistorted = s.category === 'distorted' || s.category === 'distorted_hard'
     lastFeedback.value = {
-      kind: s.category === 'true' ? 'valid' : (s.category === 'distorted' ? 'distorted' : 'quote'),
+      kind: s.category === 'true' ? 'valid' : (isDistorted ? 'distorted' : 'quote'),
       code: s.code,
-      title: s.category === 'true' ? 'Настоящий библейский стих' : (s.category === 'distorted' ? 'Искажённый стих (фейк!)' : 'Цитата известного человека'),
+      title: s.category === 'true' ? 'Настоящий библейский стих' : (isDistorted ? 'Искажённый стих (фейк!)' : 'Цитата известного человека'),
       reference: s.reference,
       text: s.text,
       flawedWord: s.flawedWord,

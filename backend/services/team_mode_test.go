@@ -1,6 +1,9 @@
 package services
 
 import (
+	"context"
+	"encoding/json"
+	"sync"
 	"testing"
 	"time"
 
@@ -46,6 +49,10 @@ func TestValidateTeamMode(t *testing.T) {
 	}}
 	if err := ValidateTeamMode(event, "quiz", TeamModeConfig{SourceModuleID: "relay", RoleID: "responder"}); err != nil {
 		t.Fatalf("valid config rejected: %v", err)
+	}
+	// Built-in standard default responder role works even when source Teams has no custom roles.
+	if err := ValidateTeamMode(event, "quiz", TeamModeConfig{SourceModuleID: "relayNoRoles", RoleID: models.DefaultResponderRoleID}); err != nil {
+		t.Fatalf("default responder role rejected: %v", err)
 	}
 	// Per-module responder mode (empty RoleID) works even when source Teams has no roles.
 	if err := ValidateTeamMode(event, "quiz", TeamModeConfig{SourceModuleID: "relayNoRoles", RoleID: ""}); err != nil {
@@ -116,6 +123,157 @@ func TestModuleScopedResponderLifecycle(t *testing.T) {
 	rights, _ = ResolveTeamAnswerRightsForModule(a, "supply-1", "bob", "")
 	if rights.IsResponder || rights.ResponderID != "" {
 		t.Fatalf("slot should be free after release: %+v", rights)
+	}
+	// Disabled team blocks both ClaimModuleResponder and ClaimTeamRole.
+	a.Status = "live"
+	a.Config.Roles = []models.TeamRole{{ID: "r1", Name: "Role 1"}}
+	a.Teams[0].Disabled = true
+	if err := ClaimModuleResponder(a, "supply-1", "anna"); err == nil {
+		t.Fatal("disabled team member should not claim module responder")
+	}
+	if err := ClaimTeamRole(a, "anna", "r1"); err == nil {
+		t.Fatal("disabled team member should not claim team role")
+	}
+}
+
+type casMemoryTeamsStore struct {
+	mu  sync.Mutex
+	act *models.TeamsActivity
+}
+
+func (s *casMemoryTeamsStore) cloneLocked() *models.TeamsActivity {
+	b, _ := json.Marshal(s.act)
+	var cp models.TeamsActivity
+	_ = json.Unmarshal(b, &cp)
+	return &cp
+}
+
+func (s *casMemoryTeamsStore) Get(_ context.Context, _, _ string) (*models.TeamsActivity, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cloneLocked(), nil
+}
+
+func (s *casMemoryTeamsStore) Create(_ context.Context, a *models.TeamsActivity) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.act = a
+	return nil
+}
+
+func (s *casMemoryTeamsStore) CompareAndSwap(_ context.Context, next *models.TeamsActivity, rev int64) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.act.Revision != rev {
+		return false, nil
+	}
+	b, _ := json.Marshal(next)
+	var cp models.TeamsActivity
+	_ = json.Unmarshal(b, &cp)
+	s.act = &cp
+	return true, nil
+}
+
+func TestConcurrentModuleResponderClaimAndNonHolderRelease(t *testing.T) {
+	a := NewTeamsActivity("event", "relay", "Relay", models.TeamsConfig{Method: "manual", Presets: []int{1}})
+	a.Teams = []models.ActivityTeam{{ID: "blue", Name: "Blue", Color: "#3B82F6"}}
+	a.Entrants = []models.TeamsEntrant{
+		{ParticipantID: "anna", Name: "Anna", TeamID: "blue"},
+		{ParticipantID: "bob", Name: "Bob", TeamID: "blue"},
+	}
+	store := &casMemoryTeamsStore{act: a}
+	svc := &TeamsActivityService{Store: store}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for _, pid := range []string{"anna", "bob"} {
+		wg.Add(1)
+		go func(id string) {
+			defer wg.Done()
+			_, err := svc.Mutate(context.Background(), "event", "relay", func(act *models.TeamsActivity) error {
+				return ClaimModuleResponder(act, "supply-1", id)
+			})
+			errs <- err
+		}(pid)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent claim failed: %v", err)
+		}
+	}
+
+	latest, _ := store.Get(context.Background(), "event", "relay")
+	winner := latest.ModuleResponders["supply-1"]["blue"]
+	if winner != "anna" && winner != "bob" {
+		t.Fatalf("unexpected responder winner: %q", winner)
+	}
+	loser := "anna"
+	if winner == "anna" {
+		loser = "bob"
+	}
+	// Non-holder release must NOT evict the current holder.
+	if _, err := svc.Mutate(context.Background(), "event", "relay", func(act *models.TeamsActivity) error {
+		return ReleaseModuleResponder(act, "supply-1", loser)
+	}); err != nil {
+		t.Fatalf("non-holder release errored: %v", err)
+	}
+	after, _ := store.Get(context.Background(), "event", "relay")
+	if got := after.ModuleResponders["supply-1"]["blue"]; got != winner {
+		t.Fatalf("non-holder release evicted winner %q -> %q", winner, got)
+	}
+}
+
+func TestDefaultResponderRoleSharedAcrossGames(t *testing.T) {
+	a := NewTeamsActivity("event", "relay", "Relay", models.TeamsConfig{Method: "manual", Presets: []int{1}})
+	a.Status = "completed"
+	a.Teams = []models.ActivityTeam{{ID: "blue", Name: "Blue", Color: "#3B82F6"}}
+	a.Entrants = []models.TeamsEntrant{
+		{ParticipantID: "anna", Name: "Anna", TeamID: "blue"},
+		{ParticipantID: "bob", Name: "Bob", TeamID: "blue"},
+	}
+
+	if err := ClaimDefaultResponder(a, "anna"); err != nil {
+		t.Fatalf("claim default responder failed: %v", err)
+	}
+	for _, gameID := range []string{"quiz-1", "simple-2", "supply-3"} {
+		rights, ok := ResolveTeamAnswerRightsForModule(a, gameID, "anna", models.DefaultResponderRoleID)
+		if !ok || !rights.IsResponder || rights.ResponderName != "Anna" {
+			t.Fatalf("game %s anna rights = %+v ok=%v", gameID, rights, ok)
+		}
+		bobRights, ok := ResolveTeamAnswerRightsForModule(a, gameID, "bob", models.DefaultResponderRoleID)
+		if !ok || bobRights.IsResponder || bobRights.ResponderName != "Anna" {
+			t.Fatalf("game %s bob rights = %+v ok=%v", gameID, bobRights, ok)
+		}
+	}
+	// Non-holder release does not clear Anna.
+	if err := ReleaseDefaultResponder(a, "bob"); err != nil {
+		t.Fatalf("non-holder release failed: %v", err)
+	}
+	if a.DefaultResponders["blue"] != "anna" {
+		t.Fatalf("non-holder release cleared anna: %+v", a.DefaultResponders)
+	}
+	// Holder release clears the slot.
+	if err := ReleaseDefaultResponder(a, "anna"); err != nil {
+		t.Fatalf("holder release failed: %v", err)
+	}
+	if a.DefaultResponders["blue"] != "" {
+		t.Fatalf("expected empty default responder, got %+v", a.DefaultResponders)
+	}
+	// Admin assignment and reset work without custom roles.
+	a.Status = "live"
+	if err := AdminAssignTeamRole(a, "blue", models.DefaultResponderRoleID, "bob"); err != nil {
+		t.Fatalf("admin assign default responder failed: %v", err)
+	}
+	if a.DefaultResponders["blue"] != "bob" {
+		t.Fatalf("expected bob assigned, got %+v", a.DefaultResponders)
+	}
+	if err := ResetTeamRoles(a, "blue"); err != nil {
+		t.Fatalf("reset roles failed: %v", err)
+	}
+	if a.DefaultResponders["blue"] != "" {
+		t.Fatalf("expected reset to clear default responder, got %+v", a.DefaultResponders)
 	}
 }
 

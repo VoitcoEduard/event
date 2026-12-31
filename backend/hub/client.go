@@ -48,6 +48,7 @@ type Client struct {
 	// player:signal message (see QuizHub.prepareTeamRights).
 	teamRights         *services.TeamAnswerRights
 	teamRightsResolved bool
+	teamRightsErr      bool
 }
 
 type quizPlayerBinding struct{ eventID, moduleID, playerID string }

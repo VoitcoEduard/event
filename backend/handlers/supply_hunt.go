@@ -224,8 +224,7 @@ func (h *Handler) broadcastSupplyHuntState(eventID, moduleID string, st models.S
 		Type:    "supply_hunt:state",
 		Payload: h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams, teamCfg),
 	}
-	h.deps.QuizHub.BroadcastToSession(moduleID, msg)
-	h.deps.QuizHub.BroadcastToEvent(eventID, msg)
+	h.deps.QuizHub.BroadcastToSessionOrEvent(moduleID, eventID, msg)
 }
 
 func (h *Handler) GetSupplyHuntState(w http.ResponseWriter, r *http.Request) {
@@ -323,21 +322,6 @@ func (h *Handler) PlayerScanSupplyHuntCard(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	card, found, err := supplyhunt.Lookup(code)
-	if err != nil {
-		writeRequestError(w, err, http.StatusInternalServerError)
-		return
-	}
-	if !found {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusNotFound)
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"error": "unknown_code",
-			"code":  code,
-		})
-		return
-	}
-
 	unlock := lockSupplyHunt(moduleID)
 	defer unlock()
 
@@ -381,12 +365,23 @@ func (h *Handler) PlayerScanSupplyHuntCard(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	card, found, err := supplyhunt.Lookup(code)
+	if err != nil {
+		writeRequestError(w, err, http.StatusInternalServerError)
+		return
+	}
+	if !found {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"error": "unknown_code",
+			"code":  code,
+		})
+		return
+	}
+
 	st := decodeSupplyHuntState(module)
 	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
-	teamNames := make(map[string]string, len(teams))
-	for _, t := range teams {
-		teamNames[t.ID] = t.Name
-	}
 
 	for _, existing := range st.Scans {
 		if existing.Code == code {
@@ -395,7 +390,6 @@ func (h *Handler) PlayerScanSupplyHuntCard(w http.ResponseWriter, r *http.Reques
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"error":     "duplicate_code",
 				"code":      code,
-				"teamName":  teamNames[existing.TeamID],
 				"isOwnTeam": existing.TeamID == rights.TeamID,
 			})
 			return
@@ -876,12 +870,16 @@ func (h *Handler) PublishSupplyHuntScores(w http.ResponseWriter, r *http.Request
 	now := time.Now().UTC()
 	entries := make([]models.ScoreEntry, 0, len(summaries))
 	for _, row := range summaries {
+		category := models.ScoreCategoryBase
+		if row.Score < 0 {
+			category = models.ScoreCategoryPenalty
+		}
 		entries = append(entries, models.ScoreEntry{
 			ID:        fmt.Sprintf("supply_hunt:%s:%s:team:%s", eventID, moduleID, row.TeamID),
 			EventID:   eventID,
 			ModuleID:  moduleID,
 			TeamID:    row.TeamID,
-			Category:  models.ScoreCategoryBase,
+			Category:  category,
 			Points:    float64(row.Score),
 			Reason:    fmt.Sprintf("Охота за припасами (%d верных, %d искажённых, %d цитат)", row.ValidCount, row.DistortedCount, row.QuoteCount),
 			CreatedAt: now,

@@ -3,6 +3,7 @@ package hub
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"maps"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/user/go-expo-sample/backend/auth"
 	"github.com/user/go-expo-sample/backend/database"
+	"github.com/user/go-expo-sample/backend/mljudge"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
 	"github.com/user/go-expo-sample/backend/scoring"
@@ -97,6 +99,15 @@ type QuizHub struct {
 	simpleQuizTimers          map[string]*time.Timer
 	simpleQuizTimerGeneration map[string]uint64
 
+	mlProvider      mljudge.Provider
+	mlCache         *mljudge.TieredCache
+	aiJudgeQueue    chan simpleQuizAIJob
+	aiJudgeCtx      context.Context
+	aiJudgeCancel   context.CancelFunc
+	aiJudgeInflight map[string]*simpleQuizAIInflight
+	aiJudgeMu       sync.Mutex
+	aiJudgeStarted  bool
+
 	allowGameStart func() (bool, string, int)
 
 	mu sync.RWMutex
@@ -160,6 +171,8 @@ type Dependencies struct {
 	Events         *services.EventService
 	Teams          *database.TeamRepository
 	QuizResults    *services.QuizResultService
+	MLProvider     mljudge.Provider
+	MLCache        *mljudge.TieredCache
 }
 
 // ActiveUser resolves an active authenticated user from a session token.
@@ -267,6 +280,10 @@ func NewQuizHub(deps Dependencies) *QuizHub {
 	if identity == nil && deps.DB != nil {
 		identity = deps.DB
 	}
+	mlCache := deps.MLCache
+	if mlCache == nil && deps.MLProvider != nil {
+		mlCache = mljudge.NewTieredCache(nil)
+	}
 	h := &QuizHub{
 		db:                        deps.DB,
 		playerIdentity:            identity,
@@ -279,6 +296,8 @@ func NewQuizHub(deps Dependencies) *QuizHub {
 		simpleQuizUndo:            make(map[string]map[string][]simpleQuizUndoEntry),
 		simpleQuizTimers:          make(map[string]*time.Timer),
 		simpleQuizTimerGeneration: make(map[string]uint64),
+		mlProvider:                deps.MLProvider,
+		mlCache:                   mlCache,
 	}
 	if deps.Events != nil {
 		h.eventByModule = deps.Events.GetByModule
@@ -317,6 +336,7 @@ func (h *QuizHub) Shutdown() {
 		clients = append(clients, client)
 	}
 	h.mu.Unlock()
+	h.stopSimpleQuizAIJudge()
 	for _, client := range clients {
 		if client.conn != nil {
 			_ = client.conn.Close()
@@ -782,6 +802,7 @@ func (h *QuizHub) prepareTeamRights(client *Client) {
 	if sourceModuleID == "" || eventID == "" {
 		client.teamRights = nil
 		client.teamRightsResolved = false
+		client.teamRightsErr = false
 		return
 	}
 	if h.db == nil || client.PlayerID == "" {
@@ -790,10 +811,16 @@ func (h *QuizHub) prepareTeamRights(client *Client) {
 	}
 	client.teamRights = nil
 	client.teamRightsResolved = false
+	client.teamRightsErr = false
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	activity, err := h.db.TeamsActivity(ctx, eventID, sourceModuleID)
 	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			client.teamRightsResolved = true
+			return
+		}
+		client.teamRightsErr = true
 		return
 	}
 	if rights, ok := services.ResolveTeamAnswerRightsForModule(activity, client.ModuleID, client.PlayerID, roleID); ok {
@@ -916,17 +943,40 @@ func (h *QuizHub) BroadcastScreenState(eventID string, state interface{}) {
 }
 
 func (h *QuizHub) BroadcastToEvent(eventID string, message interface{}) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
 	jsonMsg, err := json.Marshal(message)
 	if err != nil {
 		log.Println("Error marshalling broadcast message:", err)
 		return
 	}
 
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	for client := range h.clients {
 		if client.EventID == eventID {
+			select {
+			case client.send <- jsonMsg:
+			default:
+				close(client.send)
+				delete(h.clients, client)
+			}
+		}
+	}
+}
+
+// BroadcastToSessionOrEvent delivers a single marshaled message to every client
+// matching either moduleID or eventID without double-delivering to clients that
+// match both.
+func (h *QuizHub) BroadcastToSessionOrEvent(moduleID, eventID string, message interface{}) {
+	jsonMsg, err := json.Marshal(message)
+	if err != nil {
+		log.Println("Error marshalling broadcast message:", err)
+		return
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for client := range h.clients {
+		if (moduleID != "" && client.ModuleID == moduleID) || (eventID != "" && client.EventID == eventID) {
 			select {
 			case client.send <- jsonMsg:
 			default:
