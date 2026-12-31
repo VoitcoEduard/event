@@ -852,14 +852,14 @@
 .color-0 .answer-shape-chip { background: #312b3d; color: #cab8eb; }
 .color-1 .answer-shape-chip { background: #26334c; color: #9db9fb; }
 .color-2 .answer-shape-chip { background: #3a3122; color: #f0c980; }
-.color-3 .answer-shape-chip { background: #3a2f24; color: #ebb98a; }
+.color-3 .answer-shape-chip { background: #233229; color: #92cfa8; }
 .color-true .answer-shape-chip { background: #233229; color: #92cfa8; }
 .color-false .answer-shape-chip { background: #3b2629; color: #eea3ab; }
 
 .dist-bar-fill.color-0 { background-color: #cab8eb; }
 .dist-bar-fill.color-1 { background-color: #4c7cf0; }
 .dist-bar-fill.color-2 { background-color: #f0c980; }
-.dist-bar-fill.color-3 { background-color: #ebb98a; }
+.dist-bar-fill.color-3 { background-color: #92cfa8; }
 .dist-bar-fill.color-true { background-color: #92cfa8; }
 .dist-bar-fill.color-false { background-color: #eea3ab; }
 

@@ -1372,8 +1372,8 @@ html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-
   color: var(--app-amber-ink) !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-3 .answer-shape-chip {
-  background: var(--app-peach-bg) !important;
-  color: var(--app-peach-ink) !important;
+  background: var(--app-mint-bg) !important;
+  color: var(--app-mint-ink) !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-true .answer-shape-chip {
   background: var(--app-mint-bg) !important;
