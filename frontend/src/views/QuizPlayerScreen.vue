@@ -963,6 +963,7 @@ onMounted(async () => {
             serverTotalQuestions.value = payload.totalQuestions
         }
 		if (newState === States.LOBBY && payload.reset === true) {
+			const keepFinishedScreen = state.value === States.FINISHED && !isQuickGameContext.value
 			countdown.stop()
 			revealCountdown.stop()
 			autoAdvance.value = false
@@ -972,9 +973,6 @@ onMounted(async () => {
 			confirmSelectionTimeout = null
 			currentRunId.value = ''
 			currentQuestionIndex.value = 0
-			score.value = 0
-			streak.value = 0
-			rank.value = 0
 			hasSubmitted.value = false
 			teamAnswered.value = false
 			pendingAnswerId.value = null
@@ -991,9 +989,15 @@ onMounted(async () => {
 			requestedBatchIndexes.clear()
 			cacheRunId = ''
 			questionCacheVersion.value++
-			joined.value = false
 			hasOpenedOnce = false
 			quizWS.disconnect()
+			if (keepFinishedScreen) {
+				return
+			}
+			score.value = 0
+			streak.value = 0
+			rank.value = 0
+			joined.value = false
 			transition(States.LOBBY, payload, { authoritative: true })
 			return
 		}

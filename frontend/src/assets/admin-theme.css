@@ -1548,30 +1548,55 @@ html[data-admin-appearance="true"] .quiz-host-screen .host-back-link:hover {
 html[data-admin-appearance="true"] .quiz-host-screen :is(.host-topbar-context, .lobby-start-hint) {
   color: var(--admin-text-muted) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen :is(.leaderboard-container, .final-container) {
-  color-scheme: only dark;
-  color: #ffffff !important;
-}
 html[data-admin-appearance="true"] .quiz-host-screen :is(.lb-trophy, .final-trophy, .fp-crown) {
-  color: #FFD700 !important;
+  color: #b45309 !important;
+  filter: none !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen :is(.lb-badge-1, .fp-first .fp-avatar) {
-  color: #FFD700 !important;
+  background: #fef3c7 !important;
+  color: #92400e !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen :is(.lb-badge-2, .fp-second .fp-avatar) {
-  color: #E2E8F0 !important;
+  background: #e2e8f0 !important;
+  color: #334155 !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen :is(.lb-badge-3, .fp-third .fp-avatar) {
-  color: #F59E0B !important;
+  background: #ffedd5 !important;
+  color: #9a3412 !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen :is(.lb-subtitle, .final-subtitle) {
-  color: #CBD5E1 !important;
+html[data-admin-appearance="true"] .quiz-host-screen :is(.fp-first, .fp-second, .fp-third) .fp-avatar {
+  background: transparent !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen :is(.lb-player-name, .fp-name, .final-rest-name) {
-  color: #ffffff !important;
+html[data-admin-appearance="true"]:not([data-admin-theme="dark"]) .quiz-host-screen .fp-block {
+  box-shadow: 0 4px 14px -6px rgba(20, 33, 61, 0.25) !important;
 }
-html[data-admin-appearance="true"] .quiz-host-screen :is(.final-rest-rank, .final-rest-score) {
-  color: #CBD5E1 !important;
+html[data-admin-appearance="true"] .quiz-host-screen .final-rest-row {
+  background: var(--admin-surface) !important;
+  border-color: var(--admin-border) !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .final-rest-rank {
+  color: var(--admin-text-dim) !important;
+}
+html[data-admin-appearance="true"] .quiz-host-screen .final-rest-score {
+  color: var(--admin-success) !important;
+}
+html[data-admin-appearance="true"][data-admin-theme="dark"] .quiz-host-screen :is(.lb-trophy, .final-trophy, .fp-crown) {
+  color: #f0c980 !important;
+}
+html[data-admin-appearance="true"][data-admin-theme="dark"] .quiz-host-screen :is(.lb-badge-1, .fp-first .fp-avatar) {
+  background: #3a3122 !important;
+  color: #f0c980 !important;
+}
+html[data-admin-appearance="true"][data-admin-theme="dark"] .quiz-host-screen :is(.lb-badge-2, .fp-second .fp-avatar) {
+  background: #383c44 !important;
+  color: #e2e6ee !important;
+}
+html[data-admin-appearance="true"][data-admin-theme="dark"] .quiz-host-screen :is(.lb-badge-3, .fp-third .fp-avatar) {
+  background: #3a2f24 !important;
+  color: #ebb98a !important;
+}
+html[data-admin-appearance="true"][data-admin-theme="dark"] .quiz-host-screen :is(.fp-first, .fp-second, .fp-third) .fp-avatar {
+  background: transparent !important;
 }
 
 html[data-admin-appearance="true"] .screen-manager :is(.canvas, .canvas-content, .slide-preview, .element-preview, .screensaver-preview) {
