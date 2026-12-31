@@ -112,6 +112,17 @@ type SimpleQuizPlayerResult struct {
 	PerQuestion   []SimpleQuizPerQuestionResult `json:"perQuestion"`
 }
 
+// SimpleQuizTeamResult is one team's row in a team-mode publication: the
+// team acts as a single user, so its per-question verdicts are merged from
+// whichever responders submitted its answers.
+type SimpleQuizTeamResult struct {
+	TeamID      string                        `json:"teamId"`
+	Nickname    string                        `json:"nickname"`
+	Color       string                        `json:"color,omitempty"`
+	TotalScore  int                           `json:"totalScore"`
+	PerQuestion []SimpleQuizPerQuestionResult `json:"perQuestion"`
+}
+
 type SimpleQuizPublishedSnapshot struct {
 	Version     int                      `json:"version"`
 	PublishedAt time.Time                `json:"publishedAt"`
@@ -223,6 +234,88 @@ type SimpleQuizGradingProgress struct {
 	Graded        int `json:"graded"`
 	Ungraded      int `json:"ungraded"`
 	ReviewLater   int `json:"reviewLater"`
+}
+
+// TeamResults aggregates the published per-player rows into one row per
+// team. A team's verdict/points for a question come from the answering
+// responder's published row for that question, so responder handoffs merge
+// into one team row. Known teams without answers still get a zero row;
+// disabled known teams are listed only when they actually answered.
+// Returns nil when there is nothing to show.
+func (s *SimpleQuizPublishedSnapshot) TeamResults(answers []SimpleQuizAnswer, questionCount int, known []ActivityTeam) []SimpleQuizTeamResult {
+	if s == nil {
+		return nil
+	}
+	if questionCount <= 0 {
+		for _, p := range s.Players {
+			if len(p.PerQuestion) > questionCount {
+				questionCount = len(p.PerQuestion)
+			}
+		}
+	}
+	byPlayer := make(map[string]*SimpleQuizPlayerResult, len(s.Players))
+	for i := range s.Players {
+		byPlayer[s.Players[i].PlayerID] = &s.Players[i]
+	}
+	rows := make(map[string]*SimpleQuizTeamResult)
+	blankRow := func(teamID string) *SimpleQuizTeamResult {
+		row, ok := rows[teamID]
+		if ok {
+			return row
+		}
+		row = &SimpleQuizTeamResult{
+			TeamID:      teamID,
+			PerQuestion: make([]SimpleQuizPerQuestionResult, questionCount),
+		}
+		for i := range row.PerQuestion {
+			row.PerQuestion[i] = SimpleQuizPerQuestionResult{QuestionIndex: i, Verdict: SimpleQuizVerdictMissing}
+		}
+		rows[teamID] = row
+		return row
+	}
+	for _, team := range known {
+		if team.ID == "" || team.Disabled {
+			continue
+		}
+		row := blankRow(team.ID)
+		row.Nickname = team.Name
+		row.Color = team.Color
+	}
+	for _, answer := range answers {
+		if answer.TeamID == "" || answer.QuestionIndex < 0 {
+			continue
+		}
+		row := blankRow(answer.TeamID)
+		if answer.QuestionIndex >= len(row.PerQuestion) {
+			continue
+		}
+		playerRow, ok := byPlayer[answer.PlayerID]
+		if !ok || answer.QuestionIndex >= len(playerRow.PerQuestion) {
+			continue
+		}
+		row.PerQuestion[answer.QuestionIndex] = playerRow.PerQuestion[answer.QuestionIndex]
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	out := make([]SimpleQuizTeamResult, 0, len(rows))
+	for _, row := range rows {
+		total := 0
+		for _, per := range row.PerQuestion {
+			total += per.PointsEarned
+		}
+		row.TotalScore = total
+		out = append(out, *row)
+	}
+	for i := 0; i < len(out); i++ {
+		for j := i + 1; j < len(out); j++ {
+			if out[j].TotalScore > out[i].TotalScore ||
+				(out[j].TotalScore == out[i].TotalScore && out[j].Nickname < out[i].Nickname) {
+				out[i], out[j] = out[j], out[i]
+			}
+		}
+	}
+	return out
 }
 
 func (s *SimpleQuizSession) ComputeWorkingResults() []SimpleQuizPlayerResult {

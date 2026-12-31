@@ -921,7 +921,11 @@
       "points": "Баллы",
       "leaderboard": "Таблица",
       "published": "Результаты!",
-      "listen_audio": "Слушайте аудио"
+      "listen_audio": "Слушайте аудио",
+      "home": "На главный экран",
+      "details": "Показать мои ответы",
+      "hide_details": "Скрыть ответы",
+      "place": "{rank} место"
     },
     "judge": {
       "title": "Судья",

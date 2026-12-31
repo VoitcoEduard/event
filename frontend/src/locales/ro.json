@@ -921,7 +921,11 @@
       "points": "Puncte",
       "leaderboard": "Clasament",
       "published": "Rezultate publicate!",
-      "listen_audio": "Ascultă sunetul"
+      "listen_audio": "Ascultă sunetul",
+      "home": "Înapoi acasă",
+      "details": "Arată răspunsurile mele",
+      "hide_details": "Ascunde răspunsurile",
+      "place": "Locul {rank}"
     },
     "judge": {
       "title": "Arbitru",

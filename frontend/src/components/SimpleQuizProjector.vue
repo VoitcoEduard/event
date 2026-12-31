@@ -679,7 +679,11 @@ const refresh = async () => {
     if (s.status === 'results_published' || s.status === 'completed') {
       const r = await simpleQuizApi.results(props.eventId, activeModuleId, { view: 'projector' })
       if (unmounted || reqSeq !== refreshSeq || props.moduleId !== activeModuleId) return
-      leaderboard.value = r.published?.players || []
+      // In team mode teams are the actors on the podium, not the
+      // individual responders who submitted their answers.
+      leaderboard.value = Array.isArray(r.teams) && r.teams.length
+        ? r.teams.map(team => ({ playerId: team.teamId, nickname: team.nickname || team.teamId, totalScore: team.totalScore }))
+        : r.published?.players || []
     } else {
       leaderboard.value = []
     }

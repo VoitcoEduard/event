@@ -921,7 +921,11 @@
       "points": "Points",
       "leaderboard": "Leaderboard",
       "published": "Results are out!",
-      "listen_audio": "Listen to the audio"
+      "listen_audio": "Listen to the audio",
+      "home": "Back to home",
+      "details": "Show my answers",
+      "hide_details": "Hide answers",
+      "place": "Place {rank}"
     },
     "judge": {
       "title": "Judge workspace",

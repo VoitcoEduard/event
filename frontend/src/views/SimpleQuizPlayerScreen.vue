@@ -13,6 +13,10 @@
       <div class="lobby-content"><div class="loader"></div></div>
     </div>
 
+    <div v-else-if="leaving" class="state-container lobby-container">
+      <div class="lobby-content"><div class="loader"></div></div>
+    </div>
+
     <div v-else-if="!identity" class="state-container name-entry-container">
       <h1 class="logo">{{ $t('simple_quiz.player.logo') }}</h1>
       <div class="card">
@@ -104,30 +108,51 @@
     <div v-else-if="status === 'results_published' || status === 'completed'" class="state-container sq-results">
       <div class="sq-results-card">
         <h2>{{ $t('simple_quiz.player.published') }}</h2>
-        <div v-if="me" class="sq-me">
-          <div class="sq-me-name">{{ me.nickname }}</div>
-          <div class="sq-me-score">{{ me.totalScore }} {{ $t('simple_quiz.player.points') }}</div>
-        </div>
-        <div class="sq-table">
-          <div v-for="(row, qi) in me?.perQuestion || []" :key="qi" class="sq-row">
-            <span class="sq-qnum">Q{{ qi + 1 }}</span>
-            <span class="sq-verdict" :class="row.verdict">{{ verdictLabel(row.verdict) }}</span>
-            <span class="sq-pts">+{{ row.pointsEarned }}</span>
+        <div v-if="headline" class="sq-me">
+          <div>
+            <div class="sq-me-name">
+              <span v-if="headline.color" class="sq-team-dot" :style="{ background: headline.color }" aria-hidden="true"></span>
+              {{ headline.name }}
+            </div>
+            <div v-if="headline.place" class="sq-place">{{ $t('simple_quiz.player.place', { rank: headline.place }) }}</div>
           </div>
+          <div class="sq-me-score">{{ headline.score }} {{ $t('simple_quiz.player.points') }}</div>
         </div>
         <h3>{{ $t('simple_quiz.player.leaderboard') }}</h3>
-        <div class="sq-table">
-          <div v-for="(p, i) in leaderboard" :key="p.playerId" class="sq-row" :class="{ mine: p.playerId === identity?.playerId }">
+        <div class="sq-table sq-leaderboard">
+          <div v-for="(row, i) in leaderboardRows" :key="row.key" class="sq-row" :class="{ mine: row.mine }">
             <span class="sq-qnum">{{ i + 1 }}</span>
-            <span class="sq-name">{{ p.nickname }}</span>
-            <span class="sq-pts">{{ p.totalScore }}</span>
+            <span v-if="row.color" class="sq-team-dot" :style="{ background: row.color }" aria-hidden="true"></span>
+            <span class="sq-name">{{ row.name }}</span>
+            <span class="sq-pts">{{ row.score }}</span>
           </div>
         </div>
-        <div v-if="revealedAnswers.length" class="sq-revealed-list">
-          <div v-for="r in revealedAnswers" :key="r.index" class="sq-rev">
-            <strong>Q{{ r.index + 1 }}:</strong> {{ r.text }}
+        <button
+          v-if="headline?.perQuestion?.length || revealedAnswers.length"
+          type="button"
+          class="sq-details-btn"
+          :aria-expanded="showDetails"
+          @click="showDetails = !showDetails"
+        >
+          {{ showDetails ? $t('simple_quiz.player.hide_details') : $t('simple_quiz.player.details') }}
+        </button>
+        <div v-if="showDetails" class="sq-details">
+          <div class="sq-table">
+            <div v-for="(row, qi) in headline?.perQuestion || []" :key="qi" class="sq-row">
+              <span class="sq-qnum">Q{{ qi + 1 }}</span>
+              <span class="sq-verdict" :class="row.verdict">{{ verdictLabel(row.verdict) }}</span>
+              <span class="sq-pts">+{{ row.pointsEarned }}</span>
+            </div>
+          </div>
+          <div v-if="revealedAnswers.length" class="sq-revealed-list">
+            <div v-for="r in revealedAnswers" :key="r.index" class="sq-rev">
+              <strong>Q{{ r.index + 1 }}:</strong> {{ r.text }}
+            </div>
           </div>
         </div>
+        <button type="button" class="sq-home-btn" @click="goHome">
+          {{ $t('simple_quiz.player.home') }}
+        </button>
       </div>
     </div>
 
@@ -146,7 +171,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '../locale.js'
 import { quizWS } from '../services/websocket'
@@ -159,6 +184,12 @@ import { getUserId, getUserName, setUserName, getParticipantSecret } from '../ut
 
 const { locale, t } = useI18n()
 const route = useRoute()
+let router = null
+try {
+  router = typeof useRouter === 'function' ? useRouter() : null
+} catch {
+  router = null
+}
 const eventId = route.params.eventId
 const moduleId = route.params.moduleId
 
@@ -185,11 +216,62 @@ const draft = ref('')
 const me = ref(null)
 const teamSourceModuleId = ref('')
 const teamRoleId = ref('')
-const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, myName: tmMyName, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
+const { hasTeam: tmHasTeam, teamId: tmTeamId, teamName: tmTeamName, teamColor: tmTeamColor, myName: tmMyName, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
 const leaderboard = ref([])
+const teamResults = ref([])
 const revealedAnswers = ref([])
+const showDetails = ref(false)
+const leaving = ref(false)
 
 const questionImage = computed(() => question.value?.imageId ? getImageUrl(question.value.imageId) : null)
+
+// In team mode the team is the actor: headline and leaderboard speak for
+// the team row, not for whichever phone submitted its answers.
+const myTeamRow = computed(() => {
+  if (!tmTeamId.value || !teamResults.value.length) return null
+  return teamResults.value.find(row => row.teamId === tmTeamId.value) || null
+})
+
+const leaderboardRows = computed(() => {
+  if (teamResults.value.length) {
+    return teamResults.value.map(row => ({
+      key: `team:${row.teamId}`,
+      name: row.nickname || row.teamId,
+      color: row.color || '',
+      score: row.totalScore,
+      mine: Boolean(myTeamRow.value && row.teamId === myTeamRow.value.teamId),
+    }))
+  }
+  return leaderboard.value.map(p => ({
+    key: `player:${p.playerId}`,
+    name: p.nickname,
+    color: '',
+    score: p.totalScore,
+    mine: p.playerId === identity.value?.playerId,
+  }))
+})
+
+const headline = computed(() => {
+  if (myTeamRow.value) {
+    const place = teamResults.value.findIndex(row => row.teamId === myTeamRow.value.teamId) + 1
+    return {
+      name: myTeamRow.value.nickname || myTeamRow.value.teamId,
+      color: myTeamRow.value.color || '',
+      score: myTeamRow.value.totalScore,
+      place: place > 0 ? place : null,
+      perQuestion: myTeamRow.value.perQuestion || [],
+    }
+  }
+  if (!me.value) return null
+  const place = leaderboard.value.findIndex(p => p.playerId === identity.value?.playerId) + 1
+  return {
+    name: me.value.nickname,
+    color: '',
+    score: me.value.totalScore,
+    place: place > 0 ? place : null,
+    perQuestion: me.value.perQuestion || [],
+  }
+})
 
 const revealedAnswerFontSize = computed(() => {
   const len = (question.value?.correctAnswer || '').length
@@ -224,9 +306,39 @@ const clearIdentity = () => {
   draft.value = ''
   me.value = null
   leaderboard.value = []
+  teamResults.value = []
   revealedAnswers.value = []
   try { localStorage.removeItem(storageKey.value) } catch {  }
   quizWS.disconnect()
+}
+
+const isQuickGameContext = computed(() => {
+  if (route.query?.quick === '1') return true
+  try {
+    const stored = JSON.parse(sessionStorage.getItem('currentEvent') || 'null')
+    return stored?.id === eventId && stored?.kind === 'quick_game'
+  } catch {
+    return false
+  }
+})
+
+const goHome = () => {
+  quizWS.disconnect()
+  const home = isQuickGameContext.value ? '/' : { path: '/event', query: { id: eventId } }
+  if (router) {
+    void router.push(home)
+  } else if (typeof window !== 'undefined') {
+    window.location.href = home === '/' ? '/' : `/event?id=${encodeURIComponent(eventId)}`
+  }
+}
+
+// The session ended (host stopped the game): leave gracefully to the
+// player home instead of dropping back onto the nickname entry form.
+const leaveToHome = () => {
+  if (leaving.value) return
+  leaving.value = true
+  clearIdentity()
+  goHome()
 }
 
 const verdictLabel = (v) => {
@@ -322,7 +434,7 @@ const refresh = async () => {
     const s = await simpleQuizApi.state(eventId, moduleId, { view: 'player', playerId: activePlayer.playerId, secret: activePlayer.secret })
     if (stopped || reqSeq !== refreshSeq || identity.value?.playerId !== activePlayer.playerId) return
     if (!s || s.status === 'inactive') {
-      clearIdentity()
+      leaveToHome()
       return
     }
     const prevIndex = hasLoadedState ? currentIndex.value : -1
@@ -364,6 +476,7 @@ const refreshResults = async (reqSeq, activePlayer) => {
     const r = await simpleQuizApi.results(eventId, moduleId, { view: 'player', playerId: activePlayer.playerId, secret: activePlayer.secret })
     if (stopped || reqSeq !== refreshSeq || identity.value?.playerId !== activePlayer.playerId) return
     leaderboard.value = r.published?.players || []
+    teamResults.value = Array.isArray(r.teams) ? r.teams : []
     me.value = r.me || leaderboard.value.find(p => p.playerId === activePlayer.playerId) || null
     const mine = r.myAnswers || []
     void mine
@@ -535,7 +648,12 @@ onUnmounted(() => {
 .sq-answered-meta p { margin: 0; font-size: clamp(0.95rem, 1.4vw, 1.2rem); }
 .sq-results { align-items: stretch; }
 .sq-results-card { background: var(--app-card); border: 1px solid var(--app-border); border-radius: var(--app-radius-md); padding: 20px; max-width: 640px; width: 100%; margin: 0 auto; box-shadow: var(--app-shadow-soft); }
-.sq-me { display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 800; margin: 12px 0; }
+.sq-me { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 1.15rem; font-weight: 800; margin: 12px 0; }
+.sq-me-name { display: flex; align-items: center; gap: 8px; }
+.sq-place { font-size: 0.9rem; font-weight: 700; color: var(--app-muted); margin-top: 2px; }
+.sq-team-dot { width: 12px; height: 12px; border-radius: 999px; flex: none; border: 1px solid var(--app-border-strong); }
+.sq-details-btn { width: 100%; background: var(--app-surface); color: var(--app-ink); border: 1px solid var(--app-border-strong); padding: 10px 14px; border-radius: 999px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin: 4px 0 12px; }
+.sq-home-btn { width: 100%; background: var(--app-accent); color: #ffffff; font-weight: 800; font-size: 1rem; padding: 12px; border-radius: 999px; border: none; cursor: pointer; box-shadow: var(--app-shadow-btn); margin-top: 8px; }
 .sq-table { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
 .sq-row { display: flex; gap: 10px; align-items: center; background: var(--app-surface); border: 1px solid var(--app-border); padding: 10px 12px; border-radius: 8px; }
 .sq-row.mine { border-color: var(--app-accent); background: var(--app-accent-soft); }

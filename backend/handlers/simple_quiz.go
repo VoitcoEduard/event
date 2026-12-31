@@ -1136,7 +1136,7 @@ func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Quiz hub not initialized", http.StatusInternalServerError)
 		return
 	}
-	_, moduleID := simpleQuizIDs(r)
+	eventID, moduleID := simpleQuizIDs(r)
 	s := hub.GetSimpleQuiz(moduleID)
 	if s == nil {
 		http.Error(w, "No session", http.StatusNotFound)
@@ -1152,6 +1152,21 @@ func (h *Handler) GetSimpleQuizResults(w http.ResponseWriter, r *http.Request) {
 		"published":        s.Published,
 		"publishedVersion": s.PublishedVer,
 		"gradingComplete":  s.GradingComplete(),
+	}
+	// In team mode teams act as single users in the results: expose one
+	// aggregated row per team (names/colors resolved from the source
+	// Teams activity) alongside the per-responder published rows.
+	if s.Published != nil && s.Published.TeamMode {
+		var known []models.ActivityTeam
+		if h.deps.DB != nil && s.TeamSourceModuleID != "" {
+			if activity, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, s.TeamSourceModuleID); err == nil && activity != nil {
+				known = activity.Teams
+			}
+		}
+		if teams := s.Published.TeamResults(s.Answers, len(s.Questions), known); teams != nil {
+			resp["teams"] = teams
+			resp["teamMode"] = true
+		}
 	}
 	if view == "host" || view == "judge" {
 		if view == "judge" {

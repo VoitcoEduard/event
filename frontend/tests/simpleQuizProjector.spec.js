@@ -248,6 +248,38 @@ describe('SimpleQuizProjector', () => {
     expect(rows[0].text()).toContain('4')
   })
 
+  it('shows teams instead of responders on the results podium in team mode', async () => {
+    mockSimpleQuizApi.state.mockResolvedValue({
+      title: 'Team Quiz',
+      status: 'results_published',
+      currentIndex: 2,
+      total: 3,
+      players: 4
+    })
+    mockSimpleQuizApi.results.mockResolvedValue({
+      teamMode: true,
+      teams: [
+        { teamId: 'blue', nickname: 'Blue Team', totalScore: 300 },
+        { teamId: 'red', nickname: 'Red Team', totalScore: 200 },
+        { teamId: 'green', nickname: 'Green Team', totalScore: 150 }
+      ],
+      published: {
+        players: [
+          { playerId: 'p1', nickname: 'Alice (responder)', totalScore: 300 },
+          { playerId: 'p2', nickname: 'Bob (responder)', totalScore: 200 }
+        ]
+      }
+    })
+
+    wrapper = mount(SimpleQuizProjector, mountOpts)
+    await flushPromises()
+
+    expect(wrapper.find('.sq-podium-1').text()).toContain('Blue Team')
+    expect(wrapper.find('.sq-podium-2').text()).toContain('Red Team')
+    expect(wrapper.find('.sq-podium-3').text()).toContain('Green Team')
+    expect(wrapper.text()).not.toContain('(responder)')
+  })
+
   it('advances admin-only play_all sequence, marks all replayed clips on repeat, and ignores stale pending commands on lock', async () => {
     mockSimpleQuizApi.state.mockResolvedValue({
       title: 'Admin Audio',

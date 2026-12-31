@@ -5,7 +5,7 @@ import SimpleQuizPlayerScreen from '../src/views/SimpleQuizPlayerScreen.vue'
 import SimpleQuizHostScreen from '../src/views/SimpleQuizHostScreen.vue'
 import SimpleQuizProjector from '../src/components/SimpleQuizProjector.vue'
 
-const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockTeamsActivity, mockUtils, mockToastSuccess, mockConfirm } = vi.hoisted(() => {
+const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockTeamsActivity, mockUtils, mockToastSuccess, mockConfirm, mockRouter } = vi.hoisted(() => {
   const wsHandlers = new Map()
   const mockQuizWS = {
     on: vi.fn((type, fn) => {
@@ -61,11 +61,13 @@ const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockTeamsActivity, mockUtils,
   }
   const mockToastSuccess = vi.fn()
   const mockConfirm = vi.fn(() => Promise.resolve(true))
-  return { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockTeamsActivity, mockUtils, mockToastSuccess, mockConfirm }
+  const mockRouter = { push: vi.fn(() => Promise.resolve()), replace: vi.fn(() => Promise.resolve()) }
+  return { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockTeamsActivity, mockUtils, mockToastSuccess, mockConfirm, mockRouter }
 })
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { eventId: 'e1', moduleId: 'm1' }, query: { token: 'judge-tok' } }),
+  useRouter: () => mockRouter,
 }))
 
 vi.mock('vue-i18n', () => ({
@@ -118,7 +120,10 @@ beforeEach(() => {
   mockQuizWS.clearHandlers.mockClear()
   mockConfirm.mockReset()
   mockConfirm.mockResolvedValue(true)
+  mockRouter.push.mockClear()
+  mockRouter.replace.mockClear()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 afterEach(() => {
@@ -324,7 +329,10 @@ describe('SimpleQuiz bug and race fixes', () => {
     mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'inactive' })
     mockQuizWS.emit('simple:state', {})
     await flushPromises()
-    expect(wrapper.find('.name-entry-container').exists()).toBe(true)
+    // Session stopped by the host: leave to the player home, do not drop
+    // the player back onto the nickname entry form.
+    expect(mockRouter.push).toHaveBeenCalledWith({ path: '/event', query: { id: 'e1' } })
+    expect(wrapper.find('.name-entry-container').exists()).toBe(false)
     expect(localStorage.getItem('sq-identity:e1:m1')).toBeNull()
   })
 
@@ -763,5 +771,110 @@ describe('SimpleQuiz bug and race fixes', () => {
 
     expect(mockUtils.setUserName).toHaveBeenCalledWith('Новый')
     expect(wrapper.find('.nickname-display').text()).toBe('Новый')
+  })
+
+  it('SimpleQuizPlayerScreen shows team results as the actor and keeps per-question details collapsed until asked', async () => {
+    localStorage.setItem('sq-identity:e1:m1', JSON.stringify({ playerId: 'p1', secret: 'sec1', nickname: 'Катя' }))
+    mockSimpleQuizApi.join.mockResolvedValue({ playerId: 'p1', secret: 'sec1', nickname: 'Катя', reconnected: true })
+    mockTeamsActivity.state.mockResolvedValue({
+      myTeamId: 'blue',
+      myName: 'Катя',
+      isDefaultResponder: false,
+      teams: [
+        { id: 'blue', name: 'Blue Team', color: '#3B82F6', roleSlots: [] },
+        { id: 'red', name: 'Red Team', color: '#EF4444', roleSlots: [] },
+      ],
+    })
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'results_published',
+      currentIndex: 2,
+      total: 3,
+      teamSourceModuleId: 'teams-1',
+      teamRoleId: '',
+    })
+    mockSimpleQuizApi.results.mockResolvedValue({
+      teamMode: true,
+      teams: [
+        { teamId: 'blue', nickname: 'Blue Team', color: '#3B82F6', totalScore: 15, perQuestion: [
+          { questionIndex: 0, verdict: 'right', pointsEarned: 10 },
+          { questionIndex: 1, verdict: 'wrong', pointsEarned: 0 },
+          { questionIndex: 2, verdict: 'missing', pointsEarned: 0 },
+        ] },
+        { teamId: 'red', nickname: 'Red Team', color: '#EF4444', totalScore: 7, perQuestion: [
+          { questionIndex: 0, verdict: 'missing', pointsEarned: 0 },
+          { questionIndex: 1, verdict: 'right', pointsEarned: 7 },
+          { questionIndex: 2, verdict: 'missing', pointsEarned: 0 },
+        ] },
+      ],
+      published: { players: [
+        { playerId: 'p1', nickname: 'Катя', totalScore: 0, perQuestion: [{ questionIndex: 0, verdict: 'missing', pointsEarned: 0 }] },
+        { playerId: 'p9', nickname: 'ResponderRex', totalScore: 15, perQuestion: [] },
+      ] },
+      me: { playerId: 'p1', nickname: 'Катя', totalScore: 0, perQuestion: [
+        { questionIndex: 0, verdict: 'missing', pointsEarned: 0 },
+        { questionIndex: 1, verdict: 'missing', pointsEarned: 0 },
+        { questionIndex: 2, verdict: 'missing', pointsEarned: 0 },
+      ] },
+      revealedAnswers: [{ index: 0, text: 'Paris' }],
+    })
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+    await flushPromises()
+
+    // Headline + leaderboard speak for the team, not the individual phone.
+    expect(wrapper.find('.sq-me-name').text()).toContain('Blue Team')
+    expect(wrapper.find('.sq-me-score').text()).toContain('15')
+    expect(wrapper.find('.sq-leaderboard').text()).toContain('Blue Team')
+    expect(wrapper.find('.sq-leaderboard').text()).toContain('Red Team')
+    expect(wrapper.find('.sq-leaderboard').text()).not.toContain('ResponderRex')
+    // Per-question verdicts and revealed answers stay behind the details toggle.
+    expect(wrapper.find('.sq-details').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Paris')
+
+    await wrapper.find('.sq-details-btn').trigger('click')
+    const detailRows = wrapper.findAll('.sq-details .sq-row')
+    expect(detailRows).toHaveLength(3)
+    expect(detailRows[0].text()).toContain('simple_quiz.player.right')
+    expect(detailRows[1].text()).toContain('simple_quiz.player.wrong')
+    expect(detailRows[2].text()).toContain('simple_quiz.player.missing')
+    expect(wrapper.find('.sq-revealed-list').text()).toContain('Paris')
+
+    expect(wrapper.find('.sq-home-btn').exists()).toBe(true)
+  })
+
+  it('SimpleQuizPlayerScreen returns to the event home when the host stops the game instead of showing the entry form', async () => {
+    localStorage.setItem('sq-identity:e1:m1', JSON.stringify({ playerId: 'p1', secret: 'sec1', nickname: 'Катя' }))
+    mockSimpleQuizApi.join.mockResolvedValue({ playerId: 'p1', secret: 'sec1', nickname: 'Катя', reconnected: true })
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'question_open', currentIndex: 0, total: 2, question: { text: 'Q1', points: 10 } })
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+    expect(wrapper.find('.sq-answer-box').exists()).toBe(true)
+
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'inactive' })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    expect(mockRouter.push).toHaveBeenCalledWith({ path: '/event', query: { id: 'e1' } })
+    expect(wrapper.find('.name-entry-container').exists()).toBe(false)
+    expect(localStorage.getItem('sq-identity:e1:m1')).toBeNull()
+  })
+
+  it('SimpleQuizPlayerScreen returns to the main screen from a quick game when the host stops the game', async () => {
+    sessionStorage.setItem('currentEvent', JSON.stringify({ id: 'e1', kind: 'quick_game' }))
+    localStorage.setItem('sq-identity:e1:m1', JSON.stringify({ playerId: 'p1', secret: 'sec1', nickname: 'Катя' }))
+    mockSimpleQuizApi.join.mockResolvedValue({ playerId: 'p1', secret: 'sec1', nickname: 'Катя', reconnected: true })
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'lobby', currentIndex: 0, total: 2 })
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'inactive' })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    expect(mockRouter.push).toHaveBeenCalledWith('/')
+    expect(wrapper.find('.name-entry-container').exists()).toBe(false)
   })
 })
