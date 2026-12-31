@@ -616,6 +616,7 @@ const deadlineLeft = ref(null)
 const allowReveal = ref(true)
 const audioOutput = ref('projector')
 const autoPlayAudio = ref(false)
+const autoAdvance = ref(false)
 const judgeToken = ref('')
 let hasLoadedInitialState = false
 const pinCode = ref(eventId)
@@ -837,9 +838,13 @@ const statusLine = computed(() => {
   const cur = Math.min(currentIndex.value + 1, Math.max(total.value, 1))
   switch (stateStatus.value) {
     case 'question_open':
-      return t('simple_quiz.host.status_line_open', { current: cur, total: total.value })
+      return autoAdvance.value
+        ? `${t('simple_quiz.config.auto_advance_badge')} · ${t('simple_quiz.host.status_line_open', { current: cur, total: total.value })}`
+        : t('simple_quiz.host.status_line_open', { current: cur, total: total.value })
     case 'answers_locked':
-      return t('simple_quiz.host.status_line_locked', { current: cur, total: total.value })
+      return autoAdvance.value
+        ? `${t('simple_quiz.config.auto_advance_badge')} · ${t('simple_quiz.host.status_line_locked', { current: cur, total: total.value })}`
+        : t('simple_quiz.host.status_line_locked', { current: cur, total: total.value })
     case 'between_questions':
       return t('simple_quiz.host.status_line_between', { current: cur, total: total.value })
     case 'paused':
@@ -974,6 +979,7 @@ const applyState = (s) => {
   allowReveal.value = s.allowReveal !== false
   audioOutput.value = s.audioOutput || 'projector'
   autoPlayAudio.value = Boolean(s.autoPlayAudio)
+  autoAdvance.value = Boolean(s.autoAdvance)
   const isAudioPhase = (st) => st === 'question_open' || st === 'answers_locked'
   if (
     prevIdx !== currentIndex.value ||

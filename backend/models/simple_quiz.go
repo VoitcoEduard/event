@@ -112,6 +112,7 @@ type SimpleQuizSession struct {
 	AllowReveal      bool                         `json:"allowReveal"`
 	AudioOutput      string                       `json:"audioOutput,omitempty"`
 	AutoPlayAudio    bool                         `json:"autoPlayAudio,omitempty"`
+	AutoAdvance      bool                         `json:"autoAdvance,omitempty"`
 	DeadlineUnix     int64                        `json:"deadlineUnix,omitempty"`
 	QuestionOpenedAt time.Time                    `json:"questionOpenedAt,omitempty"`
 	PausedFrom       string                       `json:"pausedFrom,omitempty"`

@@ -43,12 +43,12 @@ func TestSimpleQuizTemplateAcceptsAudioOnlyQuestion(t *testing.T) {
 		}, nil
 	}
 
-	snaps, allowReveal, _, title, audioOutput, autoPlayAudio, err := h.SimpleQuizTemplate(context.Background(), "mod1")
+	snaps, allowReveal, _, title, audioOutput, autoPlayAudio, autoAdvance, err := h.SimpleQuizTemplate(context.Background(), "mod1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !allowReveal || title != "Sound Quiz" || audioOutput != "both" || !autoPlayAudio {
-		t.Fatalf("unexpected metadata: allowReveal=%v title=%q audioOutput=%q autoPlayAudio=%v", allowReveal, title, audioOutput, autoPlayAudio)
+	if !allowReveal || title != "Sound Quiz" || audioOutput != "both" || !autoPlayAudio || autoAdvance {
+		t.Fatalf("unexpected metadata: allowReveal=%v title=%q audioOutput=%q autoPlayAudio=%v autoAdvance=%v", allowReveal, title, audioOutput, autoPlayAudio, autoAdvance)
 	}
 	if len(snaps) != 1 {
 		t.Fatalf("expected 1 question snapshot, got %d", len(snaps))

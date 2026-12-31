@@ -167,7 +167,7 @@ func TestForgetEventSessionsClearsModuleDataAndWaitsForWriters(t *testing.T) {
 	if s := h.GetSimpleQuiz("m"); s != nil {
 		h.reconcileSimpleQuizTimer(s)
 	}
-	h.autoLockSimpleQuiz("m", 1, now, now, 0, open.DeadlineUnix)
+	h.autoLockSimpleQuiz("m", 1, models.SimpleQuizStateQuestionOpen, now, now, 0, open.DeadlineUnix)
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	if h.sessions["m"] != nil || h.simpleQuizSessions["m"] != nil || h.simpleQuizUndo["m"] != nil || h.quizTimers["m"] != nil || h.simpleQuizTimers["m"] != nil {

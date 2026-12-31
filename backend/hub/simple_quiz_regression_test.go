@@ -35,7 +35,7 @@ func TestSimpleTimerRejectsAbandonedOpening(t *testing.T) {
 				h.Shutdown()
 			}
 			before := h.GetSimpleQuiz("m")
-			h.autoLockSimpleQuiz("m", generation, s.CreatedAt, s.QuestionOpenedAt, s.CurrentIndex, s.DeadlineUnix)
+			h.autoLockSimpleQuiz("m", generation, models.SimpleQuizStateQuestionOpen, s.CreatedAt, s.QuestionOpenedAt, s.CurrentIndex, s.DeadlineUnix)
 			after := h.GetSimpleQuiz("m")
 			if (before == nil) != (after == nil) || (before != nil && (before.Status != after.Status || before.CurrentIndex != after.CurrentIndex)) {
 				t.Fatalf("old callback changed session: before=%+v after=%+v", before, after)

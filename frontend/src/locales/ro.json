@@ -787,6 +787,9 @@
   },
   "simple_quiz": {
     "config": {
+      "auto_advance": "Mod automat",
+      "auto_advance_hint": "Întrebările avansează automat: cronometrul de răspuns (15s implicit dacă nu e setat) → blocare și pauză de 3s (dezvăluire automată dacă e activată) → întrebarea următoare → evaluare. Arbitrul evaluează răspunsurile ca de obicei.",
+      "auto_advance_badge": "Auto",
       "allow_reveal": "Permite dezvăluirea răspunsurilor",
       "allow_reveal_hint": "Dacă e oprit, fără răspuns public și fără buton.",
       "auto_play_audio": "Redare automată audio",

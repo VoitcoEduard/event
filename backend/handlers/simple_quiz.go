@@ -88,7 +88,7 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	snaps, allowReveal, _, title, audioOutput, autoPlayAudio, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)
+	snaps, allowReveal, _, title, audioOutput, autoPlayAudio, autoAdvance, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)
 	if err != nil {
 		http.Error(w, "No simple-text questions in template", http.StatusBadRequest)
 		return
@@ -117,6 +117,7 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		AllowReveal:   allowReveal,
 		AudioOutput:   audioOutput,
 		AutoPlayAudio: autoPlayAudio,
+		AutoAdvance:   autoAdvance,
 		CreatedAt:     now,
 		UpdatedAt:     now,
 	}
@@ -136,13 +137,13 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) OpenSimpleQuizQuestion(w http.ResponseWriter, r *http.Request) {
-	hub := h.simpleQuizHub()
-	if hub == nil {
+	qh := h.simpleQuizHub()
+	if qh == nil {
 		http.Error(w, "Quiz hub not initialized", http.StatusInternalServerError)
 		return
 	}
 	_, moduleID := simpleQuizIDs(r)
-	s := hub.GetSimpleQuiz(moduleID)
+	s := qh.GetSimpleQuiz(moduleID)
 	if s == nil {
 		http.Error(w, "Launch the quiz first", http.StatusBadRequest)
 		return
@@ -171,10 +172,10 @@ func (h *Handler) OpenSimpleQuizQuestion(w http.ResponseWriter, r *http.Request)
 	}
 	q := s.Questions[idx]
 	var deadline int64
-	if q.TimeLimit > 0 {
-		deadline = time.Now().Add(time.Duration(q.TimeLimit) * time.Second).Unix()
+	if limit := hub.EffectiveSimpleQuizTimeLimit(s, q); limit > 0 {
+		deadline = time.Now().Add(time.Duration(limit) * time.Second).Unix()
 	}
-	updated, updateErr := hub.TryUpdateSimpleQuizExpected(moduleID, s, func(sess *models.SimpleQuizSession) {
+	updated, updateErr := qh.TryUpdateSimpleQuizExpected(moduleID, s, func(sess *models.SimpleQuizSession) {
 		sess.CurrentIndex = idx
 		sess.Status = models.SimpleQuizStateQuestionOpen
 		sess.DeadlineUnix = deadline
@@ -193,13 +194,13 @@ func (h *Handler) OpenSimpleQuizQuestion(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *Handler) LockSimpleQuizAnswers(w http.ResponseWriter, r *http.Request) {
-	hub := h.simpleQuizHub()
-	if hub == nil {
+	qh := h.simpleQuizHub()
+	if qh == nil {
 		http.Error(w, "Quiz hub not initialized", http.StatusInternalServerError)
 		return
 	}
 	_, moduleID := simpleQuizIDs(r)
-	s := hub.GetSimpleQuiz(moduleID)
+	s := qh.GetSimpleQuiz(moduleID)
 	if s == nil {
 		http.Error(w, "No session", http.StatusNotFound)
 		return
@@ -208,9 +209,8 @@ func (h *Handler) LockSimpleQuizAnswers(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Question is not open", http.StatusConflict)
 		return
 	}
-	updated, updateErr := hub.TryUpdateSimpleQuizExpected(moduleID, s, func(sess *models.SimpleQuizSession) {
-		sess.Status = models.SimpleQuizStateAnswersLocked
-		sess.DeadlineUnix = 0
+	updated, updateErr := qh.TryUpdateSimpleQuizExpected(moduleID, s, func(sess *models.SimpleQuizSession) {
+		hub.LockSimpleQuizQuestion(sess, time.Now())
 	})
 	if updateErr != nil {
 		if errors.Is(updateErr, postgres.ErrConflict) {
@@ -299,13 +299,13 @@ func (h *Handler) EndSimpleQuizAnswering(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *Handler) ResumeSimpleQuiz(w http.ResponseWriter, r *http.Request) {
-	hub := h.simpleQuizHub()
-	if hub == nil {
+	qh := h.simpleQuizHub()
+	if qh == nil {
 		http.Error(w, "Quiz hub not initialized", http.StatusInternalServerError)
 		return
 	}
 	_, moduleID := simpleQuizIDs(r)
-	s := hub.GetSimpleQuiz(moduleID)
+	s := qh.GetSimpleQuiz(moduleID)
 	if s == nil {
 		http.Error(w, "No session", http.StatusNotFound)
 		return
@@ -320,11 +320,13 @@ func (h *Handler) ResumeSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	var deadline int64
 	if back == models.SimpleQuizStateQuestionOpen && s.CurrentIndex < len(s.Questions) {
-		if tl := s.Questions[s.CurrentIndex].TimeLimit; tl > 0 {
-			deadline = time.Now().Add(time.Duration(tl) * time.Second).Unix()
+		if limit := hub.EffectiveSimpleQuizTimeLimit(s, s.Questions[s.CurrentIndex]); limit > 0 {
+			deadline = time.Now().Add(time.Duration(limit) * time.Second).Unix()
 		}
+	} else if back == models.SimpleQuizStateAnswersLocked && s.AutoAdvance {
+		deadline = time.Now().Add(time.Duration(hub.AutoAdvanceRevealSeconds) * time.Second).Unix()
 	}
-	updated, updateErr := hub.TryUpdateSimpleQuizExpected(moduleID, s, func(sess *models.SimpleQuizSession) {
+	updated, updateErr := qh.TryUpdateSimpleQuizExpected(moduleID, s, func(sess *models.SimpleQuizSession) {
 		sess.Status = back
 		sess.PausedFrom = ""
 		sess.DeadlineUnix = deadline

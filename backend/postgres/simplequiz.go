@@ -212,7 +212,9 @@ func (s *Store) DeleteSimpleQuiz(ctx context.Context, moduleID string) error {
 }
 
 func (s *Store) PauseRestoredSimpleQuiz(ctx context.Context, old *models.SimpleQuizSession) (*models.SimpleQuizSession, error) {
-	if old.Status != models.SimpleQuizStateQuestionOpen {
+	shouldPause := old.Status == models.SimpleQuizStateQuestionOpen ||
+		(old.Status == models.SimpleQuizStateAnswersLocked && old.AutoAdvance)
+	if !shouldPause {
 		return old, nil
 	}
 	next := *old

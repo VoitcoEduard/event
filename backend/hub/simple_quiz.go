@@ -206,6 +206,16 @@ func (h *QuizHub) BroadcastSimpleQuiz(moduleID string) {
 	})
 }
 
+func EffectiveSimpleQuizTimeLimit(s *models.SimpleQuizSession, q models.SimpleQuizQuestionSnapshot) int64 {
+	if q.TimeLimit > 0 {
+		return int64(q.TimeLimit)
+	}
+	if s != nil && s.AutoAdvance {
+		return AutoAdvanceDefaultQuestionSeconds
+	}
+	return 0
+}
+
 func (h *QuizHub) reconcileSimpleQuizTimer(s *models.SimpleQuizSession) {
 	moduleID := s.ModuleID
 	h.mu.Lock()
@@ -216,16 +226,18 @@ func (h *QuizHub) reconcileSimpleQuizTimer(s *models.SimpleQuizSession) {
 	delete(h.simpleQuizTimers, moduleID)
 	h.simpleQuizTimerGeneration[moduleID]++
 	generation := h.simpleQuizTimerGeneration[moduleID]
-	if h.closed || s.Status != models.SimpleQuizStateQuestionOpen || s.DeadlineUnix <= 0 {
+	canSchedule := s.DeadlineUnix > 0 && (s.Status == models.SimpleQuizStateQuestionOpen ||
+		(s.Status == models.SimpleQuizStateAnswersLocked && s.AutoAdvance))
+	if h.closed || !canSchedule {
 		return
 	}
-	created, opened, index, deadline := s.CreatedAt, s.QuestionOpenedAt, s.CurrentIndex, s.DeadlineUnix
+	status, created, opened, index, deadline := s.Status, s.CreatedAt, s.QuestionOpenedAt, s.CurrentIndex, s.DeadlineUnix
 	delay := time.Until(time.Unix(deadline, 0))
 	if delay < 0 {
 		delay = 0
 	}
 	h.simpleQuizTimers[moduleID] = time.AfterFunc(delay, func() {
-		h.autoLockSimpleQuiz(moduleID, generation, created, opened, index, deadline)
+		h.autoLockSimpleQuiz(moduleID, generation, status, created, opened, index, deadline)
 	})
 }
 
@@ -239,7 +251,27 @@ func (h *QuizHub) cancelSimpleQuizTimer(moduleID string) {
 	h.mu.Unlock()
 }
 
-func (h *QuizHub) autoLockSimpleQuiz(moduleID string, generation uint64, created, opened time.Time, index int, deadline int64) {
+// LockSimpleQuizQuestion transitions a question_open session to answers_locked.
+// In auto-advance mode, it also reveals the answer (when allowed and non-empty)
+// and sets the short reveal pause deadline so the session advances automatically.
+func LockSimpleQuizQuestion(s *models.SimpleQuizSession, now time.Time) {
+	s.Status = models.SimpleQuizStateAnswersLocked
+	if s.AutoAdvance {
+		if s.AllowReveal && s.CurrentIndex >= 0 && s.CurrentIndex < len(s.Questions) {
+			if strings.TrimSpace(s.Questions[s.CurrentIndex].CorrectAnswerText) != "" {
+				if s.Revealed == nil {
+					s.Revealed = make(map[int]bool)
+				}
+				s.Revealed[s.CurrentIndex] = true
+			}
+		}
+		s.DeadlineUnix = now.Add(time.Duration(AutoAdvanceRevealSeconds) * time.Second).Unix()
+	} else {
+		s.DeadlineUnix = 0
+	}
+}
+
+func (h *QuizHub) autoLockSimpleQuiz(moduleID string, generation uint64, expectedStatus string, created, opened time.Time, index int, deadline int64) {
 	lock := h.simpleLock(moduleID)
 	lock.Lock()
 	h.mu.RLock()
@@ -252,12 +284,32 @@ func (h *QuizHub) autoLockSimpleQuiz(moduleID string, generation uint64, created
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_, err := h.tryUpdateSimpleLocked(ctx, moduleID, func(s *models.SimpleQuizSession) error {
-		if s.Status != models.SimpleQuizStateQuestionOpen || !s.CreatedAt.Equal(created) || !s.QuestionOpenedAt.Equal(opened) || s.CurrentIndex != index || s.DeadlineUnix != deadline {
+		if s.Status != expectedStatus || !s.CreatedAt.Equal(created) || !s.QuestionOpenedAt.Equal(opened) || s.CurrentIndex != index || s.DeadlineUnix != deadline {
 			return errNoSimpleChange
 		}
-		s.Status = models.SimpleQuizStateAnswersLocked
-		s.DeadlineUnix = 0
-		return nil
+		if expectedStatus == models.SimpleQuizStateQuestionOpen {
+			LockSimpleQuizQuestion(s, time.Now())
+			return nil
+		}
+		if expectedStatus == models.SimpleQuizStateAnswersLocked && s.AutoAdvance {
+			if s.CurrentIndex+1 < len(s.Questions) {
+				s.CurrentIndex++
+				s.Status = models.SimpleQuizStateQuestionOpen
+				now := time.Now()
+				s.QuestionOpenedAt = now
+				limit := EffectiveSimpleQuizTimeLimit(s, s.Questions[s.CurrentIndex])
+				if limit > 0 {
+					s.DeadlineUnix = now.Add(time.Duration(limit) * time.Second).Unix()
+				} else {
+					s.DeadlineUnix = 0
+				}
+			} else {
+				s.Status = models.SimpleQuizStateWaitingGrading
+				s.DeadlineUnix = 0
+			}
+			return nil
+		}
+		return errNoSimpleChange
 	})
 	lock.Unlock()
 	if err == nil {
@@ -265,8 +317,10 @@ func (h *QuizHub) autoLockSimpleQuiz(moduleID string, generation uint64, created
 		return
 	}
 	if !errors.Is(err, postgres.ErrNotFound) && !errors.Is(err, errNoSimpleChange) {
-		slog.Error("simple quiz auto-lock failed", "module", moduleID, "error", err)
-		time.AfterFunc(time.Second, func() { h.autoLockSimpleQuiz(moduleID, generation, created, opened, index, deadline) })
+		slog.Error("simple quiz auto-timer failed", "module", moduleID, "status", expectedStatus, "error", err)
+		time.AfterFunc(time.Second, func() {
+			h.autoLockSimpleQuiz(moduleID, generation, expectedStatus, created, opened, index, deadline)
+		})
 	}
 }
 
@@ -279,13 +333,13 @@ func hasValidAudioClips(clips []models.AudioClip) bool {
 	return false
 }
 
-func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, string, bool, error) {
+func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, string, bool, bool, error) {
 	if h.eventByModule == nil {
-		return nil, false, "", "", "", false, errSimpleNoLookup()
+		return nil, false, "", "", "", false, false, errSimpleNoLookup()
 	}
 	event, err := h.eventByModule(ctx, moduleID)
 	if err != nil || event == nil {
-		return nil, false, "", "", "", false, err
+		return nil, false, "", "", "", false, false, err
 	}
 	for _, mod := range event.Modules {
 		if mod.ID != moduleID {
@@ -293,11 +347,11 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 		}
 		data, err := json.Marshal(mod.Data)
 		if err != nil {
-			return nil, false, "", "", "", false, err
+			return nil, false, "", "", "", false, false, err
 		}
 		var qd models.QuizModuleData
 		if err := json.Unmarshal(data, &qd); err != nil {
-			return nil, false, "", "", "", false, err
+			return nil, false, "", "", "", false, false, err
 		}
 		snaps := make([]models.SimpleQuizQuestionSnapshot, 0, len(qd.Questions))
 		for _, q := range qd.Questions {
@@ -315,9 +369,9 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 		default:
 			audioOutput = "projector"
 		}
-		return snaps, qd.AllowAnswerReveal, qd.JudgeToken, mod.Name, audioOutput, qd.AutoPlayAudio, nil
+		return snaps, qd.AllowAnswerReveal, qd.JudgeToken, mod.Name, audioOutput, qd.AutoPlayAudio, qd.AutoAdvance, nil
 	}
-	return nil, false, "", "", "", false, errSimpleNotFound()
+	return nil, false, "", "", "", false, false, errSimpleNotFound()
 }
 
 type simpleErr string
@@ -562,6 +616,7 @@ func simpleStatePayload(s *models.SimpleQuizSession) map[string]interface{} {
 		"progress":         s.ProgressFor(s.CurrentIndex),
 		"revealed":         s.Revealed,
 		"deadlineUnix":     s.DeadlineUnix,
+		"autoAdvance":      s.AutoAdvance,
 		"publishedVersion": s.PublishedVer,
 		"updatedAt":        s.UpdatedAt,
 	}

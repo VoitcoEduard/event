@@ -234,6 +234,12 @@
                   <span>{{ $t('simple_quiz.config.auto_play_audio') }}</span>
                 </label>
                 <p class="field-help">{{ $t('simple_quiz.config.auto_play_audio_hint') }}</p>
+
+                <label class="solo-toggle-label">
+                  <input v-model="form.autoAdvance" type="checkbox" class="solo-checkbox" />
+                  <span>{{ $t('simple_quiz.config.auto_advance') }}</span>
+                </label>
+                <p class="field-help">{{ $t('simple_quiz.config.auto_advance_hint') }}</p>
               </section>
             </template>
 
@@ -358,6 +364,7 @@ const form = reactive({
   allowReveal: false,
   audioOutput: 'projector',
   autoPlayAudio: false,
+  autoAdvance: false,
   soloConfig: defaultSoloConfig()
 })
 
@@ -401,6 +408,7 @@ const currentSnapshot = computed(() => JSON.stringify({
   allowReveal: effectiveModuleType.value === 'simple_quiz' ? form.allowReveal : undefined,
   audioOutput: effectiveModuleType.value === 'simple_quiz' ? form.audioOutput : undefined,
   autoPlayAudio: effectiveModuleType.value === 'simple_quiz' ? form.autoPlayAudio : undefined,
+  autoAdvance: effectiveModuleType.value === 'simple_quiz' ? form.autoAdvance : undefined,
   soloConfig: (isAdmin.value && isPlayableGameType.value)
     ? form.soloConfig
     : null
@@ -452,6 +460,7 @@ const resetBlankForm = () => {
   form.allowReveal = false
   form.audioOutput = 'projector'
   form.autoPlayAudio = false
+  form.autoAdvance = false
   form.soloConfig = defaultSoloConfig()
   nameError.value = ''
   loadError.value = ''
@@ -510,6 +519,7 @@ const loadTemplate = async () => {
     form.allowReveal = inferredType === 'simple_quiz' ? Boolean(match.data?.allowReveal) : false
     form.audioOutput = inferredType === 'simple_quiz' ? (match.data?.audioOutput || 'projector') : 'projector'
     form.autoPlayAudio = inferredType === 'simple_quiz' ? Boolean(match.data?.autoPlayAudio) : false
+    form.autoAdvance = inferredType === 'simple_quiz' ? Boolean(match.data?.autoAdvance) : false
     form.soloConfig = (inferredType === 'quiz' || inferredType === 'wrong_pictures')
       ? normalizeSoloConfig(match.soloConfig)
       : defaultSoloConfig()
@@ -694,7 +704,8 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
             questions: form.questions,
             allowReveal: Boolean(form.allowReveal),
             audioOutput: form.audioOutput || 'projector',
-            autoPlayAudio: Boolean(form.autoPlayAudio)
+            autoPlayAudio: Boolean(form.autoPlayAudio),
+            autoAdvance: Boolean(form.autoAdvance)
           }
         : isQuizOrWrongPictures
           ? { questions: form.questions }

@@ -787,6 +787,9 @@
   },
   "simple_quiz": {
     "config": {
+      "auto_advance": "Automatic mode",
+      "auto_advance_hint": "Questions advance automatically: answer timer (15s default if not set) → lock & brief 3s pause (auto-reveals answer if enabled) → next question → grading. The judge still grades answers as usual.",
+      "auto_advance_badge": "Auto",
       "allow_reveal": "Allow correct answers to be revealed",
       "allow_reveal_hint": "If off, no public answer field and no reveal button.",
       "auto_play_audio": "Auto-play audio",

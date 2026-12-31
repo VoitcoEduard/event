@@ -311,6 +311,12 @@
               </label>
               <p class="setting-help">{{ $t('simple_quiz.config.auto_play_audio_hint') }}</p>
 
+              <label class="checkbox-setting-label">
+                <input v-model="autoAdvance" type="checkbox" />
+                <span>{{ $t('simple_quiz.config.auto_advance') }}</span>
+              </label>
+              <p class="setting-help">{{ $t('simple_quiz.config.auto_advance_hint') }}</p>
+
               <div v-if="judgeToken" class="judge-link-bar">
                 <span class="judge-label">{{ $t('simple_quiz.config.judge_link') }}</span>
                 <code class="judge-link">{{ judgeUrl }}</code>
@@ -921,7 +927,8 @@ function serializeState(nameOverride = moduleName.value) {
       questions: questions.value,
       allowReveal: allowReveal.value,
       audioOutput: audioOutput.value,
-      autoPlayAudio: autoPlayAudio.value
+      autoPlayAudio: autoPlayAudio.value,
+      autoAdvance: autoAdvance.value
     })
   }
   if (moduleType.value === 'form') {
@@ -1032,6 +1039,7 @@ async function loadEditorContext() {
       allowReveal.value = rawData.allowAnswerReveal !== false
       audioOutput.value = rawData.audioOutput || 'projector'
       autoPlayAudio.value = Boolean(rawData.autoPlayAudio)
+      autoAdvance.value = Boolean(rawData.autoAdvance)
       judgeToken.value = rawData.judgeToken || ''
       activeIndex.value = questions.value.length > 0 ? 0 : -1
     } else if (moduleType.value === 'wrong_pictures') {
@@ -1277,7 +1285,8 @@ async function handleSave() {
         questions: questions.value,
         allowAnswerReveal: allowReveal.value,
         audioOutput: audioOutput.value,
-        autoPlayAudio: autoPlayAudio.value
+        autoPlayAudio: autoPlayAudio.value,
+        autoAdvance: autoAdvance.value
       }
       const modRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}`, {
         method: 'PUT',
