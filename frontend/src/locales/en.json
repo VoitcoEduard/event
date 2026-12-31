@@ -1107,6 +1107,8 @@
     "leave_team": "Leave this team",
     "your_awards": "Your points in this activity",
     "waiting_setup": "Waiting for the admin to set up this activity.",
+    "projector_starting": "Starting now",
+    "projector_join_prompt": "Join the game — scan the QR code!",
     "no_activities": "No Teams activities are currently available.",
     "standings": "Standings",
     "earned": "Individual points earned",

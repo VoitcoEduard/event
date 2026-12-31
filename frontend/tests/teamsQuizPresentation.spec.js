@@ -296,6 +296,49 @@ describe('QuizPresentationSlide & TeamsProjector', () => {
     expect(wrapper.text()).toContain('Question One')
   })
 
+  it('shows a big join screen with QR before the activity is initialized', async () => {
+    harness.data.state.value = {
+      initialized: false,
+      name: 'Game One. Part One',
+      teams: [],
+      awards: []
+    }
+
+    wrapper = mount(TeamsProjector, {
+      props: { eventId: 'e1', moduleId: 'm1' },
+      global: { plugins: [makeI18n('en')] }
+    })
+
+    expect(wrapper.find('.projector-join-hero').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Starting now')
+    expect(wrapper.text()).toContain('Game One. Part One')
+    expect(wrapper.text()).toContain('Join the game')
+    expect(wrapper.find('.projector-join-qr').exists()).toBe(true)
+    expect(wrapper.find('.projector-team-grid article').exists()).toBe(false)
+  })
+
+  it('shows the join screen during setup and hides it once live', async () => {
+    harness.data.state.value = {
+      initialized: true,
+      name: 'Game One. Part Two',
+      status: 'setup',
+      entrantCount: 3,
+      teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', score: 0, rank: 1, members: [{ name: 'Anna' }] }],
+      awards: []
+    }
+
+    wrapper = mount(TeamsProjector, {
+      props: { eventId: 'e1', moduleId: 'm1' },
+      global: { plugins: [makeI18n('en')] }
+    })
+    expect(wrapper.find('.projector-join-hero').exists()).toBe(true)
+    expect(wrapper.find('.projector-team-grid').exists()).toBe(true)
+
+    harness.data.state.value = { ...harness.data.state.value, status: 'live' }
+    await nextTick()
+    expect(wrapper.find('.projector-join-hero').exists()).toBe(false)
+  })
+
   it('lets admin control presentation slides right alongside team scoring', async () => {
     const mod = { id: 'm1', name: 'Team Night', type: 'teams', isActive: true, data: {} }
     harness.action.mockResolvedValue({})
