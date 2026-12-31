@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототип: большой вопрос в презентации простого квиза</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; }
+  .proto { color: var(--foreground, #e8eaed); padding: 14px 4px 4px; max-width: 1180px; margin: 0 auto; }
+  .proto h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .proto .sub { margin: 0 0 14px; opacity: .75; font-size: 14px; line-height: 1.45; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; }
+  .controls .group { display: flex; flex-direction: column; gap: 6px; }
+  .controls label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  .seg { display: inline-flex; border: 1px solid var(--border, #454b57); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: var(--card, #2b2e34); color: inherit; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #2563eb; color: #fff; }
+  .presets { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .presets button { border: 1px solid var(--border, #454b57); background: var(--card, #2b2e34); color: inherit; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .presets button[aria-pressed="true"] { border-color: #2563eb; box-shadow: inset 0 0 0 1px #2563eb; }
+  textarea { width: 100%; min-height: 56px; resize: vertical; border-radius: 12px; border: 1px solid var(--border, #454b57); background: var(--card, #2b2e34); color: inherit; font: inherit; font-size: 15px; line-height: 1.4; padding: 10px 12px; margin-bottom: 12px; }
+
+  /* ===== Сцена проектора (повторяет projector.css) ===== */
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+    border-radius: 18px; padding: 2.2% 2.6%;
+    display: flex; flex-direction: column; gap: 1.6%;
+    background:
+      radial-gradient(60% 55% at 14% 0%, rgba(76,124,240,.16) 0%, rgba(76,124,240,0) 70%),
+      radial-gradient(55% 60% at 86% 6%, rgba(139,92,246,.13) 0%, rgba(139,92,246,0) 72%),
+      linear-gradient(180deg, #252830 0%, #22242a 55%, #202124 100%);
+    color: #f1f3f5; font-family: system-ui, "Segoe UI", sans-serif;
+  }
+  .stage.light {
+    background: linear-gradient(180deg, #f4f7fc 0%, #eef2f8 100%);
+    color: #14213d;
+  }
+  .stage-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; }
+  .stage-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+  .stage-title { font-weight: 700; font-size: clamp(14px, 1.6vw, 24px); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { display: inline-flex; padding: 5px 12px; border-radius: 999px; font-size: clamp(10px, .9vw, 14px); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; background: rgba(157,185,251,.16); color: #cfe0ff; border: 1px solid rgba(157,185,251,.34); }
+  .light .badge { background: rgba(37,99,235,.1); color: #1d4ed8; border-color: rgba(37,99,235,.25); }
+  .stage-header-right { display: flex; align-items: center; gap: 14px; flex: none; }
+  .pips { display: flex; gap: 5px; }
+  .pip { width: clamp(8px, .8vw, 14px); height: clamp(8px, .8vw, 14px); border-radius: 50%; background: rgba(255,255,255,.18); }
+  .pip.done { background: #c4c9d4; } .pip.current { background: #7da2f5; }
+  .light .pip { background: rgba(20,33,61,.15); } .light .pip.current { background: #2563eb; }
+  .counter { font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(15px, 1.8vw, 30px); color: #c4c9d4; }
+  .light .counter { color: #5b6b82; }
+  .stage-main { flex: 1; min-height: 0; display: flex; }
+  .stage-main > [hidden] { display: none !important; }
+
+  /* ===== Сейчас: колонки 3/2, шрифт по бакетам, текст прибит к низу ===== */
+  .now-layout { display: flex; gap: 2%; flex: 1; min-height: 0; width: 100%; }
+  .now-question { flex: 3 1 0; min-width: 0; display: flex; }
+  .qcard { background: #2b2e34; border: 1px solid #454b57; border-radius: 22px; flex: 1; display: flex; overflow: hidden; box-shadow: 0 10px 26px -8px rgba(0,0,0,.42); }
+  .light .qcard { background: #fff; border-color: rgba(20,33,61,.14); color: #14213d; box-shadow: 0 18px 36px -18px rgba(37,52,120,.18); }
+  .now-overlay { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 3.2%; }
+  .now-overlay h2 { margin: 0; text-align: center; line-height: 1.15; overflow-wrap: break-word; }
+  .now-side { flex: 2 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .side-icon { width: clamp(44px, 6%, 84px); aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #cfe0ff; }
+  .light .side-icon { background: rgba(37,99,235,.08); border-color: rgba(37,99,235,.2); color: #2563eb; }
+  .side-label { font-size: clamp(13px, 1.5vw, 24px); font-weight: 700; opacity: .85; text-align: center; }
+
+  /* ===== Прототип: вопрос на всю карточку, автоподбор под заполнение ===== */
+  .proto-layout { flex: 1; min-height: 0; width: 100%; display: flex; }
+  .proto-card { flex: 1; display: flex; flex-direction: column; padding: 3% 4% 2.4%; }
+  .proto-textwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .proto-text { margin: 0; text-align: center; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; width: 100%; }
+  .proto-foot { flex: none; display: flex; justify-content: center; padding-top: 1.2%; }
+  .proto-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #cfe0ff; font-weight: 700; font-size: clamp(12px, 1.3vw, 20px); }
+  .light .proto-pill { background: rgba(37,99,235,.08); border-color: rgba(37,99,235,.2); color: #2563eb; }
+
+  .readout { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; font-size: 14px; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  .readout .warn { color: #f59e0b; font-weight: 700; }
+  .notes { margin: 12px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.55; opacity: .88; }
+  .notes li { margin-bottom: 4px; }
+  code { font-family: ui-monospace, monospace; font-size: .92em; }
+</style>
+</head>
+<body>
+<div class="proto">
+  <h1>Презентация простого текстового квиза: большой вопрос</h1>
+  <p class="sub">Слева — как сейчас (<code>QuizPresentationSlide.vue</code>: колонки 3/2, шрифт ≤ 3.1rem, текст внизу карточки). Прототип — вопрос на всю ширину, подсказка «Отвечайте вживую» уезжает в пилл внизу, размер подбирается под заполнение сцены.</p>
+
+  <div class="controls">
+    <div class="group">
+      <label>Режим</label>
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="now" aria-pressed="false">Сейчас</button>
+        <button type="button" data-mode="proto" aria-pressed="true">Прототип</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Тема проектора</label>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-theme="dark" aria-pressed="true">Тёмная</button>
+        <button type="button" data-theme="light" aria-pressed="false">Светлая</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Длина вопроса</label>
+      <div class="presets" id="presets">
+        <button type="button" data-preset="short" aria-pressed="true">Короткий</button>
+        <button type="button" data-preset="medium" aria-pressed="false">Средний</button>
+        <button type="button" data-preset="long" aria-pressed="false">Длинный</button>
+        <button type="button" data-preset="verylong" aria-pressed="false">Очень длинный</button>
+      </div>
+    </div>
+  </div>
+
+  <label for="qtext" style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.7;margin-bottom:6px;">Текст вопроса (можно редактировать)</label>
+  <textarea id="qtext">Столица Франции?</textarea>
+
+  <div class="stage" id="stage">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <span class="stage-title">Большой квиз выходного дня</span>
+        <span class="badge">Вопрос</span>
+      </div>
+      <div class="stage-header-right">
+        <div class="pips" id="pips"></div>
+        <div class="counter">3 / 12</div>
+      </div>
+    </div>
+
+    <div class="stage-main">
+      <div class="now-layout" id="nowLayout" hidden>
+        <div class="now-question">
+          <div class="qcard">
+            <div class="now-overlay"><h2 id="nowText"></h2></div>
+          </div>
+        </div>
+        <div class="now-side">
+          <div class="side-icon">
+            <svg width="46%" height="46%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          </div>
+          <div class="side-label">Отвечайте вживую</div>
+        </div>
+      </div>
+
+      <div class="proto-layout" id="protoLayout">
+        <div class="qcard proto-card">
+          <div class="proto-textwrap" id="textWrap"><h2 class="proto-text" id="protoText"></h2></div>
+          <div class="proto-foot">
+            <span class="proto-pill">
+              <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              Отвечайте вживую
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="readout" id="readout"></div>
+
+  <ul class="notes">
+    <li><strong>Сейчас:</strong> карточка вопроса — только 3/5 сцены, справа пустая колонка с иконкой; шрифт упирается в бакет ≤ 3.1rem и текст прибит к низу (<code>align-items: flex-end</code>), верх карточки пустой.</li>
+    <li><strong>Прототип:</strong> для текстового вопроса без картинки вопрос занимает всю сцену; размер считается от числа строк (1–8) и уточняется замером: шрифт масштабируется, пока самая широкая строка не займёт ~94% ширины, а блок — не более ~92% высоты. Длинные вопросы упираются в высоту и не вылезают за карточку.</li>
+    <li>Если у вопроса есть картинка, двухколоночную сетку стоит сохранить — прототип выше только для текста без изображения.</li>
+  </ul>
+</div>
+
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var nowText = document.getElementById('nowText');
+  var protoText = document.getElementById('protoText');
+  var textWrap = document.getElementById('textWrap');
+  var textarea = document.getElementById('qtext');
+  var readout = document.getElementById('readout');
+  var nowLayout = document.getElementById('nowLayout');
+  var protoLayout = document.getElementById('protoLayout');
+  var mode = 'proto';
+
+  var PRESETS = {
+    short: 'Столица Франции?',
+    medium: 'Какой город стал столицей Австралии в 1901 году и чем он известен?',
+    long: 'Назовите все страны, которые выиграли чемпионат мира по футболу, и укажите годы, когда каждая из них побеждала на мундиале.',
+    verylong: 'В 1969 году экипаж «Аполлона-11» впервые высадился на Луне. Назовите имя командира экспедиции, фамилию пилота лунного модуля и человека, который в этот момент оставался на орбите в командном модуле, — и объясните в одном предложении, почему его роль, хотя и не была видна на телевидении, была не менее важна для успеха миссии.'
+  };
+
+  // Пипсы 3/12 как на сцене проектора
+  var pips = document.getElementById('pips');
+  for (var i = 0; i < 12; i++) {
+    var s = document.createElement('span');
+    s.className = 'pip' + (i < 2 ? ' done' : i === 2 ? ' current' : '');
+    pips.appendChild(s);
+  }
+
+  // Текущий QuizPresentationSlide.vue: бакеты по длине, rem -> px пропорционально сцене 1920
+  function nowFontPx(text, stageW) {
+    var len = text.length;
+    var rem = len > 150 ? 1.8 : len > 100 ? 2.2 : len > 50 ? 2.6 : 3.1;
+    return rem * 16 * (stageW / 1920);
+  }
+
+  function measureLines(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var rects = Array.prototype.slice.call(range.getClientRects());
+    var lines = [];
+    rects.forEach(function (r) {
+      for (var k = 0; k < lines.length; k++) {
+        if (Math.abs(lines[k].top - r.top) < 2) { lines[k].right = Math.max(lines[k].right, r.right); lines[k].left = Math.min(lines[k].left, r.left); return; }
+      }
+      lines.push({ top: r.top, left: r.left, right: r.right });
+    });
+    var maxW = 0;
+    lines.forEach(function (l) { maxW = Math.max(maxW, l.right - l.left); });
+    return { lines: lines.length || 1, maxLineW: maxW };
+  }
+
+  // Прототип: стартовая оценка по целевым строкам + 4 итерации уточнения замером
+  function fitProto(text) {
+    var boxW = textWrap.clientWidth, boxH = textWrap.clientHeight;
+    if (!boxW || !boxH) return null;
+    var chars = Math.max(text.trim().length, 1);
+    var targetLines = Math.min(8, Math.max(1, Math.round(chars / 26)));
+    var font = Math.min(
+      (boxW * 0.94) / ((chars / targetLines) * 0.52),
+      (boxH * 0.92) / (targetLines * 1.12)
+    );
+    font = Math.max(18, Math.min(font, boxH));
+    var m = null;
+    for (var iter = 0; iter < 5; iter++) {
+      protoText.style.fontSize = font + 'px';
+      m = measureLines(protoText);
+      var blockH = protoText.scrollHeight;
+      var scaleW = m.maxLineW > 0 ? (boxW * 0.94) / m.maxLineW : 1;
+      var scaleH = blockH > 0 ? (boxH * 0.92) / blockH : 1;
+      var scale = Math.min(scaleW, scaleH);
+      if (Math.abs(scale - 1) < 0.01) break;
+      font *= scale;
+    }
+    protoText.style.fontSize = font + 'px';
+    m = measureLines(protoText);
+    return { font: font, lines: m.lines, fillW: Math.round(100 * m.maxLineW / boxW), fillH: Math.round(100 * protoText.scrollHeight / boxH) };
+  }
+
+  function render() {
+    var text = textarea.value;
+    nowText.textContent = text;
+    protoText.textContent = text;
+    var stageW = stage.clientWidth;
+    if (mode === 'now') {
+      var f = nowFontPx(text, stageW);
+      nowText.style.fontSize = f + 'px';
+      readout.innerHTML = '<span>Шрифт вопроса: <b>' + Math.round(f) + ' px</b> на сцене ' + Math.round(stageW) + ' px (бакет ' + (text.length > 150 ? '1.8' : text.length > 100 ? '2.2' : text.length > 50 ? '2.6' : '3.1') + 'rem)</span>' +
+        '<span>Карточка вопроса: <b>60%</b> ширины сцены</span>' +
+        '<span class="warn">Верх карточки и правая колонка пустые</span>';
+    } else {
+      var r = fitProto(text);
+      if (r) {
+        readout.innerHTML = '<span>Шрифт вопроса: <b>' + Math.round(r.font) + ' px</b></span>' +
+          '<span>Строк: <b>' + r.lines + '</b></span>' +
+          '<span>Заполнение по ширине: <b>' + r.fillW + '%</b></span>' +
+          '<span>Заполнение по высоте: <b>' + r.fillH + '%</b></span>';
+      }
+    }
+  }
+
+  function setMode(next) {
+    mode = next;
+    nowLayout.hidden = next !== 'now';
+    protoLayout.hidden = next !== 'proto';
+    document.querySelectorAll('#modeSeg button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === next));
+    });
+    requestAnimationFrame(render);
+  }
+
+  document.getElementById('modeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b) setMode(b.dataset.mode);
+  });
+  document.getElementById('themeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    stage.classList.toggle('light', b.dataset.theme === 'light');
+    document.querySelectorAll('#themeSeg button').forEach(function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    requestAnimationFrame(render);
+  });
+  document.getElementById('presets').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    textarea.value = PRESETS[b.dataset.preset];
+    document.querySelectorAll('#presets button').forEach(function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    requestAnimationFrame(render);
+  });
+  textarea.addEventListener('input', function () { requestAnimationFrame(render); });
+
+  if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(render); }).observe(stage);
+  window.addEventListener('resize', function () { requestAnimationFrame(render); });
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
