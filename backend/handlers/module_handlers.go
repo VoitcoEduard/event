@@ -242,11 +242,17 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 	moduleID := r.PathValue("moduleID")
 	var prevTeamsPresentation []byte
 	isTeamsModule := false
+	isQuizHubModule := false
 	if input.Data != nil {
-		if existing, getErr := h.deps.Modules.Get(r.Context(), eventID, moduleID); getErr == nil && existing != nil && existing.Type == models.ModuleTypeTeams {
-			isTeamsModule = true
-			if existing.Data != nil {
-				prevTeamsPresentation, _ = json.Marshal(existing.Data["quizPresentation"])
+		if existing, getErr := h.deps.Modules.Get(r.Context(), eventID, moduleID); getErr == nil && existing != nil {
+			switch existing.Type {
+			case models.ModuleTypeTeams:
+				isTeamsModule = true
+				if existing.Data != nil {
+					prevTeamsPresentation, _ = json.Marshal(existing.Data["quizPresentation"])
+				}
+			case models.ModuleTypeQuiz, models.ModuleTypeWrongPictures, models.ModuleTypeSupplyHunt:
+				isQuizHubModule = true
 			}
 		}
 	}
@@ -262,7 +268,7 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 		invalidateEventCache(eventID)
 	}
 	if input.Data != nil && h.deps.QuizHub != nil {
-		if _, hasTeamMode := input.Data["teamMode"]; hasTeamMode {
+		if _, hasTeamMode := input.Data["teamMode"]; hasTeamMode || isQuizHubModule {
 			teamCfg, _ := services.ParseTeamMode(input.Data)
 			h.deps.QuizHub.SetSessionTeamMode(moduleID, teamCfg)
 		}

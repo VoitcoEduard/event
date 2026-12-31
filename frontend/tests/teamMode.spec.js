@@ -35,6 +35,7 @@ vi.mock('../src/services/teamsActivity', () => ({
 const { useTeamModeRights } = await import('../src/composables/useTeamModeRights.js')
 const { default: TeamModeBanner } = await import('../src/components/TeamModeBanner.vue')
 const { default: TeamModeSettings } = await import('../src/components/TeamModeSettings.vue')
+const { default: MapCoordinatePicker } = await import('../src/components/MapCoordinatePicker.vue')
 
 function i18n() {
   return createI18n({ legacy: false, locale: 'en', messages: { en } })
@@ -91,7 +92,7 @@ describe('TeamModeBanner', () => {
     expect(wrapper.find('.team-mode-banner').exists()).toBe(false)
   })
 
-  it('shows responder status and claim button for members', async () => {
+  it('requires confirmation before taking over an occupied role, and claims directly when free', async () => {
     const wrapper = mount(TeamModeBanner, {
       props: { hasTeam: true, teamName: 'Blue', teamColor: '#3B82F6', isResponder: false, responderName: 'Anna' },
       global: { plugins: [i18n()] },
@@ -99,16 +100,41 @@ describe('TeamModeBanner', () => {
     expect(wrapper.text()).toContain('Blue')
     expect(wrapper.text()).toContain('Anna')
     await wrapper.find('.team-mode-claim').trigger('click')
-    expect(wrapper.emitted('claim')).toBeTruthy()
+    expect(wrapper.emitted('claim')).toBeFalsy()
+    expect(wrapper.text()).toContain('Anna')
+
+    await wrapper.find('.team-mode-cancel').trigger('click')
+    expect(wrapper.emitted('claim')).toBeFalsy()
+
+    await wrapper.find('.team-mode-claim').trigger('click')
+    await wrapper.find('.team-mode-claim--confirm').trigger('click')
+    expect(wrapper.emitted('claim')).toHaveLength(1)
+
+    const freeWrapper = mount(TeamModeBanner, {
+      props: { hasTeam: true, teamName: 'Blue', teamColor: '#3B82F6', isResponder: false, responderName: '' },
+      global: { plugins: [i18n()] },
+    })
+    await freeWrapper.find('.team-mode-claim').trigger('click')
+    expect(freeWrapper.emitted('claim')).toHaveLength(1)
   })
 
-  it('hides the claim button for the responder', () => {
+  it('shows observer notice when team mode is enabled but device has no team', () => {
     const wrapper = mount(TeamModeBanner, {
-      props: { hasTeam: true, teamName: 'Blue', isResponder: true },
+      props: { hasTeam: false, teamModeEnabled: true, rightsLoaded: true },
+      global: { plugins: [i18n()] },
+    })
+    expect(wrapper.find('.team-mode-banner--observer').exists()).toBe(true)
+  })
+
+  it('hides the claim button for the responder and supports releasing role', async () => {
+    const wrapper = mount(TeamModeBanner, {
+      props: { hasTeam: true, teamName: 'Blue', isResponder: true, showRelease: true },
       global: { plugins: [i18n()] },
     })
     expect(wrapper.find('.team-mode-claim').exists()).toBe(false)
     expect(wrapper.text()).toContain('responder')
+    await wrapper.find('.team-mode-release').trigger('click')
+    expect(wrapper.emitted('release')).toHaveLength(1)
   })
 })
 
@@ -209,5 +235,66 @@ describe('per-module responder & TeamModeSettings without source roles', () => {
     expect(ok).toBe(false)
     expect(rights.actionError.value).toBe('Conflict')
     vi.useRealTimers()
+  })
+
+  it('applies live server-pushed teamContext without waiting for HTTP poll', () => {
+    const rights = useTeamModeRights('e1', ref('relay'), ref('team_responder'), ref('wp-1'))
+    rights.applyServerContext({
+      enabled: true,
+      inTeam: true,
+      teamId: 'blue',
+      teamName: 'Blue Team',
+      teamColor: '#3B82F6',
+      canAnswer: false,
+      responderName: 'Anna',
+    })
+    expect(rights.rightsLoaded.value).toBe(true)
+    expect(rights.hasTeam.value).toBe(true)
+    expect(rights.teamName.value).toBe('Blue Team')
+    expect(rights.isResponder.value).toBe(false)
+    expect(rights.responderName.value).toBe('Anna')
+
+    rights.applyServerContext({
+      enabled: true,
+      inTeam: true,
+      teamId: 'blue',
+      teamName: 'Blue Team',
+      teamColor: '#3B82F6',
+      canAnswer: true,
+      responderName: 'Bob',
+    })
+    expect(rights.isResponder.value).toBe(true)
+    expect(rights.responderName.value).toBe('')
+    vi.useRealTimers()
+  })
+})
+
+describe('MapCoordinatePicker viewOnly mode for team observers', () => {
+  it('keeps zoom buttons interactive while hiding pin placement and target controls', async () => {
+    const wrapper = mount(MapCoordinatePicker, {
+      props: {
+        imageUrl: '/media/test/file',
+        maxTargets: 3,
+        showTargetCount: true,
+        viewOnly: true,
+      },
+      global: { plugins: [i18n()] },
+    })
+
+    expect(wrapper.find('.enter-placement-btn').exists()).toBe(false)
+    expect(wrapper.find('.target-counter').exists()).toBe(false)
+    expect(wrapper.find('.interaction-hint').exists()).toBe(false)
+
+    const zoomButtons = wrapper.findAll('.zoom-controls button')
+    expect(zoomButtons.length).toBeGreaterThanOrEqual(3)
+    expect(zoomButtons[0].classes()).toContain('active')
+    await zoomButtons[1].trigger('click')
+    expect(zoomButtons[1].classes()).toContain('active')
+    expect(wrapper.find('.image-transform-layer').attributes('style')).toContain('scale(5)')
+
+    // Switching to the next question's image resets zoom back to 1x.
+    await wrapper.setProps({ imageUrl: '/media/test-2/file' })
+    expect(zoomButtons[0].classes()).toContain('active')
+    expect(wrapper.find('.image-transform-layer').attributes('style')).toContain('scale(1)')
   })
 })

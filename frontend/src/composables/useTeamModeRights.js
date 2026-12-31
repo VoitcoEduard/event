@@ -3,6 +3,7 @@ import { teamsActivity } from '../services/teamsActivity'
 import { DEFAULT_RESPONDER_ROLE_ID } from '../utils/teamsActivity'
 
 const POLL_BASE_MS = 4000
+const POLL_WS_SAFETY_MS = 30000
 const POLL_JITTER_MS = 750
 const POLL_MAX_BACKOFF_MS = 30000
 
@@ -28,6 +29,42 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
   let inFlightPromise = null
   let consecutiveFailures = 0
   let seq = 0
+  let serverPushActive = false
+
+  function applyServerContext(ctx) {
+    if (!ctx || typeof ctx !== 'object') return
+    seq++
+    serverPushActive = true
+    consecutiveFailures = 0
+    if (!ctx.enabled) {
+      hasTeam.value = false
+      teamId.value = ''
+      teamName.value = ''
+      teamColor.value = ''
+      isResponder.value = false
+      responderName.value = ''
+      rightsLoaded.value = true
+      clearTimer()
+      return
+    }
+    if (ctx.rightsError) {
+      // Keep fail-closed state on transient DB errors and trigger fallback poll.
+      isResponder.value = false
+      rightsLoaded.value = false
+      serverPushActive = false
+      scheduleNext()
+      return
+    }
+    hasTeam.value = Boolean(ctx.inTeam && ctx.teamId)
+    teamId.value = ctx.teamId || ''
+    teamName.value = ctx.teamName || ''
+    teamColor.value = ctx.teamColor || ''
+    isResponder.value = Boolean(ctx.canAnswer)
+    responderName.value = isResponder.value ? '' : (ctx.responderName || '')
+    actionError.value = ''
+    rightsLoaded.value = true
+    scheduleNext()
+  }
 
   function applyState(state) {
     const role = unref(roleId)
@@ -64,7 +101,8 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
   }
 
   function nextPollDelay() {
-    const base = Math.min(POLL_MAX_BACKOFF_MS, POLL_BASE_MS * (2 ** consecutiveFailures))
+    const baseDelay = serverPushActive ? POLL_WS_SAFETY_MS : POLL_BASE_MS
+    const base = Math.min(POLL_MAX_BACKOFF_MS, baseDelay * (2 ** consecutiveFailures))
     const jitter = Math.round((Math.random() * 2 - 1) * Math.min(POLL_JITTER_MS, base * 0.2))
     return Math.max(1000, base + jitter)
   }
@@ -182,6 +220,7 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
     actionError.value = ''
     rightsLoaded.value = !source
     consecutiveFailures = 0
+    serverPushActive = false
   }
 
   function onVisibilityChange() {
@@ -216,5 +255,5 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
     }
   })
 
-  return { hasTeam, teamId, teamName, teamColor, myName, isResponder, responderName, claiming, rightsLoaded, actionError, claim, release, refresh }
+  return { hasTeam, teamId, teamName, teamColor, myName, isResponder, responderName, claiming, rightsLoaded, actionError, claim, release, refresh, applyServerContext }
 }

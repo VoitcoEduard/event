@@ -64,10 +64,10 @@
       </div>
 
       <div class="lobby-footer">
-        <button type="button" class="start-btn" @click="startQuiz" :disabled="players.length === 0">
+        <button type="button" class="start-btn" @click="startQuiz" :disabled="players.length === 0 && !teamSourceModuleId">
           {{ $t('quiz.host.start_btn') }}
         </button>
-        <p v-if="players.length === 0" class="lobby-start-hint">
+        <p v-if="players.length === 0 && !teamSourceModuleId" class="lobby-start-hint">
           {{ $t('host.waiting_for_players') }}
         </p>
       </div>
@@ -628,6 +628,7 @@ const stageTimerDuration = computed(() => {
 const revealRemainingLabel = computed(() => (revealCountdown.remainingMs.value / 1000).toFixed(1))
 const revealDisplaySeconds = computed(() => Math.max(1, Math.ceil(revealCountdown.remainingMs.value / 1000)))
 const playerSignals = ref([])
+const teamSourceModuleId = ref('')
 const realTimeAnsweredCount = ref(0)
 const totalAnswered = computed(() => {
     return realTimeAnsweredCount.value
@@ -1176,6 +1177,9 @@ onMounted(async () => {
     })
 
     quizWS.on('state:update', (session) => {
+        if (typeof session.teamSourceModuleId === 'string') {
+            teamSourceModuleId.value = session.teamSourceModuleId
+        }
         if (session.Players || session.players) {
             const playersMap = session.Players || session.players
             players.value = Object.values(playersMap)

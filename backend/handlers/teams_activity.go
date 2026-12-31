@@ -52,6 +52,9 @@ func (h *Handler) teamsChangedScoped(a *models.TeamsActivity, scope string) {
 	invalidateEventCache(a.EventID)
 	notifyTeamsSubscribersScoped(a.EventID, a.ModuleID, a.Revision, scope)
 	if h.deps.QuizHub != nil {
+		if scope != "presentation" {
+			h.deps.QuizHub.SyncTeamsActivity(a)
+		}
 		payload := map[string]any{"eventId": a.EventID, "moduleId": a.ModuleID, "revision": a.Revision}
 		if scope != "" && scope != "all" {
 			payload["scope"] = scope

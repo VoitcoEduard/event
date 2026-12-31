@@ -812,9 +812,6 @@ func (h *Handler) UpdateSupplyHuntSettings(w http.ResponseWriter, r *http.Reques
 			patch["teamMode"] = nil
 		}
 		teamCfg = nextCfg
-		if h.deps.QuizHub != nil {
-			h.deps.QuizHub.SetSessionTeamMode(moduleID, nextCfg)
-		}
 	}
 	if input.LoadPreset == 60 || input.LoadPreset == 80 {
 		qs, qErr := supplyhunt.DefaultQuestions(input.LoadPreset)
@@ -829,6 +826,9 @@ func (h *Handler) UpdateSupplyHuntSettings(w http.ResponseWriter, r *http.Reques
 	if err := h.deps.Modules.UpdateData(r.Context(), eventID, moduleID, patch); err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
+	}
+	if input.TeamMode != nil && h.deps.QuizHub != nil {
+		h.deps.QuizHub.SetSessionTeamMode(moduleID, teamCfg)
 	}
 	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
 	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)

@@ -23,6 +23,49 @@ var (
 	ErrInvalidImageMeta    = errors.New("invalid image metadata")
 )
 
+func (h *QuizHub) processHostJoinWithTeamMode(client *Client, msg ClientMessage) {
+	var eventID string
+	var teamCfg services.TeamModeConfig
+	var moduleID string
+	if data, ok := msg.Payload.(map[string]interface{}); ok {
+		moduleID, _ = data["moduleId"].(string)
+	}
+	if moduleID != "" && h.eventByModule != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if event, err := h.eventByModule(ctx, moduleID); err == nil && event != nil {
+			eventID = event.ID
+			teamCfg, _ = services.ParseTeamMode(quizDataModuleData(event, moduleID))
+		}
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if session := h.sessions[moduleID]; session != nil && session.State == "finishing" {
+		return
+	}
+	if moduleID != "" && eventID != "" {
+		if session, exists := h.sessions[moduleID]; !exists || session == nil {
+			h.sessions[moduleID] = &models.QuizSession{
+				EventID:            eventID,
+				ModuleID:           moduleID,
+				State:              "lobby",
+				Players:            make(map[string]*models.Player),
+				PlayerSignals:      []models.PlayerSignal{},
+				AnswerCounts:       make(map[int]int),
+				TeamSourceModuleID: teamCfg.SourceModuleID,
+				TeamRoleID:         teamCfg.RoleID,
+			}
+		} else if session.State == "lobby" {
+			if session.EventID == "" {
+				session.EventID = eventID
+			}
+			session.TeamSourceModuleID = teamCfg.SourceModuleID
+			session.TeamRoleID = teamCfg.RoleID
+		}
+	}
+	h.processHostJoin(client, msg)
+}
+
 func (h *QuizHub) processHostJoin(client *Client, msg ClientMessage) {
 	client.IsHost, client.IsProjector = false, false
 	data, ok := msg.Payload.(map[string]interface{})
@@ -126,6 +169,16 @@ func (h *QuizHub) startQuizSessionLocked(session *models.QuizSession, moduleID, 
 	session.AnsweredTeamIDs = make(map[string]struct{})
 	session.TeamAnswers = nil
 	session.Streaks = make(map[string]int)
+	if teamCfg.Enabled() {
+		// Guarantee session.Players holds only team actors (never stale
+		// individual lobby entries even if an activity lookup failed).
+		session.Players = make(map[string]*models.Player)
+		for client := range h.clients {
+			if client.ModuleID == moduleID && !client.IsHost && !client.IsProjector && client.teamRights != nil && client.teamRights.TeamID != "" {
+				ensureTeamActorLocked(session, client.teamRights)
+			}
+		}
+	}
 	for _, player := range session.Players {
 		if player != nil {
 			player.Score = 0
@@ -258,6 +311,13 @@ func (h *QuizHub) StartQuizSession(moduleID, eventID string, questions []models.
 }
 
 func (h *QuizHub) StartQuizSessionWithTeamMode(moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool, teamCfg services.TeamModeConfig) (*models.QuizSession, error) {
+	return h.StartQuizSessionWithTeamActivity(moduleID, eventID, questions, aspects, autoAdvance, teamCfg, nil)
+}
+
+func (h *QuizHub) StartQuizSessionWithTeamActivity(moduleID, eventID string, questions []models.QuizQuestion, aspects map[int]float64, autoAdvance bool, teamCfg services.TeamModeConfig, activity *models.TeamsActivity) (*models.QuizSession, error) {
+	if activity != nil {
+		h.cacheTeamsActivity(activity)
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed {
@@ -274,6 +334,12 @@ func (h *QuizHub) StartQuizSessionWithTeamMode(moduleID, eventID string, questio
 			AnswerCounts:  make(map[int]int),
 		}
 		h.sessions[moduleID] = session
+	}
+	if teamCfg.Enabled() && activity != nil {
+		session.EventID = eventID
+		session.TeamSourceModuleID = teamCfg.SourceModuleID
+		session.TeamRoleID = teamCfg.RoleID
+		h.applyTeamsActivityLocked(session, activity, true, false)
 	}
 	if err := h.startQuizSessionLocked(session, moduleID, eventID, questions, aspects, autoAdvance, teamCfg); err != nil {
 		return nil, err
@@ -370,13 +436,30 @@ func (h *QuizHub) processHostStartQuiz(client *Client, msg ClientMessage) {
 		h.sendToClient(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{"code": "invalid_image_metadata", "message": "This image has no dimensions. Reupload it before starting the quiz."}}))
 		return
 	}
+	teamCfg, _ := services.ParseTeamMode(quizDataModuleData(event, moduleID))
+	var teamActivity *models.TeamsActivity
+	var teamActivityResolved bool
+	if teamCfg.Enabled() && h.db != nil {
+		activity, resolved, hadErr := h.fetchTeamsActivity(ctx, event.ID, teamCfg.SourceModuleID)
+		if resolved && !hadErr {
+			teamActivity = activity
+			teamActivityResolved = true
+		}
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed || !client.IsHost || client.ModuleID != moduleID {
 		return
 	}
 
-	teamCfg, _ := services.ParseTeamMode(quizDataModuleData(event, client.ModuleID))
+	if session := h.sessions[moduleID]; session != nil && teamCfg.Enabled() {
+		session.EventID = event.ID
+		session.TeamSourceModuleID = teamCfg.SourceModuleID
+		session.TeamRoleID = teamCfg.RoleID
+		if teamActivityResolved {
+			h.applyTeamsActivityLocked(session, teamActivity, true, false)
+		}
+	}
 	if err := h.startQuizSessionLocked(h.sessions[moduleID], client.ModuleID, event.ID, quizData.Questions, aspects, quizData.AutoAdvance, teamCfg); err != nil {
 		if errors.Is(err, ErrQuizFinishing) {
 			h.sendToClientLocked(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]any{

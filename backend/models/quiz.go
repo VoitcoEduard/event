@@ -99,6 +99,7 @@ type Player struct {
 
 type PlayerSignal struct {
 	PlayerID      string        `json:"playerId"`
+	SubmittedBy   string        `json:"submittedBy,omitempty"`
 	QuestionIndex int           `json:"questionIndex"`
 	AnswerIndex   int           `json:"answerIndex"`
 	AnswerIndices []int         `json:"answerIndices"`

@@ -17,6 +17,11 @@ import (
 
 func (h *QuizHub) processPlayerJoinWithPersistence(client *Client, msg ClientMessage) {
 	var binding *quizPlayerBinding
+	var joinTeamCfg services.TeamModeConfig
+	var joinTeamRights *services.TeamAnswerRights
+	var joinTeamRightsResolved bool
+	var joinTeamRightsErr bool
+	var joinTeamRightsRev int64
 	if h.playerIdentity != nil {
 		data, ok := msg.Payload.(map[string]interface{})
 		if !ok {
@@ -44,6 +49,7 @@ func (h *QuizHub) processPlayerJoinWithPersistence(client *Client, msg ClientMes
 		for _, module := range event.Modules {
 			if module.ID == moduleID && (module.Type == models.ModuleTypeQuiz || module.Type == models.ModuleTypeWrongPictures || module.Type == models.ModuleTypeSupplyHunt) {
 				quizModule = true
+				joinTeamCfg, _ = services.ParseTeamMode(module.Data)
 				break
 			}
 		}
@@ -64,11 +70,36 @@ func (h *QuizHub) processPlayerJoinWithPersistence(client *Client, msg ClientMes
 			h.sendToClient(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]interface{}{"code": "invalid_identity", "message": "Join the event again to verify this player identity."}}))
 			return
 		}
+		if joinTeamCfg.Enabled() && h.db != nil {
+			activity, resolved, hadErr := h.fetchTeamsActivity(ctx, event.ID, joinTeamCfg.SourceModuleID)
+			if hadErr {
+				joinTeamRightsErr = true
+			} else if resolved {
+				joinTeamRightsResolved = true
+				if activity != nil {
+					joinTeamRightsRev = activity.Revision
+					if rights, ok := services.ResolveTeamAnswerRightsForModule(activity, moduleID, userID, joinTeamCfg.RoleID); ok {
+						r := rights
+						joinTeamRights = &r
+					}
+				}
+			}
+		}
 		binding = &quizPlayerBinding{eventID: event.ID, moduleID: moduleID, playerID: userID}
+		checkActorID := userID
+		if joinTeamCfg.Enabled() {
+			if joinTeamRights != nil {
+				checkActorID = joinTeamRights.TeamID
+			} else {
+				checkActorID = ""
+			}
+		}
 		h.mu.RLock()
-		canJoin := h.canJoinQuizLocked(moduleID, userID)
+		canJoin := h.canJoinQuizLocked(moduleID, checkActorID)
 		if session := h.sessions[moduleID]; canJoin && session != nil && (session.State == "finishing" || session.State == "finished") {
-			nickname = session.Players[userID].Nickname
+			if existing := session.Players[checkActorID]; existing != nil {
+				nickname = existing.Nickname
+			}
 		}
 		h.mu.RUnlock()
 		if !canJoin {
@@ -84,7 +115,47 @@ func (h *QuizHub) processPlayerJoinWithPersistence(client *Client, msg ClientMes
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	client.ModuleID, client.PlayerID = "", ""
+	client.ModuleID, client.PlayerID, client.Nickname = "", "", ""
+	if binding != nil {
+		client.EventID = binding.eventID
+		if joinTeamCfg.Enabled() {
+			client.teamRights = joinTeamRights
+			client.teamRightsResolved = joinTeamRightsResolved
+			client.teamRightsErr = joinTeamRightsErr
+			client.teamRightsRevision = joinTeamRightsRev
+			session, exists := h.sessions[binding.moduleID]
+			if !exists || session == nil {
+				session = &models.QuizSession{
+					EventID:            binding.eventID,
+					ModuleID:           binding.moduleID,
+					State:              "lobby",
+					Players:            make(map[string]*models.Player),
+					PlayerSignals:      []models.PlayerSignal{},
+					AnswerCounts:       make(map[int]int),
+					TeamSourceModuleID: joinTeamCfg.SourceModuleID,
+					TeamRoleID:         joinTeamCfg.RoleID,
+				}
+				h.sessions[binding.moduleID] = session
+			} else if session.State == "lobby" {
+				session.TeamSourceModuleID = joinTeamCfg.SourceModuleID
+				session.TeamRoleID = joinTeamCfg.RoleID
+			}
+		} else {
+			client.teamRights = nil
+			client.teamRightsResolved = false
+			client.teamRightsErr = false
+			client.teamRightsRevision = 0
+			if session := h.sessions[binding.moduleID]; session != nil && session.State == "lobby" {
+				session.TeamSourceModuleID = ""
+				session.TeamRoleID = ""
+			}
+		}
+	} else {
+		client.teamRights = nil
+		client.teamRightsResolved = false
+		client.teamRightsErr = false
+		client.teamRightsRevision = 0
+	}
 	h.processPlayerJoin(client, msg)
 	if binding != nil && client.ModuleID == binding.moduleID && client.PlayerID == binding.playerID {
 		if session := h.sessions[binding.moduleID]; session != nil {
@@ -98,12 +169,15 @@ func (h *QuizHub) processPlayerJoinWithPersistence(client *Client, msg ClientMes
 	}
 }
 
-func (h *QuizHub) canJoinQuizLocked(moduleID, playerID string) bool {
+func (h *QuizHub) canJoinQuizLocked(moduleID, actorID string) bool {
 	session := h.sessions[moduleID]
 	if session == nil || (session.State != "finishing" && session.State != "finished") {
 		return true
 	}
-	return session.Players[playerID] != nil
+	if actorID == "" {
+		return false
+	}
+	return session.Players[actorID] != nil
 }
 
 func (h *QuizHub) processPlayerJoin(client *Client, msg ClientMessage) {
@@ -126,14 +200,6 @@ func (h *QuizHub) processPlayerJoin(client *Client, msg ClientMessage) {
 	if userID != "" {
 		playerID = userID
 	}
-	if !h.canJoinQuizLocked(moduleID, playerID) {
-		h.sendToClientLocked(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]interface{}{"code": "join_closed", "message": "This quiz is not accepting new players."}}))
-		return
-	}
-
-	client.ModuleID = moduleID
-	client.IsHost = false
-	client.PlayerID = playerID
 
 	session, exists := h.sessions[moduleID]
 	if !exists {
@@ -147,7 +213,31 @@ func (h *QuizHub) processPlayerJoin(client *Client, msg ClientMessage) {
 		h.sessions[moduleID] = session
 	}
 
-	if player, exists := session.Players[playerID]; exists {
+	checkActorID := playerID
+	if session.TeamSourceModuleID != "" {
+		if client.teamRights != nil {
+			checkActorID = client.teamRights.TeamID
+		} else {
+			checkActorID = ""
+		}
+	}
+	if !h.canJoinQuizLocked(moduleID, checkActorID) {
+		h.sendToClientLocked(client, mustMarshal(ServerMessage{Type: "cmd:error", Payload: map[string]interface{}{"code": "join_closed", "message": "This quiz is not accepting new players."}}))
+		return
+	}
+
+	client.ModuleID = moduleID
+	client.IsHost = false
+	client.PlayerID = playerID
+	client.Nickname = nickname
+
+	if session.TeamSourceModuleID != "" {
+		// Team-as-Actor mode: register the team (not individual phones) as the
+		// session actor. Devices without a team join as read-only observers.
+		if client.teamRights != nil && client.teamRights.TeamID != "" {
+			ensureTeamActorLocked(session, client.teamRights)
+		}
+	} else if player, exists := session.Players[playerID]; exists {
 		if session.State != "finishing" && session.State != "finished" {
 			player.Nickname = nickname
 		}
@@ -226,19 +316,24 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 		return
 	}
 	if session != nil {
+		ackActorID := clientActorID(session, client)
 		ack := func(accepted bool, reason string, awarded int) {
 			if client.send == nil || !h.clients[client] {
 				return
 			}
 			total := 0
-			if player := session.Players[client.PlayerID]; player != nil {
-				total = player.Score
+			streak := 0
+			if ackActorID != "" {
+				if player := session.Players[ackActorID]; player != nil {
+					total = player.Score
+				}
+				streak = session.Streaks[ackActorID]
 			}
 			h.sendToClientLocked(client, mustMarshal(ServerMessage{Type: "answer:ack", Payload: map[string]any{
 				"submissionId": submissionID, "runId": session.RunID,
 				"questionIndex": questionIndex, "accepted": accepted,
 				"reason": reason, "awarded": awarded, "total": total,
-				"streak": session.Streaks[client.PlayerID],
+				"streak": streak,
 			}}))
 		}
 		if session.RunID != "" {
@@ -268,17 +363,55 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 		DebugLog("player:signal - Session found, state: %s, currentIndex: %d, questionWindows: %d",
 			session.State, session.CurrentIndex, len(session.QuestionWindows))
 
-		if client.PlayerID == "" || session.Players[client.PlayerID] == nil {
+		// Team-as-Actor gate: in team mode, every device must belong to a
+		// team and hold the active answering role. Accepted signals are
+		// attributed to actorID = teamID so the quiz engine naturally enforces
+		// one answer per team per question, shared score, and shared streak.
+		actorID := client.PlayerID
+		var teamRights *services.TeamAnswerRights
+		if session.TeamSourceModuleID != "" {
+			if client.teamRightsErr {
+				ack(false, "team_rights_unavailable", 0)
+				return
+			}
+			if !client.teamRightsResolved || client.teamRights == nil || client.teamRights.TeamID == "" {
+				ack(false, "no_team", 0)
+				return
+			}
+			if !client.teamRights.IsResponder {
+				ack(false, "not_responder", 0)
+				return
+			}
+			teamRights = client.teamRights
+			actorID = teamRights.TeamID
+			ackActorID = actorID
+			ensureTeamActorLocked(session, teamRights)
+		}
+
+		if actorID == "" || session.Players[actorID] == nil {
 			log.Printf("Answer rejected (no player) for module %s: Question %d",
 				client.ModuleID, questionIndex)
 			ack(false, "no_player", 0)
 			return
 		}
 		for _, prev := range session.PlayerSignals {
-			if prev.PlayerID == client.PlayerID && prev.QuestionIndex == questionIndex {
-				log.Printf("Duplicate answer ignored for module %s: player %s already answered question %d",
-					client.ModuleID, client.PlayerID, questionIndex)
+			if prev.PlayerID == actorID && prev.QuestionIndex == questionIndex && prev.Status != "missed" {
+				if teamRights != nil && prev.SubmittedBy != "" && prev.SubmittedBy != client.PlayerID {
+					log.Printf("Duplicate team answer rejected for module %s: team %s already answered question %d",
+						client.ModuleID, actorID, questionIndex)
+					ack(false, "team_already_answered", 0)
+					return
+				}
+				log.Printf("Duplicate answer ignored for module %s: actor %s already answered question %d",
+					client.ModuleID, actorID, questionIndex)
 				ack(true, "already_accepted", prev.ScoreEarned)
+				return
+			}
+		}
+		if teamRights != nil {
+			teamKey := fmt.Sprintf("%s|%d", teamRights.TeamID, questionIndex)
+			if _, done := session.AnsweredTeamIDs[teamKey]; done {
+				ack(false, "team_already_answered", 0)
 				return
 			}
 		}
@@ -289,30 +422,6 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 				client.ModuleID, questionIndex, session.CurrentIndex, len(session.QuestionWindows))
 			ack(false, "wrong_question", 0)
 			return
-		}
-
-		// Team mode: a player with a source team may answer only while
-		// holding the answering role, and only once per team per question.
-		// Fail closed if the rights lookup encountered a transient DB error.
-		// Players without a source team fall back to individual answers.
-		var teamRights *services.TeamAnswerRights
-		if session.TeamSourceModuleID != "" {
-			if client.teamRightsErr {
-				ack(false, "team_rights_unavailable", 0)
-				return
-			}
-			if client.teamRightsResolved && client.teamRights != nil {
-				if !client.teamRights.IsResponder {
-					ack(false, "not_responder", 0)
-					return
-				}
-				teamKey := fmt.Sprintf("%s|%d", client.teamRights.TeamID, questionIndex)
-				if _, done := session.AnsweredTeamIDs[teamKey]; done {
-					ack(false, "team_already_answered", 0)
-					return
-				}
-				teamRights = client.teamRights
-			}
 		}
 
 		qWindow := session.QuestionWindows[questionIndex]
@@ -332,7 +441,7 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 			scoredQ.TimeLimit = int(AutoAdvanceDefaultQuestionSeconds)
 		}
 		awarded, answerIndices, answerValue, guesses, validAnswer := scoreQuizAnswer(
-			scoredQ, data, qWindow, time.Now(), session.Streaks[client.PlayerID], aspect,
+			scoredQ, data, qWindow, time.Now(), session.Streaks[actorID], aspect,
 		)
 		if !validAnswer {
 			ack(false, "invalid_answer", 0)
@@ -342,16 +451,17 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 			session.Streaks = make(map[string]int)
 		}
 		if awarded > 0 && acceptance.Scored {
-			session.Streaks[client.PlayerID]++
+			session.Streaks[actorID]++
 		} else {
-			session.Streaks[client.PlayerID] = 0
+			session.Streaks[actorID] = 0
 		}
 		if !acceptance.Scored {
 			awarded = 0
 		}
 		timeSpent := int(time.Since(time.Unix(qWindow.StartTime, 0)).Milliseconds())
 		signal := models.PlayerSignal{
-			PlayerID:      client.PlayerID,
+			PlayerID:      actorID,
+			SubmittedBy:   client.PlayerID,
 			QuestionIndex: questionIndex,
 			AnswerIndices: answerIndices,
 			AnswerValue:   answerValue,
@@ -374,15 +484,18 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 				session.AnswerCounts[ansIdx]++
 			}
 
+			if teamRights != nil {
+				if session.AnsweredTeamIDs == nil {
+					session.AnsweredTeamIDs = make(map[string]struct{})
+				}
+				session.AnsweredTeamIDs[fmt.Sprintf("%s|%d", teamRights.TeamID, questionIndex)] = struct{}{}
+			}
+
 			if acceptance.Scored {
-				if player, exists := session.Players[client.PlayerID]; exists {
+				if player, exists := session.Players[actorID]; exists {
 					player.Score += awarded
 				}
 				if teamRights != nil {
-					if session.AnsweredTeamIDs == nil {
-						session.AnsweredTeamIDs = make(map[string]struct{})
-					}
-					session.AnsweredTeamIDs[fmt.Sprintf("%s|%d", teamRights.TeamID, questionIndex)] = struct{}{}
 					session.TeamAnswers = append(session.TeamAnswers, models.TeamAnswerRecord{
 						QuestionIndex: questionIndex,
 						TeamID:        teamRights.TeamID,
@@ -410,7 +523,10 @@ func (h *QuizHub) processPlayerSignal(client *Client, msg ClientMessage) {
 			if session.AnsweredPlayerIDs == nil {
 				session.AnsweredPlayerIDs = make(map[string]struct{})
 			}
-			session.AnsweredPlayerIDs[client.PlayerID] = struct{}{}
+			session.AnsweredPlayerIDs[actorID] = struct{}{}
+		}
+		if teamRights != nil && acceptance.Valid {
+			h.notifyTeamClientsLocked(session, teamRights.TeamID, client)
 		}
 		answeredCount := len(session.AnsweredPlayerIDs)
 
@@ -479,12 +595,47 @@ func (h *QuizHub) processPlayerReconnect(client *Client, msg ClientMessage) {
 		return
 	}
 	_ = nickname
-	player := session.Players[client.PlayerID]
+	currentIndex := session.CurrentIndex
+	actorID := clientActorID(session, client)
+	if session.TeamSourceModuleID != "" && client.teamRights != nil && client.teamRights.TeamID != "" {
+		ensureTeamActorLocked(session, client.teamRights)
+	}
+	player := session.Players[actorID]
+
+	batchesNeeded := []int{}
+	for batchIdx, batch := range session.Batches {
+		batchStart := batch.StartIndex
+		batchEnd := batch.EndIndex
+
+		if (batchStart <= currentIndex && batchEnd >= currentIndex) ||
+			(batchStart > currentIndex) {
+			batchesNeeded = append(batchesNeeded, batchIdx)
+		}
+	}
+
 	if player == nil {
+		if session.TeamSourceModuleID == "" {
+			return
+		}
+		h.sendToClientLocked(client, mustMarshal(ServerMessage{
+			Type: "sync:catchup",
+			Payload: map[string]interface{}{
+				"currentState":         session.State,
+				"currentQuestionIndex": currentIndex,
+				"missedQuestions":      []int{},
+				"hasActor":             false,
+				"isActive":             true,
+				"batchesNeeded":        batchesNeeded,
+				"paused":               session.Paused,
+				"pausedRemainingMs":    session.PausedRemainingMs,
+			},
+		}))
+		if public := publicSessionMessage(ServerMessage{Type: "state:update", Payload: session}, nil, session, client); len(public) > 0 {
+			h.sendToClientLocked(client, public)
+		}
 		return
 	}
 
-	currentIndex := session.CurrentIndex
 	lastAnsweredIndex := -1
 	for _, previous := range session.PlayerSignals {
 		if previous.PlayerID == player.ID && previous.Status != "missed" && previous.QuestionIndex > lastAnsweredIndex {
@@ -527,17 +678,6 @@ func (h *QuizHub) processPlayerReconnect(client *Client, msg ClientMessage) {
 		}
 	}
 
-	batchesNeeded := []int{}
-	for batchIdx, batch := range session.Batches {
-		batchStart := batch.StartIndex
-		batchEnd := batch.EndIndex
-
-		if (batchStart <= currentIndex && batchEnd >= currentIndex) ||
-			(batchStart > currentIndex) {
-			batchesNeeded = append(batchesNeeded, batchIdx)
-		}
-	}
-
 	isActive := len(missedQuestions) <= 5
 
 	h.sendToClientLocked(client, mustMarshal(ServerMessage{
@@ -554,4 +694,7 @@ func (h *QuizHub) processPlayerReconnect(client *Client, msg ClientMessage) {
 			"pausedRemainingMs":    session.PausedRemainingMs,
 		},
 	}))
+	if public := publicSessionMessage(ServerMessage{Type: "state:update", Payload: session}, nil, session, client); len(public) > 0 {
+		h.sendToClientLocked(client, public)
+	}
 }

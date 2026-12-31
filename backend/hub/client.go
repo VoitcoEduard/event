@@ -40,15 +40,16 @@ type Client struct {
 	ModuleID    string
 	EventID     string
 	PlayerID    string
+	Nickname    string
 	IsHost      bool
 	IsProjector bool
 	AdminToken  string
 	quizBinding *quizPlayerBinding
-	// Team-mode rights pre-resolved outside the hub lock for the next
-	// player:signal message (see QuizHub.prepareTeamRights).
+	// Team-mode rights managed exclusively under QuizHub.mu (see team_actor.go).
 	teamRights         *services.TeamAnswerRights
 	teamRightsResolved bool
 	teamRightsErr      bool
+	teamRightsRevision int64
 }
 
 type quizPlayerBinding struct{ eventID, moduleID, playerID string }

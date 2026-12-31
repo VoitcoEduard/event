@@ -3,7 +3,6 @@ package hub
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"maps"
@@ -111,6 +110,9 @@ type QuizHub struct {
 	aiJudgeStarted  bool
 
 	allowGameStart func() (bool, string, int)
+
+	teamsCacheMu       sync.Mutex
+	teamsActivityCache map[string]teamsActivityCacheEntry
 
 	mu sync.RWMutex
 }
@@ -424,6 +426,9 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		}
 	}
 	switch msg.Type {
+	case "host:join":
+		h.processHostJoinWithTeamMode(client, msg)
+		return
 	case "host:start_quiz":
 		h.processHostStartQuiz(client, msg)
 		return
@@ -450,8 +455,9 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		return
 	}
 
-	if msg.Type == "player:signal" {
-		h.prepareTeamRights(client)
+	var prep preparedTeamRights
+	if msg.Type == "player:signal" || msg.Type == "player:reconnect" {
+		prep = h.prepareTeamRights(client)
 	}
 
 	h.mu.Lock()
@@ -460,9 +466,11 @@ func (h *QuizHub) ProcessMessage(client *Client, message []byte) {
 		return
 	}
 
+	if msg.Type == "player:signal" || msg.Type == "player:reconnect" {
+		applyPreparedTeamRightsLocked(h.sessions[client.ModuleID], client, prep)
+	}
+
 	switch msg.Type {
-	case "host:join":
-		h.processHostJoin(client, msg)
 	case "projector:join":
 		h.processProjectorJoin(client, msg)
 	case "player:signal":
@@ -513,12 +521,17 @@ func (h *QuizHub) broadcastToSessionLocked(moduleID string, message interface{})
 	if err != nil {
 		return
 	}
+	session := h.sessions[moduleID]
+	var signalsByTeam map[string]*models.PlayerSignal
+	if m, ok := message.(ServerMessage); ok && m.Type == "state:update" && session != nil && session.TeamSourceModuleID != "" {
+		signalsByTeam = currentQuestionTeamSignals(session)
+	}
 
 	for client := range h.clients {
 		if client.ModuleID == moduleID {
 			out := jsonMsg
 			if !client.IsHost {
-				out = publicSessionMessage(message, jsonMsg, h.sessions[moduleID], client)
+				out = publicSessionMessageWithSignals(message, jsonMsg, session, client, signalsByTeam)
 			}
 			select {
 			case client.send <- out:
@@ -553,6 +566,10 @@ func (h *QuizHub) broadcastToHostsAndProjectorsLocked(moduleID string, message i
 }
 
 func publicSessionMessage(message interface{}, original []byte, session *models.QuizSession, client *Client) []byte {
+	return publicSessionMessageWithSignals(message, original, session, client, nil)
+}
+
+func publicSessionMessageWithSignals(message interface{}, original []byte, session *models.QuizSession, client *Client, signalsByTeam map[string]*models.PlayerSignal) []byte {
 	m, ok := message.(ServerMessage)
 	if !ok {
 		return original
@@ -573,19 +590,37 @@ func publicSessionMessage(message interface{}, original []byte, session *models.
 	}
 	players := s.Players
 	rank := 0
+	actorID := ""
+	var teamCtx *TeamContext
+	var teamAnswer *TeamAnswerView
 	if !client.IsProjector {
+		actorID = clientActorID(s, client)
 		players = map[string]*models.Player{}
-		if self := s.Players[client.PlayerID]; self != nil {
-			players[client.PlayerID] = self
-			rank = 1
-			for id, other := range s.Players {
-				if id != client.PlayerID && other != nil && other.Score > self.Score {
-					rank++
+		if actorID != "" {
+			if self := s.Players[actorID]; self != nil {
+				players[actorID] = self
+				rank = 1
+				for id, other := range s.Players {
+					if id != actorID && other != nil && other.Score > self.Score {
+						rank++
+					}
 				}
 			}
 		}
+		var teamSig *models.PlayerSignal
+		if s.TeamSourceModuleID != "" && client != nil && client.teamRights != nil && client.teamRights.TeamID != "" {
+			if signalsByTeam != nil {
+				teamSig = signalsByTeam[client.teamRights.TeamID]
+			} else {
+				teamSig = teamSignalForQuestion(s, client.teamRights.TeamID, s.CurrentIndex)
+			}
+		}
+		teamCtx = buildClientTeamContext(s, client, teamSig)
+		if teamCtx != nil && teamCtx.TeamID != "" {
+			teamAnswer = buildTeamAnswerView(teamSig)
+		}
 	}
-	b, err := json.Marshal(ServerMessage{Type: m.Type, Payload: map[string]any{
+	payload := map[string]any{
 		"eventId": s.EventID, "moduleId": s.ModuleID, "state": s.State,
 		"currentIndex": s.CurrentIndex, "totalQuestions": len(s.Questions),
 		"players": players, "rank": rank,
@@ -593,7 +628,19 @@ func publicSessionMessage(message interface{}, original []byte, session *models.
 		"questionWindows": s.QuestionWindows, "startTime": s.StartTime,
 		"autoAdvance": s.AutoAdvance,
 		"paused":      s.Paused, "pausedRemainingMs": s.PausedRemainingMs,
-	}})
+		"teamSourceModuleId": s.TeamSourceModuleID,
+		"teamRoleId":         s.TeamRoleID,
+	}
+	if !client.IsProjector {
+		payload["actorId"] = actorID
+		if teamCtx != nil {
+			payload["teamContext"] = teamCtx
+		}
+		if teamAnswer != nil {
+			payload["teamAnswer"] = teamAnswer
+		}
+	}
+	b, err := json.Marshal(ServerMessage{Type: m.Type, Payload: payload})
 	if err != nil {
 		return nil
 	}
@@ -754,6 +801,8 @@ func (h *QuizHub) resetSessionLocked(moduleID string) {
 	session.PlayerSignals = []models.PlayerSignal{}
 	session.AnswerCounts = make(map[int]int)
 	session.AnsweredPlayerIDs = make(map[string]struct{})
+	session.AnsweredTeamIDs = make(map[string]struct{})
+	session.TeamAnswers = nil
 	session.Streaks = make(map[string]int)
 	session.WrongPictureAspects = nil
 	session.Questions = nil
@@ -778,81 +827,94 @@ func (h *QuizHub) resetSessionLocked(moduleID string) {
 		if (client.ModuleID == moduleID && !client.IsHost && !client.IsProjector) ||
 			(client.quizBinding != nil && client.quizBinding.moduleID == moduleID) {
 			client.ModuleID = ""
+			client.EventID = ""
 			client.PlayerID = ""
+			client.Nickname = ""
 			client.quizBinding = nil
+			client.teamRights = nil
+			client.teamRightsResolved = false
+			client.teamRightsErr = false
+			client.teamRightsRevision = 0
 		}
 	}
 
 	DebugLog("resetSessionLocked: Reset complete for module: %s, broadcast sent", moduleID)
 }
 
-// prepareTeamRights resolves the client's team-mode rights against the
-// source Teams activity before the hub lock is taken, so the answer path
-// never blocks on the database while holding the lock. A failed lookup
-// leaves rights unresolved and the player falls back to individual mode.
-func (h *QuizHub) prepareTeamRights(client *Client) {
-	if client == nil || client.ModuleID == "" {
-		return
-	}
-	h.mu.RLock()
-	session := h.sessions[client.ModuleID]
-	var sourceModuleID, roleID, eventID string
-	if session != nil {
-		sourceModuleID, roleID, eventID = session.TeamSourceModuleID, session.TeamRoleID, session.EventID
-	}
-	h.mu.RUnlock()
-	if sourceModuleID == "" || eventID == "" {
-		client.teamRights = nil
-		client.teamRightsResolved = false
-		client.teamRightsErr = false
-		return
-	}
-	if h.db == nil || client.PlayerID == "" {
-		// Cannot resolve here; keep any previously stashed rights.
-		return
-	}
-	client.teamRights = nil
-	client.teamRightsResolved = false
-	client.teamRightsErr = false
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	activity, err := h.db.TeamsActivity(ctx, eventID, sourceModuleID)
-	if err != nil {
-		if errors.Is(err, postgres.ErrNotFound) {
-			client.teamRightsResolved = true
-			return
-		}
-		client.teamRightsErr = true
-		return
-	}
-	if rights, ok := services.ResolveTeamAnswerRightsForModule(activity, client.ModuleID, client.PlayerID, roleID); ok {
-		r := rights
-		client.teamRights = &r
-	}
-	client.teamRightsResolved = true
-}
-
-// SetSessionTeamMode updates team mode on an existing session (e.g. while in
-// lobby before starting) so newly submitted answers follow the updated setting.
+// SetSessionTeamMode updates team mode on an existing session while it is
+// still in lobby. Mid-game toggles are ignored so individual and team actors
+// can never mix inside one run or corrupt persistence.
 func (h *QuizHub) SetSessionTeamMode(moduleID string, cfg services.TeamModeConfig) {
 	if h == nil || moduleID == "" {
 		return
 	}
 	h.mu.Lock()
-	defer h.mu.Unlock()
-	if s := h.sessions[moduleID]; s != nil {
-		s.TeamSourceModuleID = cfg.SourceModuleID
-		s.TeamRoleID = cfg.RoleID
+	s := h.sessions[moduleID]
+	if s == nil || s.State != "lobby" {
+		h.mu.Unlock()
+		return
+	}
+	prevSource := s.TeamSourceModuleID
+	s.TeamSourceModuleID = cfg.SourceModuleID
+	s.TeamRoleID = cfg.RoleID
+	enabled := cfg.Enabled()
+	if !enabled && prevSource != "" {
+		s.Players = make(map[string]*models.Player)
+		for client := range h.clients {
+			if client.ModuleID == moduleID && !client.IsHost && !client.IsProjector {
+				client.teamRights = nil
+				client.teamRightsResolved = false
+				client.teamRightsErr = false
+				client.teamRightsRevision = 0
+				if client.PlayerID != "" {
+					nick := client.Nickname
+					if nick == "" {
+						nick = client.PlayerID
+					}
+					s.Players[client.PlayerID] = &models.Player{
+						ID:       client.PlayerID,
+						Nickname: nick,
+						Score:    0,
+					}
+				}
+			}
+		}
+		h.broadcastToSessionLocked(moduleID, ServerMessage{
+			Type:    "state:update",
+			Payload: s,
+		})
+		h.mu.Unlock()
+		return
+	}
+	if enabled {
+		s.Players = make(map[string]*models.Player)
+		for client := range h.clients {
+			if client.ModuleID == moduleID && !client.IsHost && !client.IsProjector {
+				client.teamRights = nil
+				client.teamRightsResolved = false
+				client.teamRightsErr = false
+				client.teamRightsRevision = 0
+			}
+		}
+	}
+	h.mu.Unlock()
+	if enabled {
+		h.refreshSessionTeamsFromDB(moduleID, true)
 	}
 }
 
 func (h *QuizHub) saveQuizResults(session *models.QuizSession) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	// In team mode the responder's personal Player score must not double
-	// count the team points that are written as score entries below.
+	// In team mode session.Players stores team actors (keyed by teamID).
+	// Persist team + member scores exclusively via ScoreEntry rows below so
+	// team IDs are never inserted as individual participants in quiz_run_players.
 	persist := session
-	if len(session.TeamAnswers) > 0 {
+	if session.TeamSourceModuleID != "" {
+		adjusted := *session
+		adjusted.Players = make(map[string]*models.Player)
+		persist = &adjusted
+	} else if len(session.TeamAnswers) > 0 {
 		adjusted := *session
 		adjusted.Players = make(map[string]*models.Player, len(session.Players))
 		for id, player := range session.Players {

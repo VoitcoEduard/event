@@ -22,6 +22,7 @@
             v-for="(marker, index) in localMarkers" 
             :key="index"
             class="dropped-marker"
+            :class="{ 'is-readonly': viewOnly }"
             :style="{ left: marker.xPercent + '%', top: marker.yPercent + '%' }"
             @click.stop="removeMarker(index)"
           >
@@ -35,7 +36,7 @@
     </div>
 
     <Transition name="scale">
-      <div class="fixed-selector-overlay" v-if="isPlacementMode && !isMaxTargets">
+      <div class="fixed-selector-overlay" v-if="!viewOnly && isPlacementMode && !isMaxTargets">
         <div class="center-crosshair">
           <div class="crosshair-v"></div>
           <div class="crosshair-h"></div>
@@ -51,7 +52,7 @@
     </Transition>
 
     <Transition name="fade">
-      <div class="placement-layer-overlay" v-if="isPlacementMode">
+      <div class="placement-layer-overlay" v-if="!viewOnly && isPlacementMode">
         <button type="button" class="exit-placement-btn" @click="isPlacementMode = false">
           <span>{{ $t('map_coordinate_picker.close_selection') }}</span>
           <AppIcon name="close" :size="16" />
@@ -61,13 +62,13 @@
 
     <div class="picker-controls">
       <div class="top-controls">
-          <div class="target-counter" v-if="showTargetCount">
+          <div class="target-counter" v-if="!viewOnly && showTargetCount">
             <span class="count">{{ localMarkers.length }}</span> / {{ maxTargets }} 
             <span class="label">{{ $t('map_coordinate_picker.answers') }}</span>
           </div>
       </div>
       
-      <div class="bottom-controls">
+      <div class="bottom-controls" v-if="!viewOnly">
           <button 
             v-if="!isPlacementMode"
             type="button"
@@ -110,7 +111,7 @@
     </div>
 
     <Transition name="fade">
-      <div v-if="showHint" class="interaction-hint">
+      <div v-if="showHint && !viewOnly" class="interaction-hint">
         {{ $t('map_coordinate_picker.interaction_hint') }}
       </div>
     </Transition>
@@ -128,7 +129,8 @@ const props = defineProps({
   imageUrl: { type: String, required: true },
   maxTargets: { type: Number, default: 3 },
   initialMarkers: { type: Array, default: () => [] },
-  showTargetCount: { type: Boolean, default: false }
+  showTargetCount: { type: Boolean, default: false },
+  viewOnly: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:markers'])
@@ -142,8 +144,19 @@ const translateY = ref(0)
 const localMarkers = ref([...props.initialMarkers])
 const showHint = ref(true)
 const imageReady = ref(false)
-watch(() => props.imageUrl, () => { imageReady.value = false; clearTimeout(hintTimer) })
+watch(() => props.imageUrl, () => {
+  imageReady.value = false
+  scale.value = 1
+  translateX.value = 0
+  translateY.value = 0
+  isPlacementMode.value = false
+  clearTimeout(hintTimer)
+})
 const isPlacementMode = ref(false)
+
+watch(() => props.viewOnly, (readonly) => {
+  if (readonly) isPlacementMode.value = false
+})
 
 watch(() => props.initialMarkers, (newVal) => {
   if (newVal === localMarkers.value) return
@@ -176,7 +189,7 @@ const onImageLoad = () => {
 onUnmounted(() => clearTimeout(hintTimer))
 
 const addCurrentPosition = () => {
-  if (isMaxTargets.value || !container.value || !imageElement.value) return
+  if (props.viewOnly || isMaxTargets.value || !container.value || !imageElement.value) return
   
   const rect = container.value.getBoundingClientRect()
   const centerX = rect.width / 2
@@ -211,6 +224,7 @@ const addCurrentPosition = () => {
 }
 
 const removeMarker = (index) => {
+  if (props.viewOnly) return
   localMarkers.value.splice(index, 1)
   emit('update:markers', localMarkers.value)
 }
@@ -439,6 +453,11 @@ const handleMouseUp = () => isDragging.value = false
   transform: translate(-50%, -100%);
   z-index: 5;
   cursor: pointer;
+}
+
+.dropped-marker.is-readonly {
+  cursor: default;
+  pointer-events: none;
 }
 
 .marker-pin {

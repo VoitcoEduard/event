@@ -84,7 +84,9 @@ func (h *Handler) GetQuizState(w http.ResponseWriter, r *http.Request) {
 			"state": session.State, "currentIndex": session.CurrentIndex,
 			"startTime": session.StartTime, "questionWindows": session.QuestionWindows,
 			"totalPlayers": len(session.Players), "answeredCount": len(session.AnsweredPlayerIDs),
-			"autoAdvance": session.AutoAdvance,
+			"autoAdvance":        session.AutoAdvance,
+			"teamSourceModuleId": session.TeamSourceModuleID,
+			"teamRoleId":         session.TeamRoleID,
 		})
 		return
 	}
@@ -135,6 +137,7 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 	var autoAdvance bool
 	var teamCfg services.TeamModeConfig
 	foundModule := false
+	var teamActivity *models.TeamsActivity
 	for _, mod := range event.Modules {
 		if mod.ID == moduleID {
 			foundModule = true
@@ -156,8 +159,9 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 			autoAdvance = qData.AutoAdvance
 			teamCfg, _ = services.ParseTeamMode(mod.Data)
 			var extraRoles []models.TeamRole
-			if teamCfg.Enabled() && teamCfg.RoleID != "" && h.deps.DB != nil {
+			if teamCfg.Enabled() && h.deps.DB != nil {
 				if act, actErr := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, teamCfg.SourceModuleID); actErr == nil && act != nil {
+					teamActivity = act
 					extraRoles = act.Config.Roles
 				}
 			}
@@ -184,7 +188,7 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	started, err := h.deps.QuizHub.StartQuizSessionWithTeamMode(moduleID, eventID, questions, aspects, autoAdvance, teamCfg)
+	started, err := h.deps.QuizHub.StartQuizSessionWithTeamActivity(moduleID, eventID, questions, aspects, autoAdvance, teamCfg, teamActivity)
 	if err != nil {
 		switch {
 		case errors.Is(err, hub.ErrQuizEventMismatch):

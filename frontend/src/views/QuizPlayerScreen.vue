@@ -1,8 +1,21 @@
 <template>
-  <div class="quiz-player-screen" :class="{ 'team-blocked': teamBlocked }">
+  <div class="quiz-player-screen">
     <div class="bg-layer"></div>
 	<div v-if="!connectionReady && joined" class="connection-status" role="status">{{ $t('quiz.player.reconnecting') }}</div>
-    <TeamModeBanner :has-team="tmHasTeam" :team-name="tmTeamName" :team-color="tmTeamColor" :is-responder="tmIsResponder" :responder-name="tmResponderName" :claiming="tmClaiming" @claim="tmClaim" />
+    <TeamModeBanner
+      :has-team="tmHasTeam"
+      :team-mode-enabled="teamModeActive"
+      :rights-loaded="tmRightsLoaded"
+      :team-name="tmTeamName"
+      :team-color="tmTeamColor"
+      :is-responder="tmIsResponder"
+      :responder-name="tmResponderName"
+      :claiming="tmClaiming"
+      :action-error="tmActionError"
+      :show-release="true"
+      @claim="tmClaim"
+      @release="tmRelease"
+    />
 
     <div class="language-switcher-container">
       <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
@@ -76,7 +89,11 @@
       </div>
 
       <div class="action-area">
+        <div v-if="teamObserverNote" class="team-observer-pill" role="status">
+          {{ teamObserverNote }}
+        </div>
         <button
+          v-else
           class="submit-selection-btn"
           :class="{ 'active': hasPreselection, 'loading': isSubmitting }"
           :disabled="!hasPreselection || hasSubmitted || isSubmitting"
@@ -115,17 +132,21 @@
             ? (currentQuestion?.wrongPictureConfig?.targetCount || 1)
             : (currentQuestion?.wrongPictureConfig?.targetCount || 1) + 3"
           :show-target-count="currentQuestion?.wrongPictureConfig?.showTargetCount"
-          :initial-markers="wpGuesses"
+          :initial-markers="wpDisplayedMarkers"
+          :view-only="wpViewOnly"
           @update:markers="wpGuesses = $event"
         />
       </div>
 
       <div class="action-area">
+        <div v-if="wpObserverNote" class="team-observer-pill" role="status">
+          {{ wpObserverNote }}
+        </div>
         <button
-          v-if="!hasSubmitted"
+          v-else-if="!hasSubmitted"
           class="submit-selection-btn"
           :class="{ 'active': wpGuesses.some(g => g.isPlaced) }"
-          :disabled="isSubmitting"
+          :disabled="isSubmitting || teamBlocked || teamAnswered"
           @click="submitWrongPictures"
         >
           {{ $t('quiz.player.submit_btn') }}
@@ -165,9 +186,13 @@
           />
         </div>
 
+        <div v-if="teamObserverNote" class="team-observer-pill" role="status">
+          {{ teamObserverNote }}
+        </div>
         <button
+          v-else
           class="range-submit-btn"
-          :disabled="hasSubmitted"
+          :disabled="hasSubmitted || teamBlocked || teamAnswered"
           @click="submitRangeAnswer"
         >
           <AppIcon v-if="hasSubmitted" name="check" :size="18" />
@@ -202,15 +227,19 @@
             v-model.number="numberValue"
             class="number-answer-input"
             :placeholder="$t('quiz.player.enter_number')"
-            :disabled="hasSubmitted"
+            :disabled="hasSubmitted || teamBlocked || teamAnswered"
             @keyup.enter="submitNumberAnswer"
           />
         </div>
 
+        <div v-if="teamObserverNote" class="team-observer-pill" role="status">
+          {{ teamObserverNote }}
+        </div>
         <button
+          v-else
           class="number-submit-btn"
           :class="{ 'active': numberValue !== null && numberValue !== '' }"
-          :disabled="hasSubmitted || numberValue === null || numberValue === ''"
+          :disabled="hasSubmitted || teamBlocked || teamAnswered || numberValue === null || numberValue === ''"
           @click="submitNumberAnswer"
         >
           <AppIcon v-if="hasSubmitted" name="check" :size="18" />
@@ -233,7 +262,7 @@
         <h2 v-if="currentQuestion?.text" class="player-question-text">{{ currentQuestion.text }}</h2>
       </div>
 
-      <div v-if="isMultiSelect" class="multi-hint-pill">
+      <div v-if="isMultiSelect && !teamObserverNote" class="multi-hint-pill">
         <AppIcon class="multi-hint-icon" name="listCheck" :size="18" />
         <span>{{ $t('quiz.player.select_multiple') }}</span>
       </div>
@@ -249,7 +278,7 @@
                 { 'selected': isSelected(idx), 'dimmed': hasSelected && !isSelected(idx) && !isMultiSelect, 'has-text': currentQuestion?.answers?.[idx] }
             ]"
             @click="handleAnswerClick(idx)"
-            :disabled="hasSubmitted"
+            :disabled="hasSubmitted || teamBlocked || teamAnswered"
          >
             <div v-if="isMultiSelect" class="ms-checkbox" :class="{ 'ms-checked': isSelected(idx) }">
               <AppIcon v-if="isSelected(idx)" name="check" :size="18" />
@@ -263,12 +292,16 @@
          </button>
       </div>
 
-      <div v-if="autoAdvance && hasSubmitted" class="mob-status-note" role="status">
+      <div v-if="teamObserverNote" class="team-observer-pill" role="status">
+        {{ teamObserverNote }}
+      </div>
+
+      <div v-else-if="autoAdvance && hasSubmitted" class="mob-status-note" role="status">
         {{ answerStatus || $t('quiz.timer.locked_waiting', { sec: timeRemaining }) }}
       </div>
 
-      <div v-if="isMultiSelect && !hasSubmitted" class="action-bar">
-          <button class="submit-btn" @click="submitMultiSelect" :disabled="selectedIndices.length === 0">
+      <div v-if="isMultiSelect && !hasSubmitted && !teamObserverNote" class="action-bar">
+          <button class="submit-btn" @click="submitMultiSelect" :disabled="selectedIndices.length === 0 || teamBlocked || teamAnswered">
               {{ $t('quiz.player.submit_btn') }}
           </button>
       </div>
@@ -399,8 +432,51 @@ const pendingAnswerId = ref(null)
 const answerStatus = ref('')
 const teamSourceModuleId = ref('')
 const teamRoleId = ref('')
-const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, rightsLoaded: tmRightsLoaded, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
-const teamBlocked = computed(() => (Boolean(teamSourceModuleId.value) && !tmRightsLoaded.value) || (tmHasTeam.value && !tmIsResponder.value))
+const teamAnswered = ref(false)
+const {
+    hasTeam: tmHasTeam,
+    teamName: tmTeamName,
+    teamColor: tmTeamColor,
+    isResponder: tmIsResponder,
+    responderName: tmResponderName,
+    claiming: tmClaiming,
+    rightsLoaded: tmRightsLoaded,
+    actionError: tmActionError,
+    claim: tmClaim,
+    release: tmRelease,
+    refresh: tmRefresh,
+    applyServerContext: tmApplyServerContext,
+} = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
+const teamModeActive = computed(() => Boolean(teamSourceModuleId.value))
+const teamBlocked = computed(() => teamModeActive.value && (!tmRightsLoaded.value || !tmHasTeam.value || !tmIsResponder.value))
+const wpViewOnly = computed(() => teamBlocked.value || hasSubmitted.value || teamAnswered.value)
+const wpDisplayedMarkers = computed(() => (
+    teamAnswered.value && !hasSubmitted.value && submittedGuesses.value.length > 0
+        ? submittedGuesses.value.map((g) => ({ ...g, isPlaced: true }))
+        : wpGuesses.value
+))
+const teamObserverNote = computed(() => {
+    if (!teamModeActive.value) return ''
+    if (tmRightsLoaded.value && !tmHasTeam.value) return t('team_mode.no_team_observer')
+    if (teamAnswered.value && !hasSubmitted.value) return t('team_mode.team_answered')
+    if (teamBlocked.value) {
+        return tmResponderName.value
+            ? t('team_mode.waiting_responder', { name: tmResponderName.value })
+            : t('team_mode.role_free')
+    }
+    return ''
+})
+const wpObserverNote = computed(() => {
+    if (!teamModeActive.value) return ''
+    if (tmRightsLoaded.value && !tmHasTeam.value) return t('team_mode.no_team_observer')
+    if (teamAnswered.value && !hasSubmitted.value) return t('team_mode.team_answered')
+    if (teamBlocked.value) {
+        return tmResponderName.value
+            ? t('team_mode.view_zoom_hint', { name: tmResponderName.value })
+            : t('team_mode.view_zoom_role_free')
+    }
+    return ''
+})
 const submittedGuesses = ref([])
 
 const changeLanguage = (event) => {
@@ -467,7 +543,7 @@ const isLastQuestion = computed(() => (
 const revealRemainingLabel = computed(() => (revealCountdown.remainingMs.value / 1000).toFixed(1))
 const resultHeadline = computed(() => {
     if (isCorrect.value) return t('quiz.player.correct')
-    if (!hasSubmitted.value) return t('quiz.player.times_up')
+    if (!hasSubmitted.value && !teamAnswered.value) return t('quiz.player.times_up')
     return t('quiz.player.incorrect')
 })
 const revealedAnswerText = computed(() => {
@@ -553,7 +629,7 @@ const updateGuessPosition = (index, pos) => {
 }
 
 const submitWrongPictures = () => {
-    if (hasSubmitted.value) return
+    if (hasSubmitted.value || teamBlocked.value || teamAnswered.value) return
     const placedGuesses = wpGuesses.value.filter(g => g.isPlaced)
     submitAnswer(placedGuesses)
 }
@@ -564,7 +640,7 @@ const onCarouselSnap = (idx) => {
 }
 
 const confirmSelection = () => {
-    if (hasSubmitted.value || isSubmitting.value || !currentQuestion.value?.imageOptions?.length || !Number.isInteger(preselectedIndex.value) || preselectedIndex.value < 0 || preselectedIndex.value >= currentQuestion.value.imageOptions.length) return
+    if (hasSubmitted.value || isSubmitting.value || teamBlocked.value || teamAnswered.value || !currentQuestion.value?.imageOptions?.length || !Number.isInteger(preselectedIndex.value) || preselectedIndex.value < 0 || preselectedIndex.value >= currentQuestion.value.imageOptions.length) return
     isSubmitting.value = true
 
     confirmSelectionTimeout = setTimeout(() => {
@@ -733,7 +809,7 @@ const joinLobby = () => {
 }
 
 const handleAnswerClick = (idx) => {
-    if (hasSubmitted.value) return
+    if (hasSubmitted.value || teamBlocked.value || teamAnswered.value) return
 
     if (isMultiSelect.value) {
         const i = selectedIndices.value.indexOf(idx)
@@ -767,8 +843,12 @@ const submitNumberAnswer = () => {
 const submitAnswer = (answerData) => {
     if (hasSubmitted.value) return
     if (teamBlocked.value) {
-        answerStatus.value = t('team_mode.only_responder')
+        answerStatus.value = tmHasTeam.value ? t('team_mode.only_responder') : t('team_mode.no_team_observer')
         void tmRefresh()
+        return
+    }
+    if (teamAnswered.value) {
+        answerStatus.value = t('team_mode.team_answered')
         return
     }
     if (!questionCache.get(currentQuestionIndex.value)) return
@@ -831,6 +911,8 @@ const autoSubmitOnTimeout = () => {
     if (
         question?.type === 'wrong_pictures' &&
         !hasSubmitted.value &&
+        !teamBlocked.value &&
+        !teamAnswered.value &&
         wpGuesses.value.some((guess) => guess.isPlaced)
     ) {
         submitWrongPictures()
@@ -839,7 +921,7 @@ const autoSubmitOnTimeout = () => {
     if (autoAdvance.value && hasSubmitted.value) {
         return
     }
-    streak.value = streakAfterTimeout({ hasSubmitted: hasSubmitted.value, streak: streak.value })
+    streak.value = streakAfterTimeout({ hasSubmitted: hasSubmitted.value || teamAnswered.value, streak: streak.value })
     transition(States.QUESTION_ENDED)
 }
 
@@ -894,6 +976,7 @@ onMounted(async () => {
 			streak.value = 0
 			rank.value = 0
 			hasSubmitted.value = false
+			teamAnswered.value = false
 			pendingAnswerId.value = null
 			answerStatus.value = ''
 			submittedGuesses.value = []
@@ -949,6 +1032,7 @@ onMounted(async () => {
                 rangeValue.value = cachedQuestion.rangeConfig?.minValue ?? 0
             }
             hasSubmitted.value = false
+			teamAnswered.value = false
 			pendingAnswerId.value = null
 			answerStatus.value = ''
 			submittedGuesses.value = []
@@ -1029,17 +1113,33 @@ onMounted(async () => {
 		if (payload?.submissionId !== pendingAnswerId.value || payload.questionIndex !== currentQuestionIndex.value || payload.runId !== currentRunId.value) return
 		pendingAnswerId.value = null
 		if (!payload.accepted) {
-			if (payload.reason === 'not_responder') {
+			if (payload.reason === 'not_responder' || payload.reason === 'no_team') {
 				hasSubmitted.value = false
-				answerStatus.value = t('team_mode.only_responder')
+				answerStatus.value = payload.reason === 'no_team' ? t('team_mode.no_team_observer') : t('team_mode.only_responder')
+				if (state.value === States.ANSWERED) {
+					transition(States.QUESTION_ACTIVE, {}, { authoritative: true })
+				}
 				void tmRefresh()
 			} else if (payload.reason === 'team_already_answered') {
+				hasSubmitted.value = false
+				teamAnswered.value = true
 				answerStatus.value = t('team_mode.team_answered')
+				if (state.value === States.ANSWERED) {
+					transition(States.QUESTION_ACTIVE, {}, { authoritative: true })
+				}
+			} else if (['team_rights_unavailable', 'no_player', 'paused'].includes(payload.reason)) {
+				hasSubmitted.value = false
+				answerStatus.value = t('quiz.player.answer_rejected', { reason: payload.reason || t('quiz.player.answer_rejected_retry') })
+				if (state.value === States.ANSWERED) {
+					transition(States.QUESTION_ACTIVE, {}, { authoritative: true })
+				}
+				if (payload.reason === 'team_rights_unavailable') void tmRefresh()
 			} else {
 				answerStatus.value = t('quiz.player.answer_rejected', { reason: payload.reason || t('quiz.player.answer_rejected_retry') })
 			}
 			return
 		}
+		if (teamModeActive.value) teamAnswered.value = true
 		answerStatus.value = t('quiz.player.answer_confirmed')
 		currentPoints.value = payload.awarded || 0
 		if (Number.isFinite(payload.total)) score.value = payload.total
@@ -1055,14 +1155,14 @@ onMounted(async () => {
         if (Number.isInteger(payload.currentQuestionIndex)) {
             currentQuestionIndex.value = payload.currentQuestionIndex
         }
-        if (typeof payload.score === 'number') {
+        if (payload.hasActor !== false && typeof payload.score === 'number') {
             score.value = payload.score
         }
         const missedQuestions = payload.missedQuestions || []
         if (missedQuestions.length > 0) {
             console.warn(`You missed ${missedQuestions.length} questions`)
             streak.value = streakAfterCatchup({ missedCount: missedQuestions.length, streak: streak.value })
-        } else if (typeof payload.streak === 'number') {
+        } else if (payload.hasActor !== false && typeof payload.streak === 'number') {
             streak.value = payload.streak
         }
         const batchesNeeded = payload.batchesNeeded || []
@@ -1086,9 +1186,33 @@ onMounted(async () => {
     })
 	quizWS.on('disconnect', () => { connectionReady.value = false })
 
+	quizWS.on('teams:changed', () => {
+		if (teamSourceModuleId.value) void tmRefresh()
+	})
+
     quizWS.on('state:update', (session) => {
         if (typeof session.teamSourceModuleId === 'string') teamSourceModuleId.value = session.teamSourceModuleId
         if (typeof session.teamRoleId === 'string') teamRoleId.value = session.teamRoleId
+        if (session.teamContext && typeof session.teamContext === 'object') {
+            tmApplyServerContext(session.teamContext)
+            teamAnswered.value = Boolean(session.teamContext.teamAnswered)
+        } else if (!teamSourceModuleId.value) {
+            teamAnswered.value = false
+        }
+        if (session.teamAnswer && session.teamAnswer.questionIndex === currentQuestionIndex.value) {
+            teamAnswered.value = true
+            if (Number.isFinite(session.teamAnswer.scoreEarned)) {
+                currentPoints.value = session.teamAnswer.scoreEarned
+                isCorrect.value = session.teamAnswer.scoreEarned > 0
+            }
+            if (Array.isArray(session.teamAnswer.guesses)) {
+                submittedGuesses.value = session.teamAnswer.guesses.map(({ xPercent, yPercent }) => ({ xPercent, yPercent }))
+                const question = questionCache.get(currentQuestionIndex.value)
+                if (question?.type === 'wrong_pictures' && (state.value === States.RESULTS || wrongPictureReview.value || question.wrongPictureConfig?.targets?.length)) {
+                    refreshWrongPictureReview(question)
+                }
+            }
+        }
         if (typeof session.autoAdvance === 'boolean') {
             autoAdvance.value = session.autoAdvance
         }
@@ -1099,9 +1223,9 @@ onMounted(async () => {
         if (!playersMap) return
 
         const players = Object.values(playersMap)
-        const myId = quizWS.userId
+        const actorId = typeof session.actorId === 'string' && session.actorId ? session.actorId : quizWS.userId
 
-        const me = players.find(p => p.id === myId || p.nickname === nickname.value)
+        const me = (actorId && playersMap[actorId]) || players.find(p => p.id === actorId || (!teamModeActive.value && p.nickname === nickname.value))
 
         if (me) {
             score.value = me.score
@@ -1125,7 +1249,19 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.quiz-player-screen.team-blocked .state-container :is(button, [role="button"]) { pointer-events: none; }
+.team-observer-pill {
+    width: 100%;
+    max-width: 520px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: var(--app-card, #ffffff);
+    color: var(--app-ink, #14213d);
+    border: 1px solid var(--app-border-strong, rgba(20, 33, 61, 0.2));
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-align: center;
+    box-shadow: var(--app-shadow-soft, 0 4px 12px rgba(20, 33, 61, 0.08));
+}
 .connection-status {
     position: absolute;
     z-index: 30;

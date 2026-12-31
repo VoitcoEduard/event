@@ -378,10 +378,12 @@ const {
   rightsLoaded: tmRightsLoaded,
   actionError: tmActionError,
   claim: tmClaim,
-  release: tmRelease
+  release: tmRelease,
+  refresh: tmRefresh,
+  applyServerContext: tmApplyServerContext
 } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
 
-const teamBlocked = computed(() => (Boolean(teamSourceModuleId.value) && !tmRightsLoaded.value) || (tmHasTeam.value && !tmIsResponder.value))
+const teamBlocked = computed(() => Boolean(teamSourceModuleId.value) && (!tmRightsLoaded.value || !tmHasTeam.value || !tmIsResponder.value))
 const isScannerMode = computed(() => tmHasTeam.value && !tmIsResponder.value)
 
 const roleSchedule = ref([])
@@ -756,6 +758,8 @@ function setupWS() {
       answerNotice.value = 'Ваша команда уже ответила на этот вопрос.'
     } else if (p.reason === 'not_responder') {
       answerNotice.value = 'Отвечать может только ответственный за викторину.'
+    } else if (p.reason === 'no_team') {
+      answerNotice.value = 'Устройство не привязано к команде — зайдите в модуль «Команды».'
     } else if (p.reason === 'team_rights_unavailable') {
       answerNotice.value = 'Не удалось проверить роль команды — попробуйте ещё раз.'
     }
@@ -815,6 +819,17 @@ function setupWS() {
       timeRemaining.value = countdown.remainingSec.value
     } else {
       countdown.stop()
+    }
+  })
+  quizWS.on('teams:changed', () => {
+    if (teamSourceModuleId.value) void tmRefresh()
+  })
+  quizWS.on('state:update', (s) => {
+    if (!s) return
+    if (typeof s.teamSourceModuleId === 'string') teamSourceModuleId.value = s.teamSourceModuleId
+    if (typeof s.teamRoleId === 'string') teamRoleId.value = s.teamRoleId
+    if (s.teamContext && typeof s.teamContext === 'object') {
+      tmApplyServerContext(s.teamContext)
     }
   })
   quizWS.on('supply_hunt:state', (p) => {
