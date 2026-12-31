@@ -1,6 +1,15 @@
 <template>
-  <div class="projector-view">
+  <div class="projector-view" :data-projector-theme="projectorTheme">
     <div class="language-switcher-container">
+      <button
+        type="button"
+        class="projector-theme-btn"
+        :aria-label="$t(projectorTheme === 'light' ? 'appearance.dark' : 'appearance.light')"
+        :title="$t(projectorTheme === 'light' ? 'appearance.dark' : 'appearance.light')"
+        @click="toggleProjectorTheme"
+      >
+        <AppIcon :name="projectorTheme === 'light' ? 'moon' : 'sun'" :size="16" />
+      </button>
       <select :value="$i18n.locale" @change="changeLanguage" class="lang-select">
         <option value="en">English</option>
         <option value="ru">Русский</option>
@@ -612,6 +621,32 @@ let stopped = false
 const changeLanguage = (event) => {
   setLocale(event?.target?.value || locale.value)
 }
+
+const PROJECTOR_THEME_KEY = 'projectorTheme'
+const normalizeProjectorTheme = (value) => (value === 'light' || value === 'dark' ? value : null)
+const readInitialProjectorTheme = () => {
+  const queryTheme = route.query?.theme
+  const fromQuery = normalizeProjectorTheme(Array.isArray(queryTheme) ? queryTheme[0] : queryTheme)
+  if (fromQuery) return fromQuery
+  try {
+    return normalizeProjectorTheme(window.localStorage.getItem(PROJECTOR_THEME_KEY)) || 'dark'
+  } catch {
+    return 'dark'
+  }
+}
+const projectorTheme = ref(readInitialProjectorTheme())
+const toggleProjectorTheme = () => {
+  const next = projectorTheme.value === 'light' ? 'dark' : 'light'
+  projectorTheme.value = next
+  try {
+    window.localStorage.setItem(PROJECTOR_THEME_KEY, next)
+  } catch {
+  }
+}
+watch(() => route.query?.theme, (val) => {
+  const next = normalizeProjectorTheme(Array.isArray(val) ? val[0] : val)
+  if (next) projectorTheme.value = next
+})
 
 const joinUrl = computed(() => `${window.location.origin}/?pin=${currentEvent.value?.pin || eventId}`)
 

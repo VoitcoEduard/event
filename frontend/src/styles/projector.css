@@ -164,6 +164,28 @@
     top: 20px;
     right: 20px;
     z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.projector-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f1f3f5;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.projector-theme-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
 }
 
 .lang-select {
@@ -2263,3 +2285,304 @@
 }
 
 .dist-bar-col .dist-icon { color: #c4c9d4; }
+
+/* =========================================================
+   LIGHT THEME — DAYLIGHT COBALT
+   Aligned with unified design tokens in assets/styles.css
+   ========================================================= */
+.projector-view[data-projector-theme="light"] {
+  color-scheme: light;
+  background: var(--app-bg, #f4f6fb);
+  color: var(--app-ink, #14213d);
+  font-family: var(--app-font, 'Manrope', ui-sans-serif, system-ui, -apple-system, sans-serif);
+}
+
+/* Idle / QR hero screen */
+.projector-view[data-projector-theme="light"] .projector-idle {
+  background: var(--app-hero-bg,
+    radial-gradient(60% 55% at 12% 0%, #bfe3ff 0%, rgba(191, 227, 255, 0) 70%),
+    radial-gradient(55% 60% at 88% 4%, #dcd3ff 0%, rgba(220, 211, 255, 0) 72%),
+    radial-gradient(50% 42% at 62% 56%, #ffe1cf 0%, rgba(255, 225, 207, 0) 70%),
+    linear-gradient(180deg, #cfe8ff 0%, #e6e0ff 42%, #f4effe 74%, #f4f6fb 100%));
+}
+
+.projector-view[data-projector-theme="light"] .projector-kicker {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(20, 33, 61, 0.14);
+  color: var(--app-accent, #2563eb);
+}
+
+.projector-view[data-projector-theme="light"] .projector-event-title {
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .projector-event-description {
+  color: var(--app-muted, #465472);
+}
+
+.projector-view[data-projector-theme="light"] .projector-pin-card {
+  background: #ffffff;
+  border: 1px solid rgba(20, 33, 61, 0.22);
+  box-shadow: 0 2px 4px rgba(20, 33, 61, 0.05), 0 18px 36px -18px rgba(37, 52, 120, 0.22);
+}
+
+.projector-view[data-projector-theme="light"] .projector-pin-label {
+  color: var(--app-dim, #60708f);
+}
+
+.projector-view[data-projector-theme="light"] .projector-pin-value {
+  color: var(--app-accent, #2563eb);
+}
+
+.projector-view[data-projector-theme="light"] .projector-url,
+.projector-view[data-projector-theme="light"] .projector-qr-caption {
+  color: var(--app-muted, #465472);
+}
+
+.projector-view[data-projector-theme="light"] .projector-qr-frame {
+  border: 1px solid rgba(20, 33, 61, 0.12);
+  box-shadow: 0 24px 56px -22px rgba(20, 33, 61, 0.24);
+}
+
+/* Corner controls (theme toggle + language select) */
+.projector-view[data-projector-theme="light"] .projector-theme-btn,
+.projector-view[data-projector-theme="light"] .lang-select {
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--app-ink, #14213d);
+  border: 1px solid rgba(20, 33, 61, 0.16);
+  box-shadow: 0 2px 10px -4px rgba(20, 33, 61, 0.14);
+}
+
+.projector-view[data-projector-theme="light"] .projector-theme-btn:hover,
+.projector-view[data-projector-theme="light"] .lang-select:hover {
+  background: #ffffff;
+  border-color: rgba(37, 99, 235, 0.36);
+}
+
+/* Connecting / error / lobby */
+.projector-view[data-projector-theme="light"] .connecting-container,
+.projector-view[data-projector-theme="light"] .error-container,
+.projector-view[data-projector-theme="light"] .lobby-container {
+  background: var(--app-bg, #f4f6fb);
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .lobby-subtitle,
+.projector-view[data-projector-theme="light"] .pin-label {
+  color: var(--app-muted, #465472);
+}
+
+.projector-view[data-projector-theme="light"] .pin-display,
+.projector-view[data-projector-theme="light"] .player-count-display {
+  background: #ffffff;
+  border: 1px solid rgba(20, 33, 61, 0.14);
+  color: var(--app-ink, #14213d);
+  box-shadow: var(--app-shadow-soft);
+}
+
+.projector-view[data-projector-theme="light"] .pin-display {
+  color: var(--app-accent, #2563eb);
+}
+
+.projector-view[data-projector-theme="light"] .player-chip {
+  background: #ffffff;
+  color: var(--app-ink, #14213d);
+  border: 1px solid rgba(20, 33, 61, 0.14);
+}
+
+/* Active question stage */
+.projector-view[data-projector-theme="light"] .question-container {
+  background:
+    radial-gradient(50% 80% at 15% 10%, rgba(191, 227, 255, 0.5) 0%, rgba(191, 227, 255, 0) 70%),
+    radial-gradient(45% 70% at 90% 90%, rgba(220, 211, 255, 0.42) 0%, rgba(220, 211, 255, 0) 72%),
+    var(--app-bg, #f4f6fb);
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .question-counter,
+.projector-view[data-projector-theme="light"] .phase-label {
+  color: var(--app-muted, #465472);
+}
+
+.projector-view[data-projector-theme="light"] .timer-badge,
+.projector-view[data-projector-theme="light"] .phase-chip {
+  background: #ffffff;
+  border-color: rgba(20, 33, 61, 0.16);
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .phase-chip.is-open,
+.projector-view[data-projector-theme="light"] .phase-chip-open {
+  background: #e3ecff;
+  border-color: rgba(37, 99, 235, 0.36);
+  color: #1d4ed8;
+}
+
+.projector-view[data-projector-theme="light"] .phase-chip.is-hurry,
+.projector-view[data-projector-theme="light"] .timer-badge.is-low {
+  background: #fee2e2;
+  border-color: rgba(185, 28, 28, 0.36);
+  color: #b91c1c;
+}
+
+.projector-view[data-projector-theme="light"] .step-pip {
+  background: rgba(20, 33, 61, 0.16);
+}
+
+.projector-view[data-projector-theme="light"] .step-pip.is-done {
+  background: #15803d;
+}
+
+.projector-view[data-projector-theme="light"] .step-pip.is-current {
+  background: #2563eb;
+}
+
+.projector-view[data-projector-theme="light"] .question-card {
+  background: #ffffff;
+  border: 1px solid rgba(20, 33, 61, 0.14);
+  box-shadow: 0 2px 4px rgba(20, 33, 61, 0.05), 0 18px 36px -18px rgba(37, 52, 120, 0.18);
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .question-text {
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .question-text-overlay {
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.94), transparent);
+}
+
+.projector-view[data-projector-theme="light"] .answer-card-stacked {
+  background: #ffffff;
+  border-color: rgba(20, 33, 61, 0.16);
+  color: var(--app-ink, #14213d);
+  box-shadow: 0 4px 14px -8px rgba(20, 33, 61, 0.14);
+}
+
+.projector-view[data-projector-theme="light"] .answer-card-stacked.color-0 { background: #f3effe; border-color: rgba(109, 40, 217, 0.28); }
+.projector-view[data-projector-theme="light"] .answer-card-stacked.color-1 { background: #eef4ff; border-color: rgba(37, 99, 235, 0.3); }
+.projector-view[data-projector-theme="light"] .answer-card-stacked.color-2 { background: #fef7e6; border-color: rgba(180, 83, 9, 0.28); }
+.projector-view[data-projector-theme="light"] .answer-card-stacked.color-3 { background: #ecfdf3; border-color: rgba(21, 128, 61, 0.28); }
+.projector-view[data-projector-theme="light"] .answer-card-stacked.color-true { background: #ecfdf3; border-color: rgba(21, 128, 61, 0.28); }
+.projector-view[data-projector-theme="light"] .answer-card-stacked.color-false { background: #fff0f0; border-color: rgba(185, 28, 28, 0.28); }
+
+.projector-view[data-projector-theme="light"] .color-0 .answer-shape-chip { background: #ede9fe; color: #6d28d9; }
+.projector-view[data-projector-theme="light"] .color-1 .answer-shape-chip { background: #dbeafe; color: #1d4ed8; }
+.projector-view[data-projector-theme="light"] .color-2 .answer-shape-chip { background: #fef3c7; color: #b45309; }
+.projector-view[data-projector-theme="light"] .color-3 .answer-shape-chip { background: #dcfce7; color: #15803d; }
+.projector-view[data-projector-theme="light"] .color-true .answer-shape-chip { background: #dcfce7; color: #15803d; }
+.projector-view[data-projector-theme="light"] .color-false .answer-shape-chip { background: #fee2e2; color: #b91c1c; }
+
+.projector-view[data-projector-theme="light"] .dist-bar-fill.color-0 { background-color: #7c3aed; }
+.projector-view[data-projector-theme="light"] .dist-bar-fill.color-1 { background-color: #2563eb; }
+.projector-view[data-projector-theme="light"] .dist-bar-fill.color-2 { background-color: #d97706; }
+.projector-view[data-projector-theme="light"] .dist-bar-fill.color-3 { background-color: #16a34a; }
+.projector-view[data-projector-theme="light"] .dist-bar-fill.color-true { background-color: #16a34a; }
+.projector-view[data-projector-theme="light"] .dist-bar-fill.color-false { background-color: #dc2626; }
+.projector-view[data-projector-theme="light"] .dist-bar-col .dist-icon { color: var(--app-muted, #465472); }
+
+.projector-view[data-projector-theme="light"] .answer-card-stacked.is-correct {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14213d;
+}
+
+.projector-view[data-projector-theme="light"] .answer-card-stacked.is-correct .answer-shape-chip {
+  background: #16a34a !important;
+  color: #ffffff !important;
+}
+
+.projector-view[data-projector-theme="light"] .answer-counter-widget,
+.projector-view[data-projector-theme="light"] .timer-widget,
+.projector-view[data-projector-theme="light"] .answer-progress-track {
+  background: #ffffff;
+  border: 1px solid rgba(20, 33, 61, 0.14);
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .answer-count-num {
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .answer-count-label,
+.projector-view[data-projector-theme="light"] .timer-label {
+  color: var(--app-muted, #465472);
+}
+
+/* Results / Leaderboard / Podium */
+.projector-view[data-projector-theme="light"] .results-container,
+.projector-view[data-projector-theme="light"] .leaderboard-container,
+.projector-view[data-projector-theme="light"] .final-podium-container {
+  background: var(--app-hero-bg,
+    radial-gradient(60% 55% at 12% 0%, #bfe3ff 0%, rgba(191, 227, 255, 0) 70%),
+    radial-gradient(55% 60% at 88% 4%, #dcd3ff 0%, rgba(220, 211, 255, 0) 72%),
+    linear-gradient(180deg, #e4eeff 0%, #f4f6fb 100%));
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .results-label,
+.projector-view[data-projector-theme="light"] .lb-subtitle,
+.projector-view[data-projector-theme="light"] .fp-subtitle,
+.projector-view[data-projector-theme="light"] .results-mode-title {
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .lb-row,
+.projector-view[data-projector-theme="light"] .fp-other-row,
+.projector-view[data-projector-theme="light"] .stat-card {
+  background: #ffffff;
+  border: 1px solid rgba(20, 33, 61, 0.14);
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .lb-name,
+.projector-view[data-projector-theme="light"] .fp-name,
+.projector-view[data-projector-theme="light"] .fp-other-name {
+  color: var(--app-ink, #14213d);
+}
+
+.projector-view[data-projector-theme="light"] .lb-rank-badge {
+  background: #eef2f9;
+  color: var(--app-muted, #465472);
+}
+
+.projector-view[data-projector-theme="light"] .lb-bar-track {
+  background: rgba(20, 33, 61, 0.08);
+}
+
+.projector-view[data-projector-theme="light"] .lb-score,
+.projector-view[data-projector-theme="light"] .fp-score {
+  color: #b45309;
+}
+
+.projector-view[data-projector-theme="light"] .lb-rank-1 {
+  background: #fffbeb;
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+.projector-view[data-projector-theme="light"] .lb-rank-2 {
+  background: #f8fafc;
+  border-color: rgba(100, 116, 139, 0.35);
+}
+
+.projector-view[data-projector-theme="light"] .lb-rank-3 {
+  background: #fff7ed;
+  border-color: rgba(194, 65, 12, 0.32);
+}
+
+/* Range & wrong-pictures helpers */
+.projector-view[data-projector-theme="light"] .range-bar-track,
+.projector-view[data-projector-theme="light"] .range-answer-track {
+  background: rgba(20, 33, 61, 0.1);
+}
+
+.projector-view[data-projector-theme="light"] .range-axis-label,
+.projector-view[data-projector-theme="light"] .range-stats-sub {
+  color: var(--app-muted, #465472);
+}
+
+.projector-view[data-projector-theme="light"] .unmute-btn {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.65);
+}

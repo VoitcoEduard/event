@@ -1743,4 +1743,179 @@ onUnmounted(() => {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* =========================================================
+   LIGHT THEME — DAYLIGHT COBALT
+   ========================================================= */
+:global([data-projector-theme="light"]) .sq-projector {
+  color: var(--app-ink, #14213d);
+  background:
+    radial-gradient(50% 80% at 15% 10%, rgba(191, 227, 255, 0.5) 0%, rgba(191, 227, 255, 0) 70%),
+    radial-gradient(45% 70% at 90% 90%, rgba(220, 211, 255, 0.42) 0%, rgba(220, 211, 255, 0) 72%),
+    var(--app-bg, #f4f6fb);
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-lobby {
+  background: var(--app-hero-bg,
+    radial-gradient(60% 55% at 12% 0%, #bfe3ff 0%, rgba(191, 227, 255, 0) 70%),
+    radial-gradient(55% 60% at 88% 4%, #dcd3ff 0%, rgba(220, 211, 255, 0) 72%),
+    radial-gradient(50% 42% at 62% 56%, #ffe1cf 0%, rgba(255, 225, 207, 0) 70%),
+    linear-gradient(180deg, #cfe8ff 0%, #e6e0ff 42%, #f4effe 74%, #f4f6fb 100%));
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-dot-cobalt {
+  background: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-dot-rose {
+  background: #dc2626;
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.18);
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-phase-badge {
+  background: #ffffff;
+  border-color: rgba(20, 33, 61, 0.16);
+  color: #465472;
+}
+:global([data-projector-theme="light"]) .sq-projector .sq-phase-badge.is-open { background: #e3ecff; border-color: rgba(37, 99, 235, 0.36); color: #1d4ed8; }
+:global([data-projector-theme="light"]) .sq-projector .sq-phase-badge.is-hurry { background: #fee2e2; border-color: rgba(185, 28, 28, 0.36); color: #b91c1c; }
+:global([data-projector-theme="light"]) .sq-projector .sq-phase-badge.is-locked,
+:global([data-projector-theme="light"]) .sq-projector .sq-phase-badge.is-paused { background: #fef3c7; border-color: rgba(180, 83, 9, 0.32); color: #92400e; }
+:global([data-projector-theme="light"]) .sq-projector .sq-phase-badge.is-grading { background: #ede9fe; border-color: rgba(109, 40, 217, 0.3); color: #6d28d9; }
+:global([data-projector-theme="light"]) .sq-projector .sq-phase-badge.is-results { background: #dcfce7; border-color: rgba(21, 128, 61, 0.32); color: #15803d; }
+
+:global([data-projector-theme="light"]) .sq-projector .sq-kicker,
+:global([data-projector-theme="light"]) .sq-projector .sq-pin-card,
+:global([data-projector-theme="light"]) .sq-projector .sq-meta-pill,
+:global([data-projector-theme="light"]) .sq-projector .sq-timer,
+:global([data-projector-theme="light"]) .sq-projector .sq-question-card,
+:global([data-projector-theme="light"]) .sq-projector .sq-audio-panel,
+:global([data-projector-theme="light"]) .sq-projector .sq-stat-card,
+:global([data-projector-theme="light"]) .sq-projector .sq-hint-card,
+:global([data-projector-theme="light"]) .sq-projector .sq-status-card,
+:global([data-projector-theme="light"]) .sq-projector .sq-lb-row {
+  background: #ffffff;
+  border-color: rgba(20, 33, 61, 0.14);
+  box-shadow: 0 2px 4px rgba(20, 33, 61, 0.05), 0 14px 28px -18px rgba(37, 52, 120, 0.18);
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-kicker,
+:global([data-projector-theme="light"]) .sq-projector .sq-meta-pill,
+:global([data-projector-theme="light"]) .sq-projector .sq-header-title,
+:global([data-projector-theme="light"]) .sq-projector .sq-join-url,
+:global([data-projector-theme="light"]) .sq-projector .sq-stat-sub,
+:global([data-projector-theme="light"]) .sq-projector .sq-center-subtitle,
+:global([data-projector-theme="light"]) .sq-projector .sq-results-subtitle,
+:global([data-projector-theme="light"]) .sq-projector .sq-clip-state,
+:global([data-projector-theme="light"]) .sq-projector .sq-audio-status-text,
+:global([data-projector-theme="light"]) .sq-projector .sq-side-audio-total {
+  color: #465472;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-pin-label,
+:global([data-projector-theme="light"]) .sq-projector .sq-grading-label {
+  color: #60708f;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-lobby-title,
+:global([data-projector-theme="light"]) .sq-projector .sq-meta-num,
+:global([data-projector-theme="light"]) .sq-projector .sq-timer,
+:global([data-projector-theme="light"]) .sq-projector .sq-counter,
+:global([data-projector-theme="light"]) .sq-projector .sq-question-text,
+:global([data-projector-theme="light"]) .sq-projector .sq-listen-heading,
+:global([data-projector-theme="light"]) .sq-projector .sq-clip-title,
+:global([data-projector-theme="light"]) .sq-projector .sq-stat-value,
+:global([data-projector-theme="light"]) .sq-projector .sq-center-title,
+:global([data-projector-theme="light"]) .sq-projector .sq-results-title,
+:global([data-projector-theme="light"]) .sq-projector .sq-podium-name,
+:global([data-projector-theme="light"]) .sq-projector .sq-lb-name {
+  color: #14213d;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-pin-code {
+  color: #2563eb;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-qr-frame {
+  border: 1px solid rgba(20, 33, 61, 0.12);
+  box-shadow: 0 24px 56px -22px rgba(20, 33, 61, 0.24);
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-timer.is-low {
+  background: #fee2e2;
+  border-color: rgba(185, 28, 28, 0.36);
+  color: #b91c1c;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-step-pip {
+  background: rgba(20, 33, 61, 0.16);
+}
+:global([data-projector-theme="light"]) .sq-projector .sq-step-pip.is-done {
+  background: #15803d;
+}
+:global([data-projector-theme="light"]) .sq-projector .sq-step-pip.is-current {
+  background: #2563eb;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-q-pill,
+:global([data-projector-theme="light"]) .sq-projector .sq-audio-count-pill {
+  background: #e3ecff;
+  color: #1d4ed8;
+}
+:global([data-projector-theme="light"]) .sq-projector .sq-points-pill {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-clip-tile,
+:global([data-projector-theme="light"]) .sq-projector .sq-audio-status-icon,
+:global([data-projector-theme="light"]) .sq-projector .sq-progress-track,
+:global([data-projector-theme="light"]) .sq-projector .sq-grading-pill,
+:global([data-projector-theme="light"]) .sq-projector .sq-lb-rank,
+:global([data-projector-theme="light"]) .sq-projector .sq-lb-bar-wrap {
+  background: #eef2f9;
+  color: #465472;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-clip-tile.is-active,
+:global([data-projector-theme="light"]) .sq-projector .sq-audio-status-icon.is-playing,
+:global([data-projector-theme="light"]) .sq-projector .sq-side-audio-card {
+  background: #e3ecff;
+  border-color: rgba(37, 99, 235, 0.32);
+  color: #1d4ed8;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-clip-tile.is-replay,
+:global([data-projector-theme="light"]) .sq-projector .sq-audio-status-icon.is-replay,
+:global([data-projector-theme="light"]) .sq-projector .sq-side-audio-card.is-replay,
+:global([data-projector-theme="light"]) .sq-projector .sq-hint-card.is-locked {
+  background: #fef3c7;
+  border-color: rgba(180, 83, 9, 0.3);
+  color: #92400e;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-clip-tile.is-played .sq-clip-index,
+:global([data-projector-theme="light"]) .sq-projector .sq-grading-pill.is-done {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-progress-fill,
+:global([data-projector-theme="light"]) .sq-projector .sq-lb-bar {
+  background: #2563eb;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-lb-score,
+:global([data-projector-theme="light"]) .sq-projector .sq-podium-score {
+  color: #15803d;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-podium-2 .sq-podium-bar {
+  background: #cbd5e1;
+}
+
+:global([data-projector-theme="light"]) .sq-projector .sq-podium-3 .sq-podium-bar {
+  background: #fed7aa;
+}
 </style>
