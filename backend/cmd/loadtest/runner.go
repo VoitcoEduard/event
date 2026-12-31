@@ -31,13 +31,13 @@ const (
 )
 
 type options struct {
-	targetURL                                              string
-	wsURL, origin, eventID, module, pollURL, mediaURL      string
-	registerURL, mode, output                              string
-	players, question                                      int
-	timeout, warmup, hold, pollInterval, spread            time.Duration
-	maxBurst, maxJoinP95, maxPollP95, maxAckP95            time.Duration
-	requireActive, jsonOutput, autoConfirmedFromLink       bool
+	targetURL                                         string
+	wsURL, origin, eventID, module, pollURL, mediaURL string
+	registerURL, mode, output                         string
+	players, question                                 int
+	timeout, warmup, hold, pollInterval, spread       time.Duration
+	maxBurst, maxJoinP95, maxPollP95, maxAckP95       time.Duration
+	requireActive, jsonOutput, autoConfirmedFromLink  bool
 }
 
 type metric struct {

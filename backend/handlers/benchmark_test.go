@@ -284,4 +284,3 @@ func TestBenchmarkBaseURLClampsForwardedProto(t *testing.T) {
 		t.Fatalf("benchmarkBaseURL = %q, want https://quiz.local", got)
 	}
 }
-
