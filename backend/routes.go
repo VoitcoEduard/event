@@ -74,6 +74,8 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"GET /events/{eventID}/modules/{moduleID}/quiz/results", h.GetQuizResults, ""},
 		{"POST /events/{eventID}/modules/{moduleID}/quiz/reset", h.ResetQuiz, auth.RoleHost},
 		{"GET /events/{eventID}/modules/{moduleID}/supply-hunt/state", h.GetSupplyHuntState, ""},
+		{"GET /events/{eventID}/modules/{moduleID}/supply-hunt/player-scans", h.GetSupplyHuntPlayerScans, ""},
+		{"POST /events/{eventID}/modules/{moduleID}/supply-hunt/player-scan", h.PlayerScanSupplyHuntCard, ""},
 		{"GET /events/{eventID}/modules/{moduleID}/supply-hunt/admin", h.GetSupplyHuntAdmin, auth.RoleAdmin},
 		{"POST /events/{eventID}/modules/{moduleID}/supply-hunt/scan", h.ScanSupplyHuntCard, auth.RoleAdmin},
 		{"DELETE /events/{eventID}/modules/{moduleID}/supply-hunt/scan/{scanID}", h.DeleteSupplyHuntScan, auth.RoleAdmin},

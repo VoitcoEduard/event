@@ -46,7 +46,7 @@
           <button v-for="m in METHODS" :key="m" type="button" :class="{ on: activity.config.method === m }" :aria-pressed="activity.config.method === m" :disabled="busy" @click="setMethod(m)">{{ $t(`teams_module.${m}`) }}</button>
         </div>
       </section>
-      <details v-if="activity.status === 'live'" class="teams-panel">
+      <details v-if="activity.status !== 'completed'" class="teams-panel">
         <summary>{{ $t('teams_module.roles_heading') }} <span v-if="roles.length" class="teams-muted">({{ roles.length }})</span></summary>
         <p class="teams-muted">{{ $t('teams_module.roles_config_help') }}</p>
         <div class="admin-roles-editor">

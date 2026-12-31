@@ -1003,8 +1003,10 @@
     "editor_enable": "Answer by team",
     "editor_source": "Source teams module",
     "editor_role": "Answering role",
-    "editor_no_sources": "Add an earlier Teams module to this event first — its teams and roles are reused here.",
-    "editor_no_roles": "The source module has no roles yet. Add the answering role in the source Teams module settings first."
+    "editor_role_module_default": "Module responder (claimed by players in this game)",
+    "editor_role_module_help": "No pre-created roles are required in the Teams module — teammates can claim the responder slot right inside this game.",
+    "editor_no_sources": "Add an earlier Teams module to this event first — its teams are reused here.",
+    "editor_no_roles": "The source module has no roles yet. You can use this game's own responder role or add roles later."
   },
   "teams_module": {
     "participant_count": "{count} participants | {count} participant | {count} participants",

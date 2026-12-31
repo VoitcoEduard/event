@@ -399,7 +399,7 @@ const pendingAnswerId = ref(null)
 const answerStatus = ref('')
 const teamSourceModuleId = ref('')
 const teamRoleId = ref('')
-const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId)
+const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
 const teamBlocked = computed(() => tmHasTeam.value && !tmIsResponder.value)
 const submittedGuesses = ref([])
 

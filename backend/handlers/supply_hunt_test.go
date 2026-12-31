@@ -85,3 +85,17 @@ func TestSupplyHuntDistortedHardCountsAsDistorted(t *testing.T) {
 		t.Fatalf("expected distorted_hard counted as distorted with -2, got %+v", sums)
 	}
 }
+
+func TestTeamPublicSupplyHuntScansIsolatesTeamAndStripsRecipients(t *testing.T) {
+	scans := []models.SupplyHuntScan{
+		{ID: "s1", TeamID: "t1", Code: "23K", Category: "true", IsValid: true, ScannedBy: "Anna", Recipients: []string{"p1", "p2"}},
+		{ID: "s2", TeamID: "t2", Code: "24M", Category: "quote", IsValid: false, ScannedBy: "Bob", Recipients: []string{"p3"}},
+	}
+	got := teamPublicSupplyHuntScans(scans, "t1")
+	if len(got) != 1 || got[0].ID != "s1" || got[0].ScannedBy != "Anna" {
+		t.Fatalf("unexpected team scans: %+v", got)
+	}
+	if len(got[0].Recipients) != 0 {
+		t.Fatalf("expected recipients stripped from player scan payload, got %+v", got[0].Recipients)
+	}
+}

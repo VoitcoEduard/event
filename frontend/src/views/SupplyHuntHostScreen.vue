@@ -1,542 +1,669 @@
 <template>
   <div class="sh-host">
-    <header class="sh-header">
-      <div class="sh-header-left">
-        <button type="button" class="sh-btn sh-btn--ghost" @click="goBack">
-          <AppIcon name="arrowLeft" :size="16" />
+    <header class="sh-topbar">
+      <div class="sh-topbar-left">
+        <button type="button" class="sh-back-btn" @click="goBack">
+          <AppIcon name="arrowLeft" :size="15" aria-hidden="true" />
           <span>Назад к событию</span>
         </button>
-        <div class="sh-title-block">
+        <div class="sh-context">
           <span class="sh-eyebrow">Охота за припасами · Кастомный модуль</span>
           <h1 class="sh-title">{{ moduleName || 'Охота за припасами' }}</h1>
         </div>
       </div>
 
-      <div class="sh-header-right">
+      <div class="sh-topbar-right">
         <div v-if="pin" class="sh-pin-pill">
           <span class="sh-pin-label">PIN</span>
           <strong class="sh-pin-val">{{ pin }}</strong>
         </div>
 
-        <button
-          type="button"
-          class="sh-btn"
-          :class="isOnProjector ? 'sh-btn--active' : 'sh-btn--secondary'"
-          @click="showOnProjector"
-        >
-          <AppIcon name="eye" :size="16" />
-          <span>{{ isOnProjector ? 'На проекторе' : 'Вывести на проектор' }}</span>
-        </button>
-
-        <div class="sh-mode-switch" role="group" aria-label="Режим проектора">
+        <div class="sh-seg" role="group" aria-label="Режим проектора">
           <button
             type="button"
-            class="sh-mode-btn"
-            :class="{ active: projectorMode === 'quiz' }"
+            class="sh-seg-btn"
+            :class="{ 'is-active': projectorMode === 'quiz' }"
             @click="setProjectorMode('quiz')"
           >
-            Проектор: Викторина
+            Проектор: Квиз
           </button>
           <button
             type="button"
-            class="sh-mode-btn"
-            :class="{ active: projectorMode === 'audit' }"
+            class="sh-seg-btn"
+            :class="{ 'is-active': projectorMode === 'audit' }"
             @click="setProjectorMode('audit')"
           >
-            Проектор: Итоги карточек
+            Итоги карточек
           </button>
         </div>
+
+        <button
+          type="button"
+          class="sh-proj-btn"
+          :class="{ 'is-live': isOnProjector }"
+          :aria-pressed="String(isOnProjector)"
+          :disabled="isOnProjector"
+          @click="showOnProjector"
+        >
+          <span v-if="isOnProjector" class="sh-live-dot" aria-hidden="true"></span>
+          <AppIcon v-else name="eye" :size="15" aria-hidden="true" />
+          <span>{{ isOnProjector ? 'На проекторе' : 'На проектор' }}</span>
+        </button>
+
+        <AdminThemeToggle variant="inline" />
       </div>
     </header>
 
-    <nav class="sh-tabs" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        class="sh-tab"
-        :class="{ active: activeTab === 'quiz' }"
-        :aria-selected="activeTab === 'quiz'"
-        @click="activeTab = 'quiz'"
-      >
-        <AppIcon name="quiz" :size="18" />
-        <span>Викторина и роли</span>
-        <span class="sh-tab-badge">{{ currentIndex + 1 }}/{{ totalQuestions || questionCount }}</span>
-      </button>
+    <div class="sh-body">
+      <nav class="sh-tabs-row" aria-label="Разделы модуля">
+        <div class="sh-tabs" role="tablist" aria-label="Разделы модуля">
+          <button
+            id="sh-tab-quiz"
+            type="button"
+            role="tab"
+            class="sh-tab"
+            :class="{ 'is-active': activeTab === 'quiz' }"
+            :aria-selected="String(activeTab === 'quiz')"
+            aria-controls="sh-panel-quiz"
+            @click="activeTab = 'quiz'"
+          >
+            <AppIcon name="quiz" :size="16" aria-hidden="true" />
+            <span>Викторина и роли</span>
+            <span class="sh-tab-badge">{{ currentIndex + 1 }}/{{ totalQuestions || questionCount }}</span>
+          </button>
 
-      <button
-        type="button"
-        role="tab"
-        class="sh-tab"
-        :class="{ active: activeTab === 'audit' }"
-        :aria-selected="activeTab === 'audit'"
-        @click="focusAuditTab"
-      >
-        <AppIcon name="listCheck" :size="18" />
-        <span>Проверка карточек (400)</span>
-        <span class="sh-tab-badge">{{ scans.length }}</span>
-      </button>
-    </nav>
-
-    <main v-show="activeTab === 'quiz'" class="sh-main sh-grid-quiz">
-      <!-- Left: Quiz Stage & Controls -->
-      <section class="sh-card sh-quiz-stage">
-        <div class="sh-card-head">
-          <div>
-            <span class="sh-state-pill" :class="`state-${gameState}`">{{ stateLabel }}</span>
-            <span v-if="paused" class="sh-paused-pill">ПАУЗА</span>
-          </div>
-          <div class="sh-players-stat">
-            <AppIcon name="teams" :size="16" />
-            <span>{{ players.length }} подключено</span>
-            <span v-if="gameState === 'question-active'">· Ответили: {{ answeredCount }}/{{ players.length }}</span>
-          </div>
+          <button
+            id="sh-tab-audit"
+            type="button"
+            role="tab"
+            class="sh-tab"
+            :class="{ 'is-active': activeTab === 'audit' }"
+            :aria-selected="String(activeTab === 'audit')"
+            aria-controls="sh-panel-audit"
+            @click="focusAuditTab"
+          >
+            <AppIcon name="listCheck" :size="16" aria-hidden="true" />
+            <span>Проверка карточек (400)</span>
+            <span class="sh-tab-badge">{{ scans.length }}</span>
+          </button>
         </div>
 
-        <!-- Lobby -->
-        <div v-if="gameState === 'lobby'" class="sh-lobby">
-          <div class="sh-lobby-qr">
-            <QRCodeVue :value="joinUrl" :size="168" level="M" />
-            <div class="sh-lobby-pin">{{ pin }}</div>
+        <div class="sh-tabs-meta">
+          <span class="sh-conn-pill">
+            <AppIcon name="teams" :size="14" aria-hidden="true" />
+            <span>{{ players.length }} подключено</span>
+            <template v-if="gameState === 'question-active'">
+              · Ответили: <strong>{{ answeredCount }}/{{ players.length }}</strong>
+            </template>
+          </span>
+        </div>
+      </nav>
+
+      <!-- Cue Rail: Role rotation segments + Card Audit act -->
+      <section v-show="activeTab === 'quiz'" class="sh-cue-wrap" aria-label="Прогресс по блокам ролей">
+        <div class="sh-cue-meta">
+          <span>
+            Вопрос {{ currentIndex + 1 }} из {{ totalQuestions || questionCount }}
+            <template v-if="autoAdvance"> · Автопереход 15 сек</template>
+          </span>
+          <span v-if="activeRole?.label">
+            Текущая пара: <strong>{{ activeRole.label }}</strong>
+          </span>
+        </div>
+        <div class="sh-cue-rail">
+          <span
+            v-for="seg in cueSegments"
+            :key="seg.id"
+            class="sh-cue-seg"
+            :class="{ 'is-past': seg.isPast, 'is-current': seg.isCurrent }"
+            tabindex="0"
+            :title="seg.tooltip"
+            :aria-label="seg.tooltip"
+          >
+            {{ seg.range }}
+          </span>
+          <button
+            type="button"
+            class="sh-cue-seg is-audit"
+            title="Перейти к проверке 400 карточек"
+            @click="focusAuditTab"
+          >
+            400 карт
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 1: QUIZ & ROLES -->
+      <main id="sh-panel-quiz" role="tabpanel" aria-labelledby="sh-tab-quiz" v-show="activeTab === 'quiz'" class="sh-stage sh-stage--quiz">
+        <!-- Left: Live Room Mirror -->
+        <section class="sh-card sh-quiz-stage">
+          <div class="sh-card-head">
+            <div class="sh-pill-group">
+              <span class="sh-phase-pill" :class="`state-${gameState}`">
+                <span class="sh-pulse-dot" aria-hidden="true"></span>
+                <span>{{ stateLabel }}</span>
+              </span>
+              <span v-if="paused" class="sh-phase-pill is-amber">Пауза</span>
+            </div>
+            <div v-if="gameState !== 'lobby' && gameState !== 'finished'" class="sh-timer-pill" :class="{ 'is-hurry': timeRemaining <= 5 && gameState === 'question-active' && !paused }">
+              <AppIcon name="clock" :size="15" aria-hidden="true" />
+              <span>{{ paused ? `${Math.ceil(pausedRemainingMs / 1000)}с (пауза)` : `${timeRemaining} с` }}</span>
+            </div>
           </div>
-          <div class="sh-lobby-info">
-            <h2>Готовы к «Охоте за припасами»</h2>
-            <p class="sh-muted">
-              Вопросов в модуле: <strong>{{ questionCount }}</strong> · Темп: <strong>15 сек</strong> · Автопереход включён.
-            </p>
-            <div class="sh-preset-row">
-              <span class="sh-muted">Загрузить базу вопросов:</span>
-              <button type="button" class="sh-btn sh-btn--sm" :disabled="busy" @click="loadPresetQuestions(60)">
-                60 вопросов
+
+          <!-- Lobby -->
+          <div v-if="gameState === 'lobby'" class="sh-lobby">
+            <div class="sh-lobby-qr">
+              <QRCodeVue :value="joinUrl" :size="164" level="M" />
+              <div class="sh-lobby-pin">{{ pin }}</div>
+            </div>
+            <div class="sh-lobby-info">
+              <h2 class="sh-lobby-title">Готовы к «Охоте за припасами»</h2>
+              <p class="sh-muted">
+                Вопросов в модуле: <strong>{{ questionCount }}</strong> · Темп: <strong>15 сек</strong> · Автопереход включён.
+              </p>
+              <div class="sh-preset-row">
+                <span class="sh-muted">Загрузить базу вопросов:</span>
+                <button type="button" class="sh-btn sh-btn--sm" :disabled="busy" @click="loadPresetQuestions(60)">
+                  60 вопросов
+                </button>
+                <button type="button" class="sh-btn sh-btn--sm" :disabled="busy" @click="loadPresetQuestions(80)">
+                  Все 80 вопросов
+                </button>
+              </div>
+              <div v-if="availableTeamSources.length || teamMode.sourceModuleId" class="sh-team-mode-box">
+                <div class="sh-team-mode-head">
+                  <strong>Командные роли (Викторина + Сканер стихов)</strong>
+                  <span v-if="teamMode.sourceModuleId" class="sh-phase-pill is-mint">Включено</span>
+                </div>
+                <p class="sh-muted">
+                  <template v-if="teamMode.sourceModuleId">
+                    Команды из «<strong>{{ activeTeamSourceName }}</strong>»: 1 человек от команды отвечает на викторину, остальные сразу сканируют стихи со своих телефонов.
+                  </template>
+                  <template v-else>
+                    Подключите команды — 1 участник от команды сможет отвечать на викторину, а остальные будут вводить 3-символьные коды стихов прямо со своих телефонов.
+                  </template>
+                </p>
+                <div class="sh-team-mode-controls">
+                  <select
+                    v-model="selectedTeamSourceId"
+                    class="sh-input sh-input--sm"
+                    :disabled="busy || !availableTeamSources.length"
+                    aria-label="Исходный модуль команд"
+                  >
+                    <option v-for="src in availableTeamSources" :key="src.id" :value="src.id">
+                      {{ src.name }}
+                    </option>
+                  </select>
+                  <button
+                    v-if="!teamMode.sourceModuleId || selectedTeamSourceId !== teamMode.sourceModuleId"
+                    type="button"
+                    class="sh-btn sh-btn--primary sh-btn--sm"
+                    :disabled="busy || !selectedTeamSourceId"
+                    @click="enableTeamModeSource"
+                  >
+                    {{ teamMode.sourceModuleId ? 'Сменить команды' : 'Включить командный режим' }}
+                  </button>
+                  <button
+                    v-if="teamMode.sourceModuleId"
+                    type="button"
+                    class="sh-btn sh-btn--sm"
+                    :disabled="busy"
+                    @click="disableTeamModeSource"
+                  >
+                    Отключить
+                  </button>
+                </div>
+              </div>
+              <div class="sh-actions-row">
+                <button
+                  type="button"
+                  class="sh-btn sh-btn--primary sh-btn--lg"
+                  :disabled="questionCount === 0 || starting"
+                  @click="startQuiz"
+                >
+                  <AppIcon name="play" :size="17" aria-hidden="true" />
+                  <span>{{ starting ? 'Запускаем...' : 'Запустить авто-викторину' }}</span>
+                </button>
+              </div>
+              <div v-if="players.length" class="sh-player-chips">
+                <span v-for="p in visiblePlayers" :key="p.id" class="sh-chip">{{ p.nickname }}</span>
+                <span v-if="hiddenPlayersCount > 0" class="sh-chip sh-chip--more">+{{ hiddenPlayersCount }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Question / Results -->
+          <div v-else-if="gameState === 'question-active' || gameState === 'question-presenting' || gameState === 'results'" class="sh-live-question">
+            <div class="sh-q-surface">
+              <p class="sh-q-meta">Вопрос {{ currentIndex + 1 }} из {{ totalQuestions }}</p>
+              <h2 class="sh-q-text">{{ currentQuestion?.text || 'Загрузка вопроса...' }}</h2>
+            </div>
+
+            <div v-if="currentQuestion?.answers?.length" class="sh-options-grid">
+              <div
+                v-for="(ans, idx) in currentQuestion.answers"
+                :key="idx"
+                class="sh-option"
+                :class="[`color-${idx}`, { 'is-correct': currentQuestion.correctIndex === idx }]"
+              >
+                <span class="sh-shape-chip">
+                  <AppIcon :name="shapeIcons[idx] || 'circle'" :size="15" aria-hidden="true" />
+                </span>
+                <span class="sh-opt-text">{{ ans }}</span>
+                <span v-if="gameState === 'results' || (answerCounts[idx] || 0) > 0" class="sh-opt-count">
+                  {{ answerCounts[idx] || 0 }}
+                </span>
+              </div>
+            </div>
+
+            <div v-if="currentQuestion?.correctAnswerText" class="sh-ref-note">
+              <span>Ответ ведущему: <strong>{{ currentQuestion.correctAnswerText }}</strong></span>
+              <span>Верно → +1 карточка</span>
+            </div>
+
+            <div class="sh-actions-row sh-actions-row--controls">
+              <button
+                v-if="autoAdvance && !paused && (gameState === 'question-active' || gameState === 'results')"
+                type="button"
+                class="sh-btn sh-btn--amber"
+                @click="pauseQuiz"
+              >
+                <AppIcon name="pause" :size="15" aria-hidden="true" />
+                <span>Пауза</span>
               </button>
-              <button type="button" class="sh-btn sh-btn--sm" :disabled="busy" @click="loadPresetQuestions(80)">
-                Все 80 вопросов
+              <button
+                v-if="paused"
+                type="button"
+                class="sh-btn sh-btn--primary"
+                @click="resumeQuiz"
+              >
+                <AppIcon name="play" :size="15" aria-hidden="true" />
+                <span>Продолжить</span>
+              </button>
+              <button
+                v-if="gameState === 'question-active'"
+                type="button"
+                class="sh-btn"
+                :disabled="paused"
+                @click="showResults"
+              >
+                Показать ответ
+              </button>
+              <button
+                v-if="currentIndex + 1 < totalQuestions"
+                type="button"
+                class="sh-btn"
+                :disabled="paused"
+                @click="nextQuestion"
+              >
+                <span>Далее</span>
+                <AppIcon name="arrowRight" :size="15" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="sh-btn sh-btn--danger sh-push-end"
+                @click="endQuiz"
+              >
+                Завершить
               </button>
             </div>
+          </div>
+
+          <!-- Finished -->
+          <div v-else-if="gameState === 'finished'" class="sh-finished">
+            <div class="sh-finished-icon">
+              <AppIcon name="trophy" :size="28" aria-hidden="true" />
+            </div>
+            <h2>Викторина завершена!</h2>
+            <p class="sh-muted">Переходите во вкладку «Проверка карточек», чтобы пробить 3-символьные коды собранных карточек по командам.</p>
             <div class="sh-actions-row">
+              <button type="button" class="sh-btn sh-btn--primary sh-btn--lg" @click="focusAuditTab">
+                <AppIcon name="listCheck" :size="17" aria-hidden="true" />
+                <span>Перейти к проверке карточек</span>
+              </button>
+              <button type="button" class="sh-btn" @click="resetQuiz">
+                Сбросить викторину
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Role Restrictions Control -->
+        <aside class="sh-card sh-roles-panel">
+          <div class="sh-card-head">
+            <h2>Роли у тазика</h2>
+            <span class="sh-phase-pill" :class="activeRole?.isOverride ? 'is-violet' : 'is-amber'">
+              {{ activeRole?.isOverride ? 'Ручной режим' : 'Расписание' }}
+            </span>
+          </div>
+
+          <div class="sh-role-hero" :class="{ 'is-override': activeRole?.isOverride }">
+            <span class="sh-role-kicker">Сейчас бегут к тазику</span>
+            <strong class="sh-role-name">{{ activeRole?.label || 'Все должности' }}</strong>
+            <span v-if="activeRole?.nextLabel && !activeRole?.isOverride" class="sh-role-next">
+              Далее с в. {{ activeRole.nextAt }}: <b>{{ activeRole.nextLabel }}</b>
+            </span>
+          </div>
+
+          <div class="sh-role-quick-actions">
+            <button
+              type="button"
+              class="sh-btn sh-btn--sm"
+              :class="{ 'sh-btn--primary': !activeRole?.isOverride }"
+              @click="clearRoleOverride"
+            >
+              По расписанию
+            </button>
+            <button
+              type="button"
+              class="sh-btn sh-btn--sm"
+              :class="{ 'sh-btn--primary': activeRole?.isOverride && activeRole?.label === 'Все должности' }"
+              @click="setRoleOverride(['Все должности'], 'Все должности')"
+            >
+              Все должности
+            </button>
+          </div>
+
+          <div class="sh-role-picker">
+            <p class="sh-label">Быстрый ручной выбор ролей (1–3 должности):</p>
+            <div class="sh-role-chips">
+              <button
+                v-for="role in garrisonRoles"
+                :key="role"
+                type="button"
+                class="sh-role-chip"
+                :class="{ 'is-selected': manualRoles.includes(role) }"
+                @click="toggleManualRole(role)"
+              >
+                {{ role }}
+              </button>
+            </div>
+            <button
+              type="button"
+              class="sh-btn sh-btn--full"
+              :disabled="manualRoles.length === 0 || busy"
+              @click="applyManualRoles"
+            >
+              Вывести на экран: {{ manualRoles.length ? manualRoles.join(' и ') : 'выберите роли' }}
+            </button>
+          </div>
+
+          <details class="sh-schedule-details">
+            <summary>Расписание по вопросам ({{ roleSchedule.length }})</summary>
+            <div class="sh-schedule-list">
+              <div
+                v-for="(rule, i) in roleSchedule"
+                :key="rule.id || i"
+                class="sh-schedule-row"
+                :class="{ 'is-now': !activeRole?.isOverride && currentIndex + 1 >= rule.fromQuestion && (!rule.toQuestion || currentIndex + 1 <= rule.toQuestion) }"
+              >
+                <span class="sh-schedule-range">
+                  В. {{ rule.fromQuestion }}{{ rule.toQuestion ? `–${rule.toQuestion}` : '+' }}
+                </span>
+                <span class="sh-schedule-label">{{ rule.label || rule.roles.join(' и ') }}</span>
+                <button
+                  type="button"
+                  class="sh-btn sh-btn--xs"
+                  @click="setRoleOverride(rule.roles, rule.label || rule.roles.join(' и '))"
+                >
+                  Вкл.
+                </button>
+              </div>
+            </div>
+          </details>
+        </aside>
+      </main>
+
+      <!-- TAB 2: CARD AUDIT (400 Cards) -->
+      <main id="sh-panel-audit" role="tabpanel" aria-labelledby="sh-tab-audit" v-show="activeTab === 'audit'" class="sh-stage sh-stage--audit">
+        <section class="sh-card sh-scanner-panel">
+          <div class="sh-card-head">
+            <div>
+              <h2>Проверка карточек по коду</h2>
+              <p class="sh-muted">
+                База: {{ catalog?.totalCards || 400 }} карточек (200 верных · 100 искажённых · 100 цитат).
+                Пробито: <strong>{{ scans.length }}</strong>.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="sh-btn sh-btn--sm"
+              :disabled="!selectedTeamScans.length || scanBusy"
+              @click="undoLastForTeam"
+            >
+              Отменить последний
+            </button>
+          </div>
+
+          <!-- Team Selector -->
+          <div class="sh-team-selector">
+            <div class="sh-team-pills">
+              <button
+                v-for="t in teams"
+                :key="t.id"
+                type="button"
+                class="sh-team-pill"
+                :class="{ 'is-active': selectedTeamId === t.id }"
+                @click="selectTeam(t.id)"
+              >
+                <span class="sh-team-dot" :style="{ background: t.color || 'var(--app-accent)' }"></span>
+                <span class="sh-team-name">{{ t.name }}</span>
+                <span class="sh-team-mini">{{ teamSummaryMap[t.id]?.score ?? 0 }} б. ({{ teamSummaryMap[t.id]?.totalCards ?? 0 }})</span>
+              </button>
+            </div>
+
+            <form class="sh-add-team-inline" @submit.prevent="addCustomTeam">
+              <input
+                v-model="newTeamName"
+                type="text"
+                class="sh-input sh-input--sm"
+                placeholder="Добавить команду вручную..."
+                maxlength="60"
+              />
+              <button type="submit" class="sh-btn sh-btn--sm" :disabled="!newTeamName.trim() || busy">
+                <AppIcon name="plus" :size="14" aria-hidden="true" />
+                <span>Команда</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- 3-Char Auto-Submit Input -->
+          <div class="sh-code-entry" :class="{ disabled: !selectedTeamId }">
+            <label for="sh-code-input" class="sh-code-label">
+              <template v-if="selectedTeam">
+                Команда: <strong>{{ selectedTeam.name }}</strong> — введите 3 символа кода (отправка автоматически)
+              </template>
+              <template v-else>
+                Сначала выберите или добавьте команду выше
+              </template>
+            </label>
+            <div class="sh-code-input-wrap">
+              <input
+                id="sh-code-input"
+                ref="codeInputRef"
+                v-model="codeInput"
+                type="text"
+                maxlength="3"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                class="sh-code-input"
+                placeholder="23K"
+                :disabled="!selectedTeamId || scanBusy"
+                @input="onCodeInput"
+                @keydown.enter.prevent="submitCode"
+              />
               <button
                 type="button"
                 class="sh-btn sh-btn--primary sh-btn--lg"
-                :disabled="questionCount === 0"
-                @click="startQuiz"
+                :disabled="!selectedTeamId || codeInput.trim().length !== 3 || scanBusy"
+                @click="submitCode"
               >
-                <AppIcon name="play" :size="18" />
-                <span>Запустить авто-викторину</span>
-              </button>
-            </div>
-            <div v-if="players.length" class="sh-player-chips">
-              <span v-for="p in players" :key="p.id" class="sh-chip">{{ p.nickname }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Active Question / Results -->
-        <div v-else-if="gameState === 'question-active' || gameState === 'question-presenting' || gameState === 'results'" class="sh-live-question">
-          <div class="sh-q-top">
-            <span class="sh-q-num">Вопрос {{ currentIndex + 1 }} из {{ totalQuestions }}</span>
-            <div class="sh-q-timer" :class="{ hurry: timeRemaining <= 5 && gameState === 'question-active' }">
-              <AppIcon name="clock" :size="18" />
-              <span>{{ paused ? `${Math.ceil(pausedRemainingMs / 1000)}с (пауза)` : `${timeRemaining}с` }}</span>
-            </div>
-          </div>
-
-          <h2 class="sh-q-text">{{ currentQuestion?.text || 'Загрузка вопроса...' }}</h2>
-
-          <div v-if="currentQuestion?.answers?.length" class="sh-options-grid">
-            <div
-              v-for="(ans, idx) in currentQuestion.answers"
-              :key="idx"
-              class="sh-option"
-              :class="[`opt-${idx}`, { 'is-correct': currentQuestion.correctIndex === idx }]"
-            >
-              <span class="sh-opt-letter">{{ ['А', 'Б', 'В', 'Г'][idx] || idx + 1 }}</span>
-              <span class="sh-opt-text">{{ ans }}</span>
-              <span v-if="gameState === 'results'" class="sh-opt-count">{{ answerCounts[idx] || 0 }}</span>
-            </div>
-          </div>
-
-          <p v-if="currentQuestion?.correctAnswerText" class="sh-ref-note">
-            Ответ: {{ currentQuestion.correctAnswerText }}
-          </p>
-
-          <div class="sh-actions-row sh-actions-row--controls">
-            <button
-              v-if="autoAdvance && !paused && (gameState === 'question-active' || gameState === 'results')"
-              type="button"
-              class="sh-btn sh-btn--warning"
-              @click="pauseQuiz"
-            >
-              <AppIcon name="pause" :size="16" />
-              <span>Пауза</span>
-            </button>
-            <button
-              v-if="paused"
-              type="button"
-              class="sh-btn sh-btn--primary"
-              @click="resumeQuiz"
-            >
-              <AppIcon name="play" :size="16" />
-              <span>Продолжить</span>
-            </button>
-            <button
-              v-if="gameState === 'question-active'"
-              type="button"
-              class="sh-btn sh-btn--secondary"
-              :disabled="paused"
-              @click="showResults"
-            >
-              Показать ответ сейчас
-            </button>
-            <button
-              v-if="currentIndex + 1 < totalQuestions"
-              type="button"
-              class="sh-btn sh-btn--secondary"
-              :disabled="paused"
-              @click="nextQuestion"
-            >
-              Следующий вопрос →
-            </button>
-            <button
-              type="button"
-              class="sh-btn sh-btn--danger"
-              @click="endQuiz"
-            >
-              Завершить викторину
-            </button>
-          </div>
-        </div>
-
-        <!-- Finished -->
-        <div v-else-if="gameState === 'finished'" class="sh-finished">
-          <h2>Викторина завершена!</h2>
-          <p class="sh-muted">Переходите во вкладку «Проверка карточек», чтобы пробить 3-символьные коды собранных бумажек по командам.</p>
-          <div class="sh-actions-row">
-            <button type="button" class="sh-btn sh-btn--primary sh-btn--lg" @click="focusAuditTab">
-              <AppIcon name="listCheck" :size="18" />
-              <span>Перейти к проверке карточек</span>
-            </button>
-            <button type="button" class="sh-btn sh-btn--secondary" @click="resetQuiz">
-              Сбросить викторину
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right: Role Restrictions Control -->
-      <aside class="sh-card sh-roles-panel">
-        <div class="sh-card-head">
-          <h2>Ограничения по должностям</h2>
-          <span v-if="activeRole?.isOverride" class="sh-badge-override">Ручной режим</span>
-          <span v-else class="sh-badge-auto">По расписанию</span>
-        </div>
-
-        <div class="sh-active-role-box">
-          <div class="sh-active-role-kicker">СЕЙЧАС БЕГУТ К ТАЗИКУ</div>
-          <div class="sh-active-role-name">{{ activeRole?.label || 'Все должности' }}</div>
-          <div v-if="activeRole?.nextLabel && !activeRole?.isOverride" class="sh-active-role-next">
-            Далее (с вопроса {{ activeRole.nextAt }}): <strong>{{ activeRole.nextLabel }}</strong>
-          </div>
-        </div>
-
-        <div class="sh-role-quick-actions">
-          <button
-            type="button"
-            class="sh-btn sh-btn--sm"
-            :class="{ 'sh-btn--primary': !activeRole?.isOverride }"
-            @click="clearRoleOverride"
-          >
-            По расписанию
-          </button>
-          <button
-            type="button"
-            class="sh-btn sh-btn--sm"
-            :class="{ 'sh-btn--primary': activeRole?.isOverride && activeRole?.label === 'Все должности' }"
-            @click="setRoleOverride(['Все должности'], 'Все должности')"
-          >
-            Все должности
-          </button>
-        </div>
-
-        <div class="sh-role-picker">
-          <p class="sh-label">Быстрый ручной выбор ролей (выберите 1–3 и примените):</p>
-          <div class="sh-role-chips">
-            <button
-              v-for="role in garrisonRoles"
-              :key="role"
-              type="button"
-              class="sh-role-chip"
-              :class="{ selected: manualRoles.includes(role) }"
-              @click="toggleManualRole(role)"
-            >
-              {{ role }}
-            </button>
-          </div>
-          <button
-            type="button"
-            class="sh-btn sh-btn--secondary sh-btn--full"
-            :disabled="manualRoles.length === 0 || busy"
-            @click="applyManualRoles"
-          >
-            Вывести на экран: {{ manualRoles.length ? manualRoles.join(' и ') : 'выберите роли' }}
-          </button>
-        </div>
-
-        <details class="sh-schedule-details">
-          <summary>Расписание по вопросам ({{ roleSchedule.length }} интервалов)</summary>
-          <div class="sh-schedule-list">
-            <div v-for="(rule, i) in roleSchedule" :key="rule.id || i" class="sh-schedule-row">
-              <span class="sh-schedule-range">
-                В. {{ rule.fromQuestion }}{{ rule.toQuestion ? `–${rule.toQuestion}` : '+' }}
-              </span>
-              <span class="sh-schedule-label">{{ rule.label || rule.roles.join(' и ') }}</span>
-              <button
-                type="button"
-                class="sh-btn sh-btn--xs"
-                @click="setRoleOverride(rule.roles, rule.label || rule.roles.join(' и '))"
-              >
-                Включить
+                Проверить
               </button>
             </div>
           </div>
-        </details>
-      </aside>
-    </main>
 
-    <!-- Tab 2: Card Audit (400 Cards) -->
-    <main v-show="activeTab === 'audit'" class="sh-main sh-grid-audit">
-      <section class="sh-card sh-scanner-panel">
-        <div class="sh-card-head">
-          <div>
-            <h2>Проверка карточек по коду</h2>
-            <p class="sh-muted">
-              База: {{ catalog?.totalCards || 400 }} карточек (200 верных · 100 искажённых · 100 цитат).
-              Пробито всего: <strong>{{ scans.length }}</strong>.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="sh-btn sh-btn--secondary"
-            :disabled="!selectedTeamScans.length || scanBusy"
-            @click="undoLastForTeam"
-          >
-            Отменить последний
-          </button>
-        </div>
-
-        <!-- Team Selector -->
-        <div class="sh-team-selector">
-          <div class="sh-team-pills">
-            <button
-              v-for="t in teams"
-              :key="t.id"
-              type="button"
-              class="sh-team-pill"
-              :class="{ active: selectedTeamId === t.id }"
-              @click="selectTeam(t.id)"
-            >
-              <span class="sh-team-dot" :style="{ background: t.color || '#6366f1' }"></span>
-              <span class="sh-team-name">{{ t.name }}</span>
-              <span class="sh-team-mini">{{ teamSummaryMap[t.id]?.score ?? 0 }} б. ({{ teamSummaryMap[t.id]?.totalCards ?? 0 }})</span>
-            </button>
+          <!-- Instant Verdict Feedback -->
+          <div v-if="lastFeedback" class="sh-verdict" :class="`verdict-${lastFeedback.kind}`" role="status" aria-live="polite">
+            <div class="sh-verdict-top">
+              <span class="sh-verdict-code">{{ lastFeedback.code }}</span>
+              <strong class="sh-verdict-title">{{ lastFeedback.title }}</strong>
+              <span v-if="lastFeedback.reference" class="sh-verdict-ref">{{ lastFeedback.reference }}</span>
+            </div>
+            <div v-if="lastFeedback.flawedWord || lastFeedback.originalWord" class="sh-verdict-swap">
+              Подменено слово:
+              <span class="swap-bad">{{ lastFeedback.flawedWord }}</span>
+              →
+              <span class="swap-good">{{ lastFeedback.originalWord }}</span>
+            </div>
+            <p v-if="lastFeedback.text" class="sh-verdict-text">{{ lastFeedback.text }}</p>
+            <p v-if="lastFeedback.detail" class="sh-verdict-detail">{{ lastFeedback.detail }}</p>
           </div>
 
-          <form class="sh-add-team-inline" @submit.prevent="addCustomTeam">
-            <input
-              v-model="newTeamName"
-              type="text"
-              class="sh-input sh-input--sm"
-              placeholder="Добавить команду вручную..."
-              maxlength="60"
-            />
-            <button type="submit" class="sh-btn sh-btn--sm" :disabled="!newTeamName.trim() || busy">
-              + Команда
-            </button>
-          </form>
-        </div>
-
-        <!-- 3-Char Auto-Submit Input -->
-        <div class="sh-code-entry" :class="{ disabled: !selectedTeamId }">
-          <label for="sh-code-input" class="sh-code-label">
-            <template v-if="selectedTeam">
-              Команда: <strong>{{ selectedTeam.name }}</strong> — введите 3 символа кода (отправка автоматическая)
-            </template>
-            <template v-else>
-              Сначала выберите или добавьте команду выше
-            </template>
-          </label>
-          <div class="sh-code-input-wrap">
-            <input
-              id="sh-code-input"
-              ref="codeInputRef"
-              v-model="codeInput"
-              type="text"
-              maxlength="3"
-              autocomplete="off"
-              autocapitalize="characters"
-              spellcheck="false"
-              class="sh-code-input"
-              placeholder="23K"
-              :disabled="!selectedTeamId || scanBusy"
-              @input="onCodeInput"
-              @keydown.enter.prevent="submitCode"
-            />
-            <button
-              type="button"
-              class="sh-btn sh-btn--primary sh-btn--lg"
-              :disabled="!selectedTeamId || codeInput.trim().length !== 3 || scanBusy"
-              @click="submitCode"
-            >
-              Проверить
-            </button>
-          </div>
-        </div>
-
-        <!-- Instant Verdict Feedback -->
-        <div v-if="lastFeedback" class="sh-verdict" :class="`verdict-${lastFeedback.kind}`" role="status" aria-live="polite">
-          <div class="sh-verdict-top">
-            <span class="sh-verdict-code">{{ lastFeedback.code }}</span>
-            <strong class="sh-verdict-title">{{ lastFeedback.title }}</strong>
-            <span v-if="lastFeedback.reference" class="sh-verdict-ref">{{ lastFeedback.reference }}</span>
-          </div>
-          <div v-if="lastFeedback.flawedWord || lastFeedback.originalWord" class="sh-verdict-swap">
-            Подменено слово:
-            <span class="swap-bad">{{ lastFeedback.flawedWord }}</span>
-            →
-            <span class="swap-good">{{ lastFeedback.originalWord }}</span>
-          </div>
-          <p v-if="lastFeedback.text" class="sh-verdict-text">{{ lastFeedback.text }}</p>
-          <p v-if="lastFeedback.detail" class="sh-verdict-detail">{{ lastFeedback.detail }}</p>
-        </div>
-
-        <!-- Scanned Cards List for Selected Team -->
-        <div class="sh-team-scans">
-          <div class="sh-section-head">
-            <h3>Карточки команды {{ selectedTeam?.name || '' }} ({{ selectedTeamScans.length }})</h3>
-          </div>
-          <div v-if="!selectedTeamScans.length" class="sh-empty">
-            Пока нет проверенных карточек для этой команды.
-          </div>
-          <ul v-else class="sh-scans-list">
-            <li v-for="scan in selectedTeamScans" :key="scan.id" class="sh-scan-row" :class="`cat-${scan.category}`">
-              <span class="sh-scan-code">{{ scan.code }}</span>
-              <span class="sh-scan-badge">{{ categoryLabel(scan.category) }}</span>
-              <div class="sh-scan-body">
-                <div class="sh-scan-ref">
-                  <strong>{{ scan.reference }}</strong>
-                  <span v-if="scan.flawedWord" class="sh-scan-swap">
-                    ({{ scan.flawedWord }} → {{ scan.originalWord }})
-                  </span>
+          <!-- Scanned Cards List for Selected Team -->
+          <div class="sh-team-scans">
+            <div class="sh-section-head">
+              <h3>Карточки команды {{ selectedTeam?.name || '' }} ({{ selectedTeamScans.length }})</h3>
+            </div>
+            <div v-if="!selectedTeamScans.length" class="sh-empty">
+              Пока нет проверенных карточек для этой команды.
+            </div>
+            <ul v-else class="sh-scans-list">
+              <li v-for="scan in selectedTeamScans" :key="scan.id" class="sh-scan-row" :class="`cat-${scan.category}`">
+                <span class="sh-scan-code">{{ scan.code }}</span>
+                <span class="sh-scan-badge" :class="`cat-${scan.category}`">{{ categoryLabel(scan.category) }}</span>
+                <div class="sh-scan-body">
+                  <div class="sh-scan-ref">
+                    <strong>{{ scan.reference }}</strong>
+                    <span v-if="scan.flawedWord" class="sh-scan-swap">
+                      ({{ scan.flawedWord }} → {{ scan.originalWord }})
+                    </span>
+                    <span v-if="scan.scannedBy" class="sh-scan-by">· {{ scan.scannedBy }}</span>
+                  </div>
+                  <div class="sh-scan-text">{{ scan.text }}</div>
                 </div>
-                <div class="sh-scan-text">{{ scan.text }}</div>
-              </div>
-              <button
-                type="button"
-                class="sh-icon-btn"
-                title="Удалить карточку"
-                @click="deleteScan(scan.id)"
-              >
-                <AppIcon name="trash" :size="16" />
-              </button>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <!-- Right: Standings, Scoring & Publish -->
-      <aside class="sh-card sh-summary-panel">
-        <div class="sh-card-head">
-          <h2>Сводка по командам</h2>
-          <span v-if="scoresPublished" class="sh-badge-auto">Опубликовано</span>
-        </div>
-
-        <div v-if="!summaries.length" class="sh-empty">
-          Добавьте команды или откройте модуль «Команды» в событии.
-        </div>
-
-        <table v-else class="sh-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Команда</th>
-              <th title="Настоящие стихи">✅</th>
-              <th title="Искажённые стихи">❌</th>
-              <th title="Цитаты">💬</th>
-              <th>Баллы</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(row, idx) in summaries"
-              :key="row.teamId"
-              :class="{ selected: row.teamId === selectedTeamId }"
-              @click="selectTeam(row.teamId)"
-            >
-              <td>{{ idx + 1 }}</td>
-              <td>
-                <span class="sh-team-dot" :style="{ background: row.teamColor || '#6366f1' }"></span>
-                {{ row.teamName }}
-              </td>
-              <td class="num good">{{ row.validCount }}</td>
-              <td class="num bad">{{ row.distortedCount }}</td>
-              <td class="num warn">{{ row.quoteCount }}</td>
-              <td class="num score">{{ row.score }}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="sh-scoring-box">
-          <h3>Формула подсчёта</h3>
-          <div class="sh-scoring-grid">
-            <label>
-              <span>+ за верный стих</span>
-              <input v-model.number="scoring.validPoints" type="number" min="0" max="100" class="sh-input" />
-            </label>
-            <label>
-              <span>− за искажённый</span>
-              <input v-model.number="scoring.distortedPenalty" type="number" min="0" max="100" class="sh-input" />
-            </label>
-            <label>
-              <span>− за цитату</span>
-              <input v-model.number="scoring.quotePenalty" type="number" min="0" max="100" class="sh-input" />
-            </label>
+                <button
+                  type="button"
+                  class="sh-icon-btn"
+                  title="Удалить карточку"
+                  aria-label="Удалить карточку"
+                  @click="deleteScan(scan.id)"
+                >
+                  <AppIcon name="trash" :size="15" aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
           </div>
-          <label class="sh-checkbox">
-            <input v-model="scoring.allowNegative" type="checkbox" />
-            <span>Разрешить отрицательный итог</span>
-          </label>
-          <button type="button" class="sh-btn sh-btn--secondary sh-btn--full" :disabled="busy" @click="saveScoring">
-            Сохранить формулу
-          </button>
-        </div>
+        </section>
 
-        <div class="sh-publish-actions">
-          <button
-            type="button"
-            class="sh-btn sh-btn--primary sh-btn--full"
-            :disabled="busy || !summaries.length"
-            @click="publishScores"
-          >
-            <AppIcon name="trophy" :size="16" />
-            <span>{{ scoresPublished ? 'Обновить баллы в событии' : 'Начислить баллы в событие' }}</span>
-          </button>
-          <button
-            type="button"
-            class="sh-btn sh-btn--secondary sh-btn--full"
-            @click="showAuditOnProjector"
-          >
-            <AppIcon name="chart" :size="16" />
-            <span>Показать итоги на проекторе</span>
-          </button>
-          <button
-            type="button"
-            class="sh-btn sh-btn--danger sh-btn--full"
-            :disabled="busy || !scans.length"
-            @click="resetAllScans"
-          >
-            Сбросить все сканы
-          </button>
-        </div>
-      </aside>
-    </main>
+        <!-- Right: Standings, Scoring & Publish -->
+        <aside class="sh-card sh-summary-panel">
+          <div class="sh-card-head">
+            <h2>Сводка по командам</h2>
+            <span v-if="scoresPublished" class="sh-phase-pill is-mint">Опубликовано</span>
+          </div>
+
+          <div v-if="!summaries.length" class="sh-empty">
+            Добавьте команды или откройте модуль «Команды» в событии.
+          </div>
+
+          <div v-else class="sh-table-wrap">
+            <table class="sh-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Команда</th>
+                  <th class="num" title="Настоящие стихи">Верн</th>
+                  <th class="num" title="Искажённые стихи">Иск</th>
+                  <th class="num" title="Цитаты">Цит</th>
+                  <th class="num">Баллы</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(row, idx) in summaries"
+                  :key="row.teamId"
+                  :class="{ 'is-selected': row.teamId === selectedTeamId }"
+                  @click="selectTeam(row.teamId)"
+                >
+                  <td class="sh-rank-cell">{{ idx + 1 }}</td>
+                  <td class="sh-team-cell">
+                    <button
+                      type="button"
+                      class="sh-team-row-btn"
+                      :aria-pressed="String(row.teamId === selectedTeamId)"
+                      @click.stop="selectTeam(row.teamId)"
+                    >
+                      <span class="sh-team-dot" :style="{ background: row.teamColor || 'var(--app-accent)' }"></span>
+                      <span>{{ row.teamName }}</span>
+                    </button>
+                  </td>
+                  <td class="num c-good">{{ row.validCount }}</td>
+                  <td class="num c-bad">{{ row.distortedCount }}</td>
+                  <td class="num c-warn">{{ row.quoteCount }}</td>
+                  <td class="num c-score">{{ row.score }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="sh-scoring-box">
+            <h3>Формула подсчёта</h3>
+            <div class="sh-scoring-grid">
+              <label>
+                <span>+ верный</span>
+                <input v-model.number="scoring.validPoints" type="number" min="0" max="100" class="sh-input sh-input--num" />
+              </label>
+              <label>
+                <span>− искажён</span>
+                <input v-model.number="scoring.distortedPenalty" type="number" min="0" max="100" class="sh-input sh-input--num" />
+              </label>
+              <label>
+                <span>− цитата</span>
+                <input v-model.number="scoring.quotePenalty" type="number" min="0" max="100" class="sh-input sh-input--num" />
+              </label>
+            </div>
+            <label class="sh-checkbox">
+              <input v-model="scoring.allowNegative" type="checkbox" />
+              <span>Разрешить отрицательный итог</span>
+            </label>
+            <button type="button" class="sh-btn sh-btn--full" :disabled="busy" @click="saveScoring">
+              Сохранить формулу
+            </button>
+          </div>
+
+          <div class="sh-publish-actions">
+            <button
+              type="button"
+              class="sh-btn sh-btn--primary sh-btn--full"
+              :disabled="busy || !summaries.length"
+              @click="publishScores"
+            >
+              <AppIcon name="trophy" :size="16" aria-hidden="true" />
+              <span>{{ scoresPublished ? 'Обновить баллы в событии' : 'Начислить баллы в событие' }}</span>
+            </button>
+            <button
+              type="button"
+              class="sh-btn sh-btn--full"
+              @click="showAuditOnProjector"
+            >
+              <AppIcon name="chart" :size="16" aria-hidden="true" />
+              <span>Показать итоги на проекторе</span>
+            </button>
+            <button
+              type="button"
+              class="sh-btn sh-btn--danger sh-btn--full"
+              :disabled="busy || !scans.length"
+              @click="resetAllScans"
+            >
+              Сбросить все сканы
+            </button>
+          </div>
+        </aside>
+      </main>
+    </div>
   </div>
 </template>
 
@@ -544,6 +671,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import QRCodeVue from 'qrcode.vue'
+import AdminThemeToggle from '../components/AdminThemeToggle.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { quizWS } from '../services/websocket'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
@@ -569,7 +697,9 @@ const joinUrl = computed(() => `${window.location.origin}/?pin=${encodeURICompon
 const activeTab = ref('quiz')
 const busy = ref(false)
 const scanBusy = ref(false)
+const starting = ref(false)
 const isOnProjector = ref(false)
+let startResetTimer = null
 
 // Quiz state
 const gameState = ref('lobby')
@@ -615,10 +745,42 @@ const newTeamName = ref('')
 const codeInput = ref('')
 const codeInputRef = ref(null)
 const lastFeedback = ref(null)
+const teamMode = reactive({ sourceModuleId: '', roleId: '' })
+const availableTeamSources = ref([])
+const selectedTeamSourceId = ref('')
 
 let timerWatchHandle = null
+let scansSyncTimer = null
+
+const shapeIcons = ['triangle', 'diamond', 'circle', 'square']
 
 const currentQuestion = computed(() => questions.value[currentIndex.value] || null)
+
+const MAX_VISIBLE_LOBBY_CHIPS = 24
+const visiblePlayers = computed(() => players.value.slice(0, MAX_VISIBLE_LOBBY_CHIPS))
+const hiddenPlayersCount = computed(() => Math.max(0, players.value.length - MAX_VISIBLE_LOBBY_CHIPS))
+
+const cueSegments = computed(() => {
+  const qNum = currentIndex.value + 1
+  const list = roleSchedule.value || []
+  return list
+    .filter(r => r && r.fromQuestion && (r.toQuestion > 0 || list.length <= 12))
+    .map((rule, i) => {
+      const end = rule.toQuestion || (totalQuestions.value || questionCount.value)
+      const label = rule.label || (rule.roles || []).join(' и ')
+      const isPast = end > 0 && qNum > end
+      const isCurrent = qNum >= rule.fromQuestion && (!rule.toQuestion || qNum <= rule.toQuestion)
+      return {
+        id: rule.id || `seg-${i}`,
+        range: rule.toQuestion ? `${rule.fromQuestion}–${rule.toQuestion}` : `${rule.fromQuestion}+`,
+        roles: rule.roles || [],
+        label,
+        tooltip: `В. ${rule.fromQuestion}${rule.toQuestion ? `–${rule.toQuestion}` : '+'}: ${label}`,
+        isPast,
+        isCurrent
+      }
+    })
+})
 
 const activeRole = computed(() => {
   if (roleOverride.value?.active && (roleOverride.value.roles?.length || roleOverride.value.label)) {
@@ -669,9 +831,13 @@ const selectedTeamScans = computed(() => (
     .reverse()
 ))
 
+const activeTeamSourceName = computed(() => (
+  availableTeamSources.value.find(s => s.id === teamMode.sourceModuleId)?.name || 'Команды'
+))
+
 function categoryLabel(cat) {
   if (cat === 'true') return 'Верный'
-  if (cat === 'distorted') return 'Искажён'
+  if (cat === 'distorted' || cat === 'distorted_hard') return 'Искажён'
   return 'Цитата'
 }
 
@@ -736,6 +902,51 @@ function applyAdminPayload(data) {
     scoring.quotePenalty = data.scoring.quotePenalty ?? 2
     scoring.allowNegative = Boolean(data.scoring.allowNegative)
   }
+  if (data.teamMode) {
+    teamMode.sourceModuleId = data.teamMode.sourceModuleId || ''
+    teamMode.roleId = data.teamMode.roleId || ''
+  }
+  if (Array.isArray(data.availableTeamSources)) {
+    availableTeamSources.value = data.availableTeamSources
+    if (teamMode.sourceModuleId) {
+      selectedTeamSourceId.value = teamMode.sourceModuleId
+    } else if (!selectedTeamSourceId.value && availableTeamSources.value.length > 0) {
+      selectedTeamSourceId.value = availableTeamSources.value[availableTeamSources.value.length - 1].id
+    }
+  }
+}
+
+async function enableTeamModeSource() {
+  if (!selectedTeamSourceId.value) return
+  await patchSettings(
+    { teamMode: { sourceModuleId: selectedTeamSourceId.value, roleId: '' } },
+    'Командный режим включён: 1 отвечает на викторину, остальные сканируют стихи'
+  )
+}
+
+async function disableTeamModeSource() {
+  await patchSettings(
+    { teamMode: { sourceModuleId: '', roleId: '' } },
+    'Командный режим отключён'
+  )
+}
+
+function scheduleScansSync() {
+  if (scansSyncTimer) return
+  scansSyncTimer = setTimeout(async () => {
+    scansSyncTimer = null
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/events/${eventId.value}/modules/${moduleId.value}/supply-hunt/admin`,
+        { headers: getAuthHeaders() }
+      )
+      if (res.ok) {
+        applyAdminPayload(await res.json())
+      }
+    } catch {
+      // Non-fatal; next update will reconcile
+    }
+  }, 250)
 }
 
 async function showOnProjector() {
@@ -928,6 +1139,8 @@ async function undoLastForTeam() {
 }
 
 async function deleteScan(scanId) {
+  const ok = await confirm('Удалить эту карточку из проверки?')
+  if (!ok) return
   try {
     const res = await fetch(`${API_BASE_URL}/events/${eventId.value}/modules/${moduleId.value}/supply-hunt/scan/${scanId}`, {
       method: 'DELETE',
@@ -986,7 +1199,13 @@ async function resetAllScans() {
 
 // Quiz WS commands
 function startQuiz() {
+  if (starting.value || questionCount.value === 0) return
+  starting.value = true
   quizWS.send('host:start_quiz', { moduleId: moduleId.value })
+  if (startResetTimer) clearTimeout(startResetTimer)
+  startResetTimer = setTimeout(() => {
+    starting.value = false
+  }, 4000)
 }
 
 function showResults() {
@@ -997,7 +1216,9 @@ function nextQuestion() {
   quizWS.send('host:next_question', { moduleId: moduleId.value })
 }
 
-function endQuiz() {
+async function endQuiz() {
+  const ok = await confirm('Завершить викторину для всех игроков?')
+  if (!ok) return
   quizWS.send('host:end_quiz', { moduleId: moduleId.value })
 }
 
@@ -1039,6 +1260,13 @@ function setupWS() {
   quizWS.on('cmd:state', (p) => {
     if (!p) return
     gameState.value = p.state || gameState.value
+    if (gameState.value !== 'lobby') {
+      starting.value = false
+      if (startResetTimer) {
+        clearTimeout(startResetTimer)
+        startResetTimer = null
+      }
+    }
     if (typeof p.currentIndex === 'number') currentIndex.value = p.currentIndex
     if (typeof p.totalQuestions === 'number') totalQuestions.value = p.totalQuestions
     if (typeof p.autoAdvance === 'boolean') autoAdvance.value = p.autoAdvance
@@ -1076,6 +1304,11 @@ function setupWS() {
     if (Array.isArray(p?.summaries)) summaries.value = p.summaries
     if (Array.isArray(p?.roleSchedule)) roleSchedule.value = p.roleSchedule
     roleOverride.value = p?.roleOverride || null
+    if (typeof p?.teamSourceModuleId === 'string') teamMode.sourceModuleId = p.teamSourceModuleId
+    if (typeof p?.teamRoleId === 'string') teamMode.roleId = p.teamRoleId
+    if (typeof p?.scanCount === 'number' && p.scanCount !== scans.value.length) {
+      scheduleScansSync()
+    }
   })
   quizWS.connect(moduleId.value, '', true, false, eventId.value)
 }
@@ -1092,6 +1325,8 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (timerWatchHandle) clearInterval(timerWatchHandle)
+  if (startResetTimer) clearTimeout(startResetTimer)
+  if (scansSyncTimer) clearTimeout(scansSyncTimer)
   countdown.stop()
   quizWS.disconnect()
   quizWS.clearHandlers()
@@ -1101,221 +1336,484 @@ onUnmounted(() => {
 <style scoped>
 .sh-host {
   min-height: 100vh;
-  background: var(--bg-app, #0f172a);
-  color: var(--text-primary, #f8fafc);
-  padding: 1.25rem;
+  min-height: 100dvh;
+  background: var(--admin-bg, var(--app-bg));
+  color: var(--admin-text, var(--app-ink));
+  font-family: var(--app-font);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 }
 
-.sh-header {
+/* Unified topbar matching SimpleQuizHostScreen */
+.sh-topbar {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  background: var(--bg-surface, #1e293b);
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
-  border-radius: 16px;
-  padding: 0.9rem 1.2rem;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 10px max(18px, env(safe-area-inset-left, 0px));
+  background: var(--admin-surface, var(--app-card));
+  border-bottom: 1px solid var(--admin-border, var(--app-border));
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 
-.sh-header-left, .sh-header-right {
+.sh-topbar-left,
+.sh-topbar-right {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sh-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.14s var(--app-ease);
+}
+
+.sh-back-btn:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
+
+.sh-context {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.15;
 }
 
 .sh-eyebrow {
-  font-size: 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-muted, #94a3b8);
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .sh-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 15px;
   font-weight: 800;
+  color: var(--admin-text, var(--app-ink));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sh-pin-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.75rem;
+  gap: 6px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.16);
-  border: 1px solid rgba(99, 102, 241, 0.35);
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent-deep);
+  font-size: 11.5px;
+  font-weight: 800;
 }
 
 .sh-pin-label {
-  font-size: 0.75rem;
-  opacity: 0.8;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
 }
 
 .sh-pin-val {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
+  font-size: 13px;
+  letter-spacing: 0.1em;
 }
 
-.sh-mode-switch {
+.sh-seg {
   display: inline-flex;
-  background: var(--bg-elevated, rgba(15, 23, 42, 0.55));
   padding: 3px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
-}
-
-.sh-mode-btn {
-  border: none;
-  background: transparent;
-  color: var(--text-secondary, #cbd5e1);
-  padding: 0.4rem 0.75rem;
   border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
 }
 
-.sh-mode-btn.active {
-  background: #4f46e5;
-  color: #fff;
+.sh-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--admin-text-muted, var(--app-muted));
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.sh-seg-btn:hover {
+  color: var(--admin-text, var(--app-ink));
+}
+
+.sh-seg-btn.is-active {
+  background: var(--app-seg-active, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  box-shadow: var(--app-seg-shadow);
+}
+
+.sh-proj-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sh-proj-btn:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
+
+.sh-proj-btn.is-live {
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 32%, transparent);
+  color: var(--app-mint-ink);
+  cursor: default;
+}
+
+.sh-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.sh-body {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px 18px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+/* Workspace tabs */
+.sh-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .sh-tabs {
-  display: flex;
-  gap: 0.6rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .sh-tab {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1.15rem;
-  border-radius: 12px;
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
-  background: var(--bg-surface, #1e293b);
-  color: var(--text-secondary, #cbd5e1);
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--admin-border, var(--app-border));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 13px;
   font-weight: 700;
-  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.sh-tab.active {
-  background: #4f46e5;
-  border-color: #6366f1;
-  color: #fff;
+.sh-tab:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+  color: var(--admin-text, var(--app-ink));
+}
+
+.sh-tab.is-active {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-deep);
 }
 
 .sh-tab-badge {
-  padding: 0.1rem 0.5rem;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.24);
-  font-size: 0.78rem;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
-.sh-grid-quiz {
+.sh-tab.is-active .sh-tab-badge {
+  background: var(--app-accent-solid);
+  color: #ffffff;
+}
+
+.sh-conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Cue Rail */
+.sh-cue-wrap {
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: var(--app-radius-lg);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sh-cue-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--admin-text-muted, var(--app-muted));
+}
+
+.sh-cue-meta strong {
+  color: var(--admin-text, var(--app-ink));
+}
+
+.sh-cue-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.sh-cue-seg {
+  flex: 1 0 56px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--admin-border, var(--app-border));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text-muted, var(--app-muted));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 6px;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+button.sh-cue-seg {
+  cursor: pointer;
+}
+
+button.sh-cue-seg:hover {
+  border-color: var(--app-accent-border);
+  color: var(--admin-text, var(--app-ink));
+}
+
+.sh-cue-seg.is-past {
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 30%, transparent);
+  color: var(--app-mint-ink);
+}
+
+.sh-cue-seg.is-current {
+  background: var(--app-accent-solid);
+  border-color: var(--app-accent-solid);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 20%, transparent);
+}
+
+.sh-cue-seg.is-audit {
+  flex: 1.25 0 76px;
+  border-style: dashed;
+}
+
+/* Asymmetric 2-zone stage */
+.sh-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
-  gap: 1rem;
+  gap: 16px;
   align-items: start;
 }
 
-.sh-grid-audit {
-  display: grid;
+.sh-stage--quiz {
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+}
+
+.sh-stage--audit {
   grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
-  gap: 1rem;
-  align-items: start;
 }
 
 @media (max-width: 980px) {
-  .sh-grid-quiz, .sh-grid-audit {
+  .sh-stage--quiz,
+  .sh-stage--audit {
     grid-template-columns: 1fr;
   }
 }
 
 .sh-card {
-  background: var(--bg-surface, #1e293b);
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
-  border-radius: 16px;
-  padding: 1.2rem;
+  background: var(--admin-surface, var(--app-card));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: var(--app-radius-lg);
+  padding: 18px;
+  box-shadow: var(--admin-shadow, var(--app-shadow-soft));
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 14px;
+  min-width: 0;
 }
 
 .sh-card-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .sh-card-head h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--admin-text, var(--app-ink));
 }
 
 .sh-muted {
-  color: var(--text-muted, #94a3b8);
-  margin: 0;
-  font-size: 0.9rem;
+  color: var(--admin-text-muted, var(--app-muted));
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
 }
 
-.sh-state-pill, .sh-paused-pill, .sh-badge-override, .sh-badge-auto {
+.sh-pill-group {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.65rem;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sh-phase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent-deep);
 }
 
-.sh-state-pill {
-  background: rgba(99, 102, 241, 0.2);
-  color: #a5b4fc;
+.sh-phase-pill.state-finished,
+.sh-phase-pill.state-results,
+.sh-phase-pill.is-mint {
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 32%, transparent);
+  color: var(--app-mint-ink);
 }
 
-.sh-paused-pill {
-  margin-left: 0.5rem;
-  background: rgba(245, 158, 11, 0.22);
-  color: #fbbf24;
+.sh-phase-pill.is-amber {
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 32%, transparent);
+  color: var(--app-amber-ink);
 }
 
-.sh-badge-override {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
+.sh-phase-pill.is-violet {
+  background: var(--app-violet-bg);
+  border-color: color-mix(in srgb, var(--app-violet-ink) 32%, transparent);
+  color: var(--app-violet-ink);
 }
 
-.sh-badge-auto {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
+.sh-phase-pill.state-lobby {
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border-color: var(--admin-border-strong, var(--app-border-strong));
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
+.sh-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.sh-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
+  color: var(--admin-text, var(--app-ink));
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-timer-pill.is-hurry {
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 38%, transparent);
+  color: var(--app-rose-ink);
+}
+
+/* Lobby */
 .sh-lobby {
   display: flex;
-  gap: 1.5rem;
+  gap: 22px;
   flex-wrap: wrap;
   align-items: flex-start;
 }
 
 .sh-lobby-qr {
-  background: #fff;
-  color: #0f172a;
-  padding: 0.8rem;
+  background: #ffffff;
+  color: #14213d;
+  border: 1px solid var(--admin-border, var(--app-border));
+  padding: 12px;
   border-radius: 14px;
   text-align: center;
+  box-shadow: var(--app-shadow-soft);
 }
 
 .sh-lobby-pin {
-  margin-top: 0.5rem;
-  font-weight: 900;
-  font-size: 1.4rem;
-  letter-spacing: 0.12em;
+  margin-top: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.14em;
 }
 
 .sh-lobby-info {
@@ -1323,212 +1821,317 @@ onUnmounted(() => {
   min-width: 240px;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 12px;
 }
 
-.sh-preset-row, .sh-actions-row {
+.sh-lobby-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sh-preset-row,
+.sh-actions-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 8px;
+}
+
+.sh-push-end {
+  margin-left: auto;
 }
 
 .sh-player-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 6px;
 }
 
 .sh-chip {
-  padding: 0.25rem 0.6rem;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.16);
-  font-size: 0.82rem;
-}
-
-.sh-q-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.sh-q-num {
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
+  color: var(--admin-text, var(--app-ink));
+  font-size: 12.5px;
   font-weight: 700;
-  color: var(--text-muted, #94a3b8);
 }
 
-.sh-q-timer {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-weight: 800;
-  font-size: 1.1rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(99, 102, 241, 0.18);
+.sh-chip--more {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent-border);
+  color: var(--app-accent-deep);
 }
 
-.sh-q-timer.hurry {
-  background: rgba(239, 68, 68, 0.25);
-  color: #fca5a5;
+/* Live Question */
+.sh-live-question {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.sh-q-surface {
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 10px;
+  padding: 15px 16px;
+}
+
+.sh-q-meta {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--admin-text-dim, var(--app-dim));
 }
 
 .sh-q-text {
-  margin: 0.5rem 0;
-  font-size: 1.35rem;
-  line-height: 1.35;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  color: var(--admin-text, var(--app-ink));
 }
 
 .sh-options-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+  gap: 9px;
+}
+
+@media (max-width: 600px) {
+  .sh-options-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .sh-option {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 0.9rem;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.55);
-  border: 2px solid transparent;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--admin-border, var(--app-border));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
 }
+
+.sh-option.color-0 { background: var(--app-brick-bg); border-color: color-mix(in srgb, var(--app-brick-ink) 28%, transparent); }
+.sh-option.color-1 { background: var(--app-accent-soft); border-color: var(--app-accent-border); }
+.sh-option.color-2 { background: var(--app-amber-bg); border-color: color-mix(in srgb, var(--app-amber-ink) 28%, transparent); }
+.sh-option.color-3 { background: var(--app-mint-bg); border-color: color-mix(in srgb, var(--app-mint-ink) 28%, transparent); }
 
 .sh-option.is-correct {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.16);
+  border-color: var(--app-mint-ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-mint-ink) 24%, transparent);
 }
 
-.sh-opt-letter {
-  width: 28px;
-  height: 28px;
+.sh-shape-chip {
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
   display: grid;
   place-items: center;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.12);
+  flex: none;
+  background: var(--admin-surface, var(--app-card));
 }
+
+.sh-option.color-0 .sh-shape-chip { color: var(--app-brick-ink); }
+.sh-option.color-1 .sh-shape-chip { color: var(--app-accent-deep); }
+.sh-option.color-2 .sh-shape-chip { color: var(--app-amber-ink); }
+.sh-option.color-3 .sh-shape-chip { color: var(--app-mint-ink); }
 
 .sh-opt-text {
   flex: 1;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .sh-opt-count {
+  font-size: 12.5px;
   font-weight: 800;
-  padding: 0.15rem 0.5rem;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--admin-surface, var(--app-card));
 }
 
 .sh-ref-note {
-  margin: 0;
-  font-size: 0.88rem;
-  color: #34d399;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--app-mint-bg);
+  color: var(--app-mint-ink);
+  font-size: 12.5px;
+  font-weight: 700;
 }
 
-.sh-active-role-box {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(234, 88, 12, 0.15));
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  border-radius: 14px;
-  padding: 1rem;
+/* Finished */
+.sh-finished {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+  gap: 12px;
+  padding: 28px 18px;
 }
 
-.sh-active-role-kicker {
-  font-size: 0.75rem;
+.sh-finished-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--app-mint-bg);
+  color: var(--app-mint-ink);
+}
+
+.sh-finished h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* Right rail: Role Restrictions */
+.sh-role-hero {
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--app-amber-bg);
+  border: 1px solid color-mix(in srgb, var(--app-amber-ink) 32%, transparent);
+  color: var(--app-amber-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sh-role-hero.is-override {
+  background: var(--app-violet-bg);
+  border-color: color-mix(in srgb, var(--app-violet-ink) 34%, transparent);
+  color: var(--app-violet-ink);
+}
+
+.sh-role-kicker {
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #fbbf24;
+  text-transform: uppercase;
 }
 
-.sh-active-role-name {
-  margin-top: 0.35rem;
-  font-size: 1.55rem;
-  font-weight: 900;
+.sh-role-name {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--admin-text, var(--app-ink));
 }
 
-.sh-active-role-next {
-  margin-top: 0.4rem;
-  font-size: 0.85rem;
-  color: var(--text-secondary, #cbd5e1);
+.sh-role-next {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--admin-text-muted, var(--app-muted));
+}
+
+.sh-role-next b {
+  color: var(--admin-text, var(--app-ink));
 }
 
 .sh-role-quick-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .sh-role-picker {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 8px;
 }
 
 .sh-label {
   margin: 0;
-  font-size: 0.82rem;
-  color: var(--text-muted, #94a3b8);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .sh-role-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 6px;
 }
 
 .sh-role-chip {
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.3));
-  background: transparent;
-  color: var(--text-primary, #f8fafc);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
   border-radius: 999px;
-  padding: 0.35rem 0.7rem;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.sh-role-chip.selected {
-  background: #f59e0b;
-  border-color: #f59e0b;
-  color: #0f172a;
+.sh-role-chip:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
+
+.sh-role-chip.is-selected {
+  background: var(--app-violet-bg);
+  border-color: var(--app-violet-ink);
+  color: var(--app-violet-ink);
 }
 
 .sh-schedule-details {
-  border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.18));
-  padding-top: 0.75rem;
+  border-top: 1px solid var(--admin-border, var(--app-border));
+  padding-top: 10px;
 }
 
 .sh-schedule-details summary {
   cursor: pointer;
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--admin-text, var(--app-ink));
 }
 
 .sh-schedule-list {
-  margin-top: 0.65rem;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 5px;
 }
 
 .sh-schedule-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.84rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.35);
+  gap: 8px;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--admin-surface-subtle, var(--app-surface));
+}
+
+.sh-schedule-row.is-now {
+  background: var(--app-amber-bg);
+  color: var(--app-amber-ink);
+  font-weight: 700;
 }
 
 .sh-schedule-range {
-  font-weight: 700;
-  color: #94a3b8;
-  min-width: 64px;
+  font-weight: 800;
+  color: var(--admin-text-muted, var(--app-muted));
+  min-width: 60px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-schedule-row.is-now .sh-schedule-range {
+  color: var(--app-amber-ink);
 }
 
 .sh-schedule-label {
@@ -1539,58 +2142,63 @@ onUnmounted(() => {
 .sh-team-selector {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 9px;
 }
 
 .sh-team-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 7px;
 }
 
 .sh-team-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.8rem;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.3));
-  background: rgba(15, 23, 42, 0.45);
-  color: var(--text-primary, #f8fafc);
-  font-weight: 600;
-  cursor: pointer;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1.5px solid var(--admin-border, var(--app-border));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
+  font-size: 13px;
+  font-weight: 700;
 }
 
-.sh-team-pill.active {
-  border-color: #6366f1;
-  background: rgba(99, 102, 241, 0.28);
+.sh-team-pill.is-active {
+  border-color: var(--app-accent);
+  background: var(--app-accent-soft);
+  color: var(--app-accent-deep);
 }
 
 .sh-team-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: 999px;
   display: inline-block;
+  flex: none;
 }
 
 .sh-team-mini {
-  font-size: 0.78rem;
-  color: var(--text-muted, #94a3b8);
+  font-size: 11.5px;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-variant-numeric: tabular-nums;
 }
 
 .sh-add-team-inline {
   display: flex;
-  gap: 0.5rem;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .sh-code-entry {
-  background: rgba(15, 23, 42, 0.5);
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
-  border-radius: 14px;
-  padding: 1rem;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--admin-border, var(--app-border));
+  border-radius: 12px;
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 9px;
 }
 
 .sh-code-entry.disabled {
@@ -1598,102 +2206,126 @@ onUnmounted(() => {
 }
 
 .sh-code-label {
-  font-size: 0.9rem;
+  font-size: 13px;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-weight: 600;
+}
+
+.sh-code-label strong {
+  color: var(--admin-text, var(--app-ink));
 }
 
 .sh-code-input-wrap {
   display: flex;
-  gap: 0.75rem;
-  align-items: center;
+  gap: 10px;
+  align-items: stretch;
+  flex-wrap: wrap;
 }
 
 .sh-code-input {
-  width: 150px;
+  width: 148px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 2rem;
-  font-weight: 900;
-  letter-spacing: 0.25em;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   text-align: center;
-  padding: 0.6rem 0.75rem;
-  border-radius: 12px;
-  border: 2px solid #6366f1;
-  background: #0f172a;
-  color: #fff;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--app-accent-border);
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
+}
+
+.sh-code-input:focus {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 20%, transparent);
 }
 
 .sh-verdict {
-  border-radius: 14px;
-  padding: 1rem;
-  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid transparent;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 6px;
 }
 
 .verdict-valid {
-  background: rgba(16, 185, 129, 0.16);
-  border-color: #10b981;
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 38%, transparent);
 }
 
-.verdict-distorted {
-  background: rgba(239, 68, 68, 0.16);
-  border-color: #ef4444;
+.verdict-distorted,
+.verdict-duplicate,
+.verdict-error {
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 38%, transparent);
 }
 
 .verdict-quote {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: #f59e0b;
-}
-
-.verdict-duplicate, .verdict-error {
-  background: rgba(239, 68, 68, 0.22);
-  border-color: #f87171;
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 38%, transparent);
 }
 
 .sh-verdict-top {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .sh-verdict-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 900;
-  padding: 0.15rem 0.55rem;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  font-weight: 800;
+  font-size: 12px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
 }
+
+.verdict-valid .sh-verdict-title { color: var(--app-mint-ink); }
+.verdict-distorted .sh-verdict-title,
+.verdict-duplicate .sh-verdict-title,
+.verdict-error .sh-verdict-title { color: var(--app-rose-ink); }
+.verdict-quote .sh-verdict-title { color: var(--app-amber-ink); }
 
 .sh-verdict-ref {
   margin-left: auto;
+  font-size: 12.5px;
   font-weight: 700;
-  opacity: 0.9;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .sh-verdict-swap {
-  font-size: 0.95rem;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .swap-bad {
-  background: rgba(239, 68, 68, 0.35);
-  padding: 0.1rem 0.4rem;
-  border-radius: 6px;
+  color: var(--app-rose-ink);
   text-decoration: line-through;
+  font-weight: 800;
 }
 
 .swap-good {
-  background: rgba(16, 185, 129, 0.35);
-  padding: 0.1rem 0.4rem;
-  border-radius: 6px;
+  color: var(--app-mint-ink);
+  font-weight: 800;
 }
 
-.sh-verdict-text, .sh-verdict-detail {
+.sh-verdict-text,
+.sh-verdict-detail {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 13px;
   line-height: 1.4;
+  color: var(--admin-text, var(--app-ink));
+}
+
+.sh-section-head h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .sh-scans-list {
@@ -1702,7 +2334,7 @@ onUnmounted(() => {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 6px;
   max-height: 360px;
   overflow-y: auto;
 }
@@ -1710,31 +2342,36 @@ onUnmounted(() => {
 .sh-scan-row {
   display: flex;
   align-items: flex-start;
-  gap: 0.65rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.45);
-  border-left: 4px solid #64748b;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border-left: 3.5px solid var(--admin-border-strong, var(--app-border-strong));
 }
 
-.sh-scan-row.cat-true { border-left-color: #10b981; }
-.sh-scan-row.cat-distorted { border-left-color: #ef4444; }
-.sh-scan-row.cat-quote { border-left-color: #f59e0b; }
+.sh-scan-row.cat-true { border-left-color: var(--app-mint-ink); }
+.sh-scan-row.cat-distorted { border-left-color: var(--app-rose-ink); }
+.sh-scan-row.cat-quote { border-left-color: var(--app-amber-ink); }
 
 .sh-scan-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 900;
-  min-width: 42px;
+  font-weight: 800;
+  font-size: 12.5px;
+  min-width: 38px;
 }
 
 .sh-scan-badge {
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 0.15rem 0.45rem;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
   white-space: nowrap;
+  background: var(--admin-surface, var(--app-card));
 }
+
+.sh-scan-badge.cat-true { background: var(--app-mint-bg); color: var(--app-mint-ink); }
+.sh-scan-badge.cat-distorted { background: var(--app-rose-bg); color: var(--app-rose-ink); }
+.sh-scan-badge.cat-quote { background: var(--app-amber-bg); color: var(--app-amber-ink); }
 
 .sh-scan-body {
   flex: 1;
@@ -1742,117 +2379,185 @@ onUnmounted(() => {
 }
 
 .sh-scan-ref {
-  font-size: 0.85rem;
+  font-size: 13px;
 }
 
 .sh-scan-swap {
-  margin-left: 0.4rem;
-  color: #fca5a5;
+  margin-left: 5px;
+  color: var(--app-rose-ink);
   font-weight: 700;
 }
 
 .sh-scan-text {
-  font-size: 0.82rem;
-  color: var(--text-muted, #94a3b8);
-  margin-top: 0.2rem;
+  font-size: 12px;
+  color: var(--admin-text-muted, var(--app-muted));
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+/* Standings Table */
+.sh-table-wrap {
+  overflow-x: auto;
 }
 
 .sh-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 13px;
 }
 
-.sh-table th, .sh-table td {
-  padding: 0.5rem 0.4rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+.sh-table th {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--admin-text-muted, var(--app-muted));
+  padding: 6px 5px;
+  border-bottom: 1px solid var(--admin-border, var(--app-border));
   text-align: left;
 }
 
-.sh-table tr {
+.sh-table td {
+  padding: 8px 5px;
+  border-bottom: 1px solid var(--admin-border, var(--app-border));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.sh-table tbody tr:hover {
+  background: var(--admin-surface-subtle, var(--app-surface));
+}
+
+.sh-table tbody tr.is-selected {
+  background: var(--app-accent-soft);
+}
+
+.sh-rank-cell {
+  color: var(--admin-text-dim, var(--app-dim));
+  width: 24px;
+}
+
+.sh-team-cell {
+  padding: 4px 5px;
+}
+
+.sh-team-row-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 0;
+  padding: 4px 2px;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 
-.sh-table tr.selected {
-  background: rgba(99, 102, 241, 0.18);
-}
-
 .sh-table .num {
-  text-align: center;
-  font-weight: 700;
+  text-align: right;
 }
 
-.sh-table .good { color: #34d399; }
-.sh-table .bad { color: #f87171; }
-.sh-table .warn { color: #fbbf24; }
-.sh-table .score { font-size: 1.05rem; color: #fff; }
+.c-good { color: var(--app-mint-ink); }
+.c-bad { color: var(--app-rose-ink); }
+.c-warn { color: var(--app-amber-ink); }
+.c-score {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--admin-text, var(--app-ink));
+}
 
+/* Scoring Formula */
 .sh-scoring-box {
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-  padding-top: 0.85rem;
+  border-top: 1px solid var(--admin-border, var(--app-border));
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 9px;
 }
 
 .sh-scoring-box h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 13.5px;
+  font-weight: 800;
 }
 
 .sh-scoring-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 7px;
 }
 
 .sh-scoring-grid label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.78rem;
-  color: var(--text-muted, #94a3b8);
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .sh-checkbox {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.86rem;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--admin-text-muted, var(--app-muted));
 }
 
 .sh-publish-actions {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 7px;
 }
 
+/* Inputs & Buttons */
 .sh-input {
   width: 100%;
-  padding: 0.45rem 0.6rem;
+  padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  background: #0f172a;
-  color: #fff;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface-subtle, var(--app-surface));
+  color: var(--admin-text, var(--app-ink));
+  font-size: 13.5px;
 }
 
 .sh-input--sm {
-  max-width: 240px;
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+
+.sh-input--num {
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .sh-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.55rem 0.95rem;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface, var(--app-card));
+  color: var(--admin-text, var(--app-ink));
   font-weight: 700;
-  font-size: 0.88rem;
-  cursor: pointer;
-  background: rgba(148, 163, 184, 0.18);
-  color: #fff;
+  font-size: 13px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.sh-btn:hover:not(:disabled) {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
 }
 
 .sh-btn:disabled {
@@ -1860,29 +2565,117 @@ onUnmounted(() => {
   cursor: not-allowed;
 }
 
-.sh-btn--primary { background: #4f46e5; border-color: #6366f1; }
-.sh-btn--active { background: #059669; border-color: #10b981; }
-.sh-btn--secondary { background: rgba(148, 163, 184, 0.2); border-color: rgba(148, 163, 184, 0.3); }
-.sh-btn--warning { background: #d97706; border-color: #f59e0b; }
-.sh-btn--danger { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
-.sh-btn--ghost { background: transparent; border-color: rgba(148, 163, 184, 0.28); }
-.sh-btn--lg { padding: 0.75rem 1.25rem; font-size: 1rem; }
-.sh-btn--sm { padding: 0.4rem 0.7rem; font-size: 0.82rem; }
-.sh-btn--xs { padding: 0.25rem 0.5rem; font-size: 0.76rem; }
-.sh-btn--full { width: 100%; }
+.sh-btn--primary {
+  background: var(--app-accent-solid);
+  border-color: var(--app-accent-solid);
+  color: #ffffff;
+  box-shadow: var(--app-shadow-btn);
+}
+
+.sh-team-mode-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  background: var(--admin-surface-subtle, var(--app-surface));
+}
+
+.sh-team-mode-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+
+.sh-team-mode-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sh-scan-by {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--admin-text-muted, var(--app-muted));
+}
+
+.sh-btn--primary:hover:not(:disabled) {
+  background: var(--app-accent-hover);
+}
+
+.sh-btn--amber {
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 35%, transparent);
+  color: var(--app-amber-ink);
+}
+
+.sh-btn--danger {
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 32%, transparent);
+  color: var(--app-rose-ink);
+}
+
+.sh-btn--lg {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+.sh-btn--sm {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.sh-btn--xs {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.sh-btn--full {
+  width: 100%;
+}
 
 .sh-icon-btn {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--admin-text-dim, var(--app-dim));
   cursor: pointer;
-  padding: 0.25rem;
+  padding: 5px;
+  border-radius: 6px;
 }
-.sh-icon-btn:hover { color: #f87171; }
+
+.sh-icon-btn:hover {
+  background: var(--app-rose-bg);
+  color: var(--app-rose-ink);
+}
 
 .sh-empty {
-  color: var(--text-muted, #94a3b8);
-  font-size: 0.9rem;
-  padding: 0.75rem 0;
+  color: var(--admin-text-muted, var(--app-muted));
+  font-size: 13px;
+  padding: 8px 0;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .sh-btn--sm,
+  .sh-btn--xs,
+  .sh-role-chip {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+
+  .sh-icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-grid;
+    place-items: center;
+  }
 }
 </style>

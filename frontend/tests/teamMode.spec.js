@@ -7,17 +7,34 @@ import en from '../src/locales/en.json'
 const harness = vi.hoisted(() => ({
   state: null,
   claimRole: vi.fn(async () => {}),
+  releaseRole: vi.fn(async () => {}),
+  claimModuleResponder: vi.fn(async () => ({
+    myTeamId: 'blue',
+    isModuleResponder: true,
+    moduleResponderName: 'Bob',
+    teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', roleSlots: [] }],
+  })),
+  releaseModuleResponder: vi.fn(async () => ({
+    myTeamId: 'blue',
+    isModuleResponder: false,
+    moduleResponderName: '',
+    teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', roleSlots: [] }],
+  })),
 }))
 
 vi.mock('../src/services/teamsActivity', () => ({
   teamsActivity: {
     state: vi.fn(async () => harness.state),
     claimRole: (...args) => harness.claimRole(...args),
+    releaseRole: (...args) => harness.releaseRole(...args),
+    claimModuleResponder: (...args) => harness.claimModuleResponder(...args),
+    releaseModuleResponder: (...args) => harness.releaseModuleResponder(...args),
   },
 }))
 
 const { useTeamModeRights } = await import('../src/composables/useTeamModeRights.js')
 const { default: TeamModeBanner } = await import('../src/components/TeamModeBanner.vue')
+const { default: TeamModeSettings } = await import('../src/components/TeamModeSettings.vue')
 
 function i18n() {
   return createI18n({ legacy: false, locale: 'en', messages: { en } })
@@ -92,5 +109,48 @@ describe('TeamModeBanner', () => {
     })
     expect(wrapper.find('.team-mode-claim').exists()).toBe(false)
     expect(wrapper.text()).toContain('responder')
+  })
+})
+
+describe('per-module responder & TeamModeSettings without source roles', () => {
+  beforeEach(() => {
+    harness.claimModuleResponder.mockClear()
+    harness.releaseModuleResponder.mockClear()
+    vi.useFakeTimers()
+  })
+
+  it('claims and releases per-module responder when roleId is empty', async () => {
+    harness.state = {
+      myTeamId: 'blue',
+      isModuleResponder: false,
+      moduleResponderName: 'Anna',
+      teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', roleSlots: [] }],
+    }
+    const rights = useTeamModeRights('e1', ref('relay'), ref(''), ref('hunt-1'))
+    await flushPromises()
+    expect(rights.hasTeam.value).toBe(true)
+    expect(rights.isResponder.value).toBe(false)
+    expect(rights.responderName.value).toBe('Anna')
+
+    await rights.claim()
+    expect(harness.claimModuleResponder).toHaveBeenCalledWith('e1', 'relay', 'hunt-1')
+    expect(rights.isResponder.value).toBe(true)
+
+    await rights.release()
+    expect(harness.releaseModuleResponder).toHaveBeenCalledWith('e1', 'relay', 'hunt-1')
+    expect(rights.isResponder.value).toBe(false)
+    vi.useRealTimers()
+  })
+
+  it('allows enabling team mode even when source Teams module has no roles', async () => {
+    const wrapper = mount(TeamModeSettings, {
+      props: {
+        modelValue: { sourceModuleId: '', roleId: '' },
+        sources: [{ id: 'teams-1', name: 'Teams', data: {} }],
+      },
+      global: { plugins: [i18n()] },
+    })
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual({ sourceModuleId: 'teams-1', roleId: '' })
   })
 })

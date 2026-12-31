@@ -76,7 +76,7 @@ func decodeSupplyHuntState(module *models.Module) models.SupplyHuntState {
 	return parsed
 }
 
-func (h *Handler) supplyHuntTeams(ctx context.Context, eventID string, st models.SupplyHuntState) []models.SupplyHuntTeam {
+func (h *Handler) supplyHuntTeams(ctx context.Context, eventID string, st models.SupplyHuntState, sourceModuleID string) []models.SupplyHuntTeam {
 	seen := make(map[string]bool)
 	teams := make([]models.SupplyHuntTeam, 0)
 	add := func(t models.SupplyHuntTeam) {
@@ -90,8 +90,29 @@ func (h *Handler) supplyHuntTeams(ctx context.Context, eventID string, st models
 	}
 	if h.deps.DB != nil {
 		if activities, err := h.deps.DB.TeamsActivities(ctx, eventID); err == nil {
+			// When team mode points at a specific source Teams module, list its
+			// enabled teams first so team summaries match the linked roster.
+			if sourceModuleID != "" {
+				for _, a := range activities {
+					if a.ModuleID != sourceModuleID {
+						continue
+					}
+					for _, t := range a.Teams {
+						if t.Disabled {
+							continue
+						}
+						add(models.SupplyHuntTeam{ID: t.ID, Name: t.Name, Color: t.Color})
+					}
+				}
+			}
 			for _, a := range activities {
+				if sourceModuleID != "" && a.ModuleID == sourceModuleID {
+					continue
+				}
 				for _, t := range a.Teams {
+					if t.Disabled {
+						continue
+					}
 					add(models.SupplyHuntTeam{ID: t.ID, Name: t.Name, Color: t.Color})
 				}
 			}
@@ -108,6 +129,57 @@ func (h *Handler) supplyHuntTeams(ctx context.Context, eventID string, st models
 	return teams
 }
 
+func (h *Handler) supplyHuntAvailableTeamSources(ctx context.Context, eventID, moduleID string) []map[string]string {
+	out := []map[string]string{}
+	if h.deps.Events == nil {
+		return out
+	}
+	event, err := h.deps.Events.Get(ctx, eventID)
+	if err != nil || event == nil {
+		return out
+	}
+	for _, mod := range event.Modules {
+		if mod.ID == moduleID {
+			break
+		}
+		if mod.Type == models.ModuleTypeTeams {
+			out = append(out, map[string]string{
+				"id":   mod.ID,
+				"name": mod.Name,
+			})
+		}
+	}
+	return out
+}
+
+func publicSupplyHuntScan(scan models.SupplyHuntScan) models.SupplyHuntScan {
+	scan.Recipients = nil
+	return scan
+}
+
+func teamPublicSupplyHuntScans(scans []models.SupplyHuntScan, teamID string) []models.SupplyHuntScan {
+	out := make([]models.SupplyHuntScan, 0)
+	for _, s := range scans {
+		if s.TeamID == teamID {
+			out = append(out, publicSupplyHuntScan(s))
+		}
+	}
+	return out
+}
+
+func teamSummaryForID(summaries []models.SupplyHuntTeamSummary, teamID, teamName, teamColor string) models.SupplyHuntTeamSummary {
+	for _, row := range summaries {
+		if row.TeamID == teamID {
+			return row
+		}
+	}
+	return models.SupplyHuntTeamSummary{
+		TeamID:    teamID,
+		TeamName:  teamName,
+		TeamColor: teamColor,
+	}
+}
+
 func (h *Handler) supplyHuntCurrentIndex(moduleID string) (int, bool) {
 	if h.deps.QuizHub == nil {
 		return 0, false
@@ -119,34 +191,38 @@ func (h *Handler) supplyHuntCurrentIndex(moduleID string) (int, bool) {
 	return session.CurrentIndex, session.Paused
 }
 
-func (h *Handler) buildSupplyHuntPublicPayload(eventID, moduleID string, st models.SupplyHuntState, teams []models.SupplyHuntTeam) map[string]any {
+func (h *Handler) buildSupplyHuntPublicPayload(eventID, moduleID string, st models.SupplyHuntState, teams []models.SupplyHuntTeam, teamCfg services.TeamModeConfig) map[string]any {
 	currentIdx, paused := h.supplyHuntCurrentIndex(moduleID)
 	activeRole := st.ResolveActiveRole(currentIdx)
 	summaries := st.ComputeSummaries(teams)
-	return map[string]any{
-		"eventId":           eventID,
-		"moduleId":          moduleID,
-		"projectorMode":     st.ProjectorMode,
-		"scoring":           st.Scoring,
-		"roleSchedule":      st.RoleSchedule,
-		"roleOverride":      st.RoleOverride,
-		"activeRole":        activeRole,
-		"currentIndex":      currentIdx,
-		"paused":            paused,
-		"summaries":         summaries,
-		"scoresPublished":   st.ScoresPublished,
-		"scoresPublishedAt": st.ScoresPublishedAt,
+	payload := map[string]any{
+		"eventId":            eventID,
+		"moduleId":           moduleID,
+		"projectorMode":      st.ProjectorMode,
+		"scoring":            st.Scoring,
+		"roleSchedule":       st.RoleSchedule,
+		"roleOverride":       st.RoleOverride,
+		"activeRole":         activeRole,
+		"currentIndex":       currentIdx,
+		"paused":             paused,
+		"summaries":          summaries,
+		"scanCount":          len(st.Scans),
+		"scoresPublished":    st.ScoresPublished,
+		"scoresPublishedAt":  st.ScoresPublishedAt,
+		"teamSourceModuleId": teamCfg.SourceModuleID,
+		"teamRoleId":         teamCfg.RoleID,
 	}
+	return payload
 }
 
-func (h *Handler) broadcastSupplyHuntState(eventID, moduleID string, st models.SupplyHuntState, teams []models.SupplyHuntTeam) {
+func (h *Handler) broadcastSupplyHuntState(eventID, moduleID string, st models.SupplyHuntState, teams []models.SupplyHuntTeam, teamCfg services.TeamModeConfig) {
 	invalidateEventCache(eventID)
 	if h.deps.QuizHub == nil {
 		return
 	}
 	msg := hub.ServerMessage{
 		Type:    "supply_hunt:state",
-		Payload: h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams),
+		Payload: h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams, teamCfg),
 	}
 	h.deps.QuizHub.BroadcastToSession(moduleID, msg)
 	h.deps.QuizHub.BroadcastToEvent(eventID, msg)
@@ -165,13 +241,196 @@ func (h *Handler) GetSupplyHuntState(w http.ResponseWriter, r *http.Request) {
 	}
 	eventID, moduleID := r.PathValue("eventID"), r.PathValue("moduleID")
 	st := decodeSupplyHuntState(module)
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
-	payload := h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams)
-	if teamCfg, enabled := services.ParseTeamMode(module.Data); enabled {
-		payload["teamSourceModuleId"] = teamCfg.SourceModuleID
-		payload["teamRoleId"] = teamCfg.RoleID
-	}
+	teamCfg, _ := services.ParseTeamMode(module.Data)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
+	payload := h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams, teamCfg)
 	writeJSON(w, payload)
+}
+
+func (h *Handler) GetSupplyHuntPlayerScans(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	playerID := strings.TrimSpace(r.Header.Get("X-Teams-Player"))
+	if playerID == "" || len(playerID) > 120 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "identity_required"})
+		return
+	}
+	module, err := h.supplyHuntModule(r)
+	if err != nil {
+		if errors.Is(err, services.ErrModuleNotFound) || errors.Is(err, database.ErrNotFound) {
+			http.Error(w, "Supply Hunt module not found", http.StatusNotFound)
+			return
+		}
+		writeRequestError(w, err, http.StatusInternalServerError)
+		return
+	}
+	eventID, moduleID := r.PathValue("eventID"), r.PathValue("moduleID")
+	teamCfg, enabled := services.ParseTeamMode(module.Data)
+	if !enabled || h.deps.DB == nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "team_mode_disabled"})
+		return
+	}
+	activity, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, teamCfg.SourceModuleID)
+	if err != nil || activity == nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "no_team"})
+		return
+	}
+	rights, ok := services.ResolveTeamAnswerRightsForModule(activity, moduleID, playerID, teamCfg.RoleID)
+	if !ok {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "no_team"})
+		return
+	}
+	st := decodeSupplyHuntState(module)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
+	summaries := st.ComputeSummaries(teams)
+	writeJSON(w, map[string]any{
+		"teamId":        rights.TeamID,
+		"teamName":      rights.TeamName,
+		"teamColor":     rights.TeamColor,
+		"isResponder":   rights.IsResponder,
+		"responderName": rights.ResponderName,
+		"summary":       teamSummaryForID(summaries, rights.TeamID, rights.TeamName, rights.TeamColor),
+		"scans":         teamPublicSupplyHuntScans(st.Scans, rights.TeamID),
+	})
+}
+
+func (h *Handler) PlayerScanSupplyHuntCard(w http.ResponseWriter, r *http.Request) {
+	eventID, moduleID := r.PathValue("eventID"), r.PathValue("moduleID")
+	playerID := strings.TrimSpace(r.Header.Get("X-Teams-Player"))
+	if playerID == "" || len(playerID) > 120 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "identity_required", "message": "Не удалось определить участника"})
+		return
+	}
+	var input struct {
+		Code string `json:"code"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeRequestError(w, err, http.StatusBadRequest)
+		return
+	}
+	code := supplyhunt.NormalizeCode(input.Code)
+	if len(code) != 3 {
+		http.Error(w, "Card code must be 3 characters", http.StatusBadRequest)
+		return
+	}
+
+	card, found, err := supplyhunt.Lookup(code)
+	if err != nil {
+		writeRequestError(w, err, http.StatusInternalServerError)
+		return
+	}
+	if !found {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"error": "unknown_code",
+			"code":  code,
+		})
+		return
+	}
+
+	unlock := lockSupplyHunt(moduleID)
+	defer unlock()
+
+	module, err := h.supplyHuntModule(r)
+	if err != nil {
+		if errors.Is(err, services.ErrModuleNotFound) || errors.Is(err, database.ErrNotFound) {
+			http.Error(w, "Supply Hunt module not found", http.StatusNotFound)
+			return
+		}
+		writeRequestError(w, err, http.StatusInternalServerError)
+		return
+	}
+	teamCfg, enabled := services.ParseTeamMode(module.Data)
+	if !enabled || h.deps.DB == nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "team_mode_disabled", "message": "Командный режим не включён"})
+		return
+	}
+	activity, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, teamCfg.SourceModuleID)
+	if err != nil || activity == nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "no_team", "message": "Вы не состоите в команде"})
+		return
+	}
+	rights, ok := services.ResolveTeamAnswerRightsForModule(activity, moduleID, playerID, teamCfg.RoleID)
+	if !ok {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "no_team", "message": "Вы не состоите в команде"})
+		return
+	}
+	if rights.IsResponder {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"error":   "is_responder",
+			"message": "Вы отвечаете на викторину — карточки проверяют другие участники команды",
+		})
+		return
+	}
+
+	st := decodeSupplyHuntState(module)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
+	teamNames := make(map[string]string, len(teams))
+	for _, t := range teams {
+		teamNames[t.ID] = t.Name
+	}
+
+	for _, existing := range st.Scans {
+		if existing.Code == code {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusConflict)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"error":     "duplicate_code",
+				"code":      code,
+				"teamName":  teamNames[existing.TeamID],
+				"isOwnTeam": existing.TeamID == rights.TeamID,
+			})
+			return
+		}
+	}
+
+	scan := models.SupplyHuntScan{
+		ID:           utils.NewID(),
+		TeamID:       rights.TeamID,
+		Recipients:   append([]string(nil), rights.MemberIDs...),
+		Code:         card.Code,
+		Category:     card.Category,
+		IsValid:      card.IsValid,
+		Reference:    card.Reference,
+		Text:         card.Text,
+		OriginalText: card.OriginalText,
+		FlawedWord:   card.FlawedWord,
+		OriginalWord: card.OriginalWord,
+		PrintPage:    card.PrintPage,
+		PrintSlot:    card.PrintSlot,
+		ScannedBy:    rights.ParticipantName,
+		CreatedAt:    time.Now().UTC(),
+	}
+	st.Scans = append(st.Scans, scan)
+	if err := h.deps.Modules.UpdateData(r.Context(), eventID, moduleID, map[string]any{"supplyHunt": st}); err != nil {
+		writeRequestError(w, err, http.StatusInternalServerError)
+		return
+	}
+	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)
+	summaries := st.ComputeSummaries(teams)
+	writeJSON(w, map[string]any{
+		"scan":    publicSupplyHuntScan(scan),
+		"summary": teamSummaryForID(summaries, rights.TeamID, rights.TeamName, rights.TeamColor),
+		"scans":   teamPublicSupplyHuntScans(st.Scans, rights.TeamID),
+	})
 }
 
 func (h *Handler) GetSupplyHuntAdmin(w http.ResponseWriter, r *http.Request) {
@@ -187,14 +446,20 @@ func (h *Handler) GetSupplyHuntAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	eventID, moduleID := r.PathValue("eventID"), r.PathValue("moduleID")
 	st := decodeSupplyHuntState(module)
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
+	teamCfg, _ := services.ParseTeamMode(module.Data)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
 	meta, _ := supplyhunt.Meta()
-	payload := h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams)
+	payload := h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams, teamCfg)
 	payload["teams"] = teams
 	payload["customTeams"] = st.CustomTeams
 	payload["scans"] = st.Scans
 	payload["catalog"] = meta
 	payload["garrisonRoles"] = supplyhunt.GarrisonRoles
+	payload["teamMode"] = map[string]string{
+		"sourceModuleId": teamCfg.SourceModuleID,
+		"roleId":         teamCfg.RoleID,
+	}
+	payload["availableTeamSources"] = h.supplyHuntAvailableTeamSources(r.Context(), eventID, moduleID)
 	if qRaw, ok := module.Data["questions"]; ok {
 		if b, err := json.Marshal(qRaw); err == nil {
 			var qs []models.QuizQuestion
@@ -255,7 +520,8 @@ func (h *Handler) ScanSupplyHuntCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := decodeSupplyHuntState(module)
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
+	teamCfg, enabled := services.ParseTeamMode(module.Data)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
 	teamNames := make(map[string]string, len(teams))
 	for _, t := range teams {
 		teamNames[t.ID] = t.Name
@@ -284,7 +550,7 @@ func (h *Handler) ScanSupplyHuntCard(w http.ResponseWriter, r *http.Request) {
 	// so published points can credit every member. Scans are entered by the
 	// host, so no player identity is involved here.
 	var recipients []string
-	if teamCfg, enabled := services.ParseTeamMode(module.Data); enabled && h.deps.DB != nil {
+	if enabled && h.deps.DB != nil {
 		if activity, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, teamCfg.SourceModuleID); err == nil && activity != nil {
 			for _, entrant := range activity.Entrants {
 				if entrant.TeamID == teamID {
@@ -315,7 +581,7 @@ func (h *Handler) ScanSupplyHuntCard(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	h.broadcastSupplyHuntState(eventID, moduleID, st, teams)
+	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)
 	writeJSON(w, map[string]any{
 		"scan":      scan,
 		"summaries": st.ComputeSummaries(teams),
@@ -338,7 +604,8 @@ func (h *Handler) DeleteSupplyHuntScan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := decodeSupplyHuntState(module)
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
+	teamCfg, _ := services.ParseTeamMode(module.Data)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
 
 	removed := false
 	next := make([]models.SupplyHuntScan, 0, len(st.Scans))
@@ -358,7 +625,7 @@ func (h *Handler) DeleteSupplyHuntScan(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	h.broadcastSupplyHuntState(eventID, moduleID, st, teams)
+	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)
 	writeJSON(w, map[string]any{
 		"summaries": st.ComputeSummaries(teams),
 		"scans":     st.Scans,
@@ -386,7 +653,8 @@ func (h *Handler) UndoSupplyHuntScan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := decodeSupplyHuntState(module)
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
+	teamCfg, _ := services.ParseTeamMode(module.Data)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
 
 	removeIdx := -1
 	for i := len(st.Scans) - 1; i >= 0; i-- {
@@ -405,7 +673,7 @@ func (h *Handler) UndoSupplyHuntScan(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	h.broadcastSupplyHuntState(eventID, moduleID, st, teams)
+	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)
 	writeJSON(w, map[string]any{
 		"removed":   removed,
 		"summaries": st.ComputeSummaries(teams),
@@ -422,6 +690,7 @@ func (h *Handler) UpdateSupplyHuntSettings(w http.ResponseWriter, r *http.Reques
 		ClearOverride bool                           `json:"clearOverride"`
 		ProjectorMode *string                        `json:"projectorMode"`
 		CustomTeams   *[]models.SupplyHuntTeam       `json:"customTeams"`
+		TeamMode      *services.TeamModeConfig       `json:"teamMode"`
 		LoadPreset    int                            `json:"loadPresetQuestions"`
 	}
 	if err := decodeJSON(w, r, &input); err != nil {
@@ -522,6 +791,37 @@ func (h *Handler) UpdateSupplyHuntSettings(w http.ResponseWriter, r *http.Reques
 	}
 
 	patch := map[string]any{"supplyHunt": st}
+	teamCfg, _ := services.ParseTeamMode(module.Data)
+	if input.TeamMode != nil {
+		nextCfg := services.TeamModeConfig{
+			SourceModuleID: strings.TrimSpace(input.TeamMode.SourceModuleID),
+			RoleID:         strings.TrimSpace(input.TeamMode.RoleID),
+		}
+		if nextCfg.Enabled() {
+			event, evErr := h.deps.Events.Get(r.Context(), eventID)
+			if evErr != nil || event == nil {
+				http.Error(w, "Event not found", http.StatusNotFound)
+				return
+			}
+			var extraRoles []models.TeamRole
+			if nextCfg.RoleID != "" && h.deps.DB != nil {
+				if act, actErr := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, nextCfg.SourceModuleID); actErr == nil && act != nil {
+					extraRoles = act.Config.Roles
+				}
+			}
+			if valErr := services.ValidateTeamModeWithRoles(event, moduleID, nextCfg, extraRoles); valErr != nil {
+				http.Error(w, valErr.Error(), http.StatusBadRequest)
+				return
+			}
+			patch["teamMode"] = nextCfg
+		} else {
+			patch["teamMode"] = nil
+		}
+		teamCfg = nextCfg
+		if h.deps.QuizHub != nil {
+			h.deps.QuizHub.SetSessionTeamMode(moduleID, nextCfg)
+		}
+	}
 	if input.LoadPreset == 60 || input.LoadPreset == 80 {
 		qs, qErr := supplyhunt.DefaultQuestions(input.LoadPreset)
 		if qErr != nil {
@@ -536,12 +836,17 @@ func (h *Handler) UpdateSupplyHuntSettings(w http.ResponseWriter, r *http.Reques
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
-	h.broadcastSupplyHuntState(eventID, moduleID, st, teams)
-	payload := h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
+	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)
+	payload := h.buildSupplyHuntPublicPayload(eventID, moduleID, st, teams, teamCfg)
 	payload["teams"] = teams
 	payload["customTeams"] = st.CustomTeams
 	payload["scans"] = st.Scans
+	payload["teamMode"] = map[string]string{
+		"sourceModuleId": teamCfg.SourceModuleID,
+		"roleId":         teamCfg.RoleID,
+	}
+	payload["availableTeamSources"] = h.supplyHuntAvailableTeamSources(r.Context(), eventID, moduleID)
 	writeJSON(w, payload)
 }
 
@@ -560,7 +865,8 @@ func (h *Handler) PublishSupplyHuntScores(w http.ResponseWriter, r *http.Request
 		return
 	}
 	st := decodeSupplyHuntState(module)
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
+	teamCfg, enabled := services.ParseTeamMode(module.Data)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
 	summaries := st.ComputeSummaries(teams)
 
 	if h.deps.DB == nil {
@@ -583,7 +889,7 @@ func (h *Handler) PublishSupplyHuntScores(w http.ResponseWriter, r *http.Request
 	}
 	// Team mode: also credit each team member (union of scan-time recipient
 	// snapshots, falling back to the source roster at publish time).
-	if teamCfg, enabled := services.ParseTeamMode(module.Data); enabled && h.deps.DB != nil {
+	if enabled && h.deps.DB != nil {
 		membersByTeam := map[string][]string{}
 		seenByTeam := map[string]map[string]bool{}
 		addMember := func(teamID, participantID string) {
@@ -647,7 +953,7 @@ func (h *Handler) PublishSupplyHuntScores(w http.ResponseWriter, r *http.Request
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	h.broadcastSupplyHuntState(eventID, moduleID, st, teams)
+	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)
 	writeJSON(w, map[string]any{
 		"published":   true,
 		"publishedAt": now,
@@ -686,8 +992,9 @@ func (h *Handler) ResetSupplyHuntScans(w http.ResponseWriter, r *http.Request) {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}
-	teams := h.supplyHuntTeams(r.Context(), eventID, st)
-	h.broadcastSupplyHuntState(eventID, moduleID, st, teams)
+	teamCfg, _ := services.ParseTeamMode(module.Data)
+	teams := h.supplyHuntTeams(r.Context(), eventID, st, teamCfg.SourceModuleID)
+	h.broadcastSupplyHuntState(eventID, moduleID, st, teams, teamCfg)
 	writeJSON(w, map[string]any{
 		"summaries": st.ComputeSummaries(teams),
 		"scans":     st.Scans,

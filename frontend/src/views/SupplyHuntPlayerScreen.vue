@@ -4,144 +4,331 @@
       Восстанавливаем соединение...
     </div>
 
-    <TeamModeBanner :has-team="tmHasTeam" :team-name="tmTeamName" :team-color="tmTeamColor" :is-responder="tmIsResponder" :responder-name="tmResponderName" :claiming="tmClaiming" @claim="tmClaim" />
+    <!-- Supply Hunt Team Role Bar (Quiz Responder vs Verse Scanner) -->
+    <div v-if="tmHasTeam" class="shp-team-bar" role="status">
+      <div class="shp-team-bar-left">
+        <span class="shp-team-chip">
+          <span class="shp-team-dot" :style="{ backgroundColor: tmTeamColor || '#6366f1' }"></span>
+          {{ tmTeamName }}
+        </span>
+        <span class="shp-role-pill" :class="tmIsResponder ? 'is-quiz' : 'is-scanner'">
+          {{ tmIsResponder ? 'Отвечаете на викторину' : 'Сканер стихов' }}
+        </span>
+      </div>
 
-    <!-- Persistent Active Role Restriction Strip -->
+      <div class="shp-team-bar-right">
+        <template v-if="tmIsResponder">
+          <button
+            type="button"
+            class="shp-role-switch-btn shp-role-switch-btn--ghost"
+            :disabled="tmClaiming"
+            @click="switchToScanner"
+          >
+            Перейти к сканеру
+          </button>
+        </template>
+        <template v-else>
+          <span class="shp-responder-hint">
+            {{ tmResponderName ? `Викторина: ${tmResponderName}` : 'Викторина свободна' }}
+          </span>
+          <button
+            type="button"
+            class="shp-role-switch-btn shp-role-switch-btn--primary"
+            :disabled="tmClaiming"
+            @click="tmClaim"
+          >
+            Отвечать на викторину
+          </button>
+        </template>
+      </div>
+    </div>
+
+    <!-- Persistent Active Garrison Role Restriction Strip -->
     <header v-if="activeRoleLabel" class="shp-role-bar" :class="{ 'is-override': activeRole?.isOverride }">
       <span class="shp-role-kicker">К ТАЗИКУ БЕГУТ:</span>
       <strong class="shp-role-val">{{ activeRoleLabel }}</strong>
     </header>
 
-    <div v-if="joinError" class="shp-center">
-      <div class="shp-card">
-        <p role="alert">{{ joinError }}</p>
-        <button type="button" class="shp-btn" @click="goHome">Вернуться</button>
-      </div>
-    </div>
-
-    <!-- Name entry -->
-    <div v-else-if="state === 'lobby' && !joined" class="shp-center">
-      <div class="shp-card">
-        <span class="shp-eyebrow">Охота за припасами</span>
-        <h1 class="shp-title">Вход в игру</h1>
-        <input
-          v-model="nickname"
-          type="text"
-          class="shp-input"
-          placeholder="Название команды или имя"
-          maxlength="80"
-          @keyup.enter="joinLobby"
-        />
-        <button type="button" class="shp-btn shp-btn--primary" :disabled="!nickname.trim()" @click="joinLobby">
-          Войти
-        </button>
-      </div>
-    </div>
-
-    <!-- Lobby waiting -->
-    <div v-else-if="state === 'lobby' && joined" class="shp-center">
-      <div class="shp-card shp-card--center">
-        <span class="shp-eyebrow">Вы в игре</span>
-        <h1 class="shp-nick">{{ nickname }}</h1>
-        <p class="shp-muted">Смотрите на главный экран. Как только викторина начнётся, вопросы появятся здесь.</p>
-        <div class="shp-pulse" aria-hidden="true"></div>
-      </div>
-    </div>
-
-    <!-- Question Active -->
-    <div v-else-if="state === 'question-active' || state === 'question-presenting'" class="shp-question-wrap">
-      <div class="shp-q-head">
-        <span class="shp-q-badge">Вопрос {{ currentQuestionIndex + 1 }}</span>
-        <span class="shp-timer" :class="{ hurry: timeRemaining <= 5 && !paused }">
-          {{ paused ? 'ПАУЗА' : `${timeRemaining}с` }}
-        </span>
+    <!-- SCANNER MODE: Non-responder team members scan verse slips directly into team DB -->
+    <main v-if="isScannerMode" class="shp-scanner-wrap">
+      <div class="shp-quiz-mini-bar">
+        <span class="shp-quiz-mini-dot" :class="`st-${state}`"></span>
+        <span class="shp-quiz-mini-text">{{ miniQuizStatus }}</span>
       </div>
 
-      <QuizPromptTimerRail
-        :progress="countdown.progress.value"
-        :seconds="timeRemaining"
-        :is-hurry="countdown.isHurry.value"
-        :is-critical="countdown.isCritical.value"
-      />
-
-      <h2 class="shp-q-text">{{ currentQuestion?.text || 'Приготовьтесь...' }}</h2>
-
-      <div v-if="paused" class="shp-paused-banner">
-        Ведущий поставил викторину на паузу
-      </div>
-
-      <div v-if="currentQuestion?.answers?.length" class="shp-answers">
+      <div v-if="!tmResponderName" class="shp-no-responder-alert" role="status">
+        <span>В команде пока никто не отвечает на викторину.</span>
         <button
-          v-for="(ans, idx) in currentQuestion.answers"
-          :key="idx"
           type="button"
-          class="shp-ans-btn"
-          :class="[`color-${idx}`, { selected: selectedAnswer === idx, dimmed: hasSubmitted && selectedAnswer !== idx }]"
-          :disabled="hasSubmitted || paused || state !== 'question-active' || teamBlocked"
-          @click="selectAnswer(idx)"
+          class="shp-btn shp-btn--sm shp-btn--primary"
+          :disabled="tmClaiming"
+          @click="tmClaim"
         >
-          <span class="shp-ans-shape">
-            <AppIcon :name="['triangle', 'diamond', 'circle', 'square'][idx] || 'circle'" :size="20" />
-          </span>
-          <span class="shp-ans-text">{{ ans }}</span>
+          Отвечать на викторину
         </button>
       </div>
 
-      <p v-if="hasSubmitted" class="shp-submitted-note">
-        Ответ принят! Ждём окончания таймера...
-      </p>
-    </div>
-
-    <!-- Results -->
-    <div v-else-if="state === 'results'" class="shp-center">
-      <div class="shp-result-card" :class="isCorrect ? 'is-correct' : 'is-wrong'">
-        <div class="shp-result-icon">
-          <AppIcon :name="isCorrect ? 'check' : 'close'" :size="48" />
+      <!-- Team Scoreboard Summary -->
+      <section class="shp-score-strip" aria-label="Счёт команды по карточкам">
+        <div class="shp-score-main">
+          <span class="shp-eyebrow">Счёт команды</span>
+          <strong class="shp-score-total">{{ teamSummary.score }} б.</strong>
         </div>
-        <h1 class="shp-result-title">
-          {{ isCorrect ? 'ВЕРНО!' : 'Неверно' }}
-        </h1>
-        <p v-if="isCorrect" class="shp-run-callout">
-          Бегите к тазику и заберите <strong>1 карточку</strong>!
+        <div class="shp-score-pills">
+          <span class="shp-stat-pill good" :aria-label="`Верные стихи: ${teamSummary.validCount}`" title="Верные стихи">
+            <AppIcon name="check" :size="14" aria-hidden="true" />
+            <span>{{ teamSummary.validCount }}</span>
+          </span>
+          <span class="shp-stat-pill bad" :aria-label="`Искажённые стихи: ${teamSummary.distortedCount}`" title="Искажённые стихи">
+            <AppIcon name="close" :size="14" aria-hidden="true" />
+            <span>{{ teamSummary.distortedCount }}</span>
+          </span>
+          <span class="shp-stat-pill warn" :aria-label="`Цитаты: ${teamSummary.quoteCount}`" title="Цитаты">
+            <AppIcon name="message" :size="14" aria-hidden="true" />
+            <span>{{ teamSummary.quoteCount }}</span>
+          </span>
+        </div>
+        <p class="shp-formula-hint">
+          Верный: +{{ scoring.validPoints }} · Искажённый: −{{ scoring.distortedPenalty }} · Цитата: −{{ scoring.quotePenalty }}
         </p>
-        <p v-if="isCorrect && activeRoleLabel" class="shp-run-role">
-          Право бежать: <strong>{{ activeRoleLabel }}</strong>
-        </p>
-        <p v-if="!isCorrect && revealedCorrectText" class="shp-correct-hint">
-          Правильный ответ: <strong>{{ revealedCorrectText }}</strong>
-        </p>
-        <div v-if="paused" class="shp-paused-banner">Пауза</div>
-      </div>
-    </div>
+      </section>
 
-    <!-- Finished -->
-    <div v-else-if="state === 'finished'" class="shp-center">
-      <div class="shp-card shp-card--center">
-        <AppIcon name="trophy" :size="44" />
-        <h1>Викторина завершена!</h1>
-        <p class="shp-muted">
-          Отсортируйте собранные карточки за столом — уберите искажённые стихи и цитаты перед сдачей ведущему.
+      <!-- 3-Char Card Scanner Input -->
+      <section class="shp-card shp-scan-card">
+        <label for="shp-code-input" class="shp-scan-label">
+          Введите 3 символа с листочка со стихом
+        </label>
+        <div class="shp-code-row">
+          <input
+            id="shp-code-input"
+            ref="scanInputRef"
+            v-model="scanCode"
+            type="text"
+            maxlength="3"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            class="shp-code-input"
+            placeholder="23K"
+            :disabled="scanBusy"
+            @input="onScanCodeInput"
+            @keydown.enter.prevent="submitPlayerScan"
+          />
+          <button
+            type="button"
+            class="shp-btn shp-btn--primary shp-scan-submit"
+            :disabled="scanCode.trim().length !== 3 || scanBusy"
+            @click="submitPlayerScan"
+          >
+            {{ scanBusy ? '...' : 'Проверить' }}
+          </button>
+        </div>
+
+        <!-- Instant Verdict Feedback -->
+        <div
+          v-if="scanFeedback"
+          class="shp-verdict"
+          :class="`verdict-${scanFeedback.kind}`"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="shp-verdict-top">
+            <span v-if="scanFeedback.code" class="shp-verdict-code">{{ scanFeedback.code }}</span>
+            <strong class="shp-verdict-title">{{ scanFeedback.title }}</strong>
+          </div>
+          <div v-if="scanFeedback.reference" class="shp-verdict-ref">{{ scanFeedback.reference }}</div>
+          <div v-if="scanFeedback.flawedWord || scanFeedback.originalWord" class="shp-verdict-swap">
+            Подменено слово:
+            <span class="swap-bad">{{ scanFeedback.flawedWord }}</span>
+            →
+            <span class="swap-good">{{ scanFeedback.originalWord }}</span>
+          </div>
+          <p v-if="scanFeedback.text" class="shp-verdict-text">{{ scanFeedback.text }}</p>
+          <p v-if="scanFeedback.detail" class="shp-verdict-detail">{{ scanFeedback.detail }}</p>
+        </div>
+      </section>
+
+      <!-- Team Scanned Cards List -->
+      <section class="shp-card shp-history-card">
+        <div class="shp-history-head">
+          <h2 class="shp-history-title">Карточки команды ({{ teamScans.length }})</h2>
+          <button type="button" class="shp-link-btn" :disabled="scansLoading" @click="fetchPlayerScans">
+            {{ scansLoading ? '...' : 'Обновить' }}
+          </button>
+        </div>
+
+        <p v-if="!teamScans.length" class="shp-muted">
+          Пока нет проверенных карточек. Введите 3-символьный код с бумажки выше.
         </p>
-        <button type="button" class="shp-btn shp-btn--primary" @click="goHome">
-          К экрану события
-        </button>
+
+        <ul v-else class="shp-scans-list">
+          <li
+            v-for="scan in reversedTeamScans"
+            :key="scan.id"
+            class="shp-scan-row"
+            :class="`cat-${scan.category}`"
+          >
+            <div class="shp-scan-row-head">
+              <span class="shp-scan-code">{{ scan.code }}</span>
+              <span class="shp-scan-badge">{{ categoryLabel(scan.category) }}</span>
+              <span v-if="scan.scannedBy" class="shp-scan-by">{{ scan.scannedBy }}</span>
+            </div>
+            <div v-if="scan.reference" class="shp-scan-ref">
+              <strong>{{ scan.reference }}</strong>
+              <span v-if="scan.flawedWord" class="shp-scan-swap">
+                ({{ scan.flawedWord }} → {{ scan.originalWord }})
+              </span>
+            </div>
+            <p v-if="scan.text" class="shp-scan-text">{{ scan.text }}</p>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- QUIZ MODE: Quiz responder (or solo player without a team) -->
+    <template v-else>
+      <div v-if="joinError" class="shp-center">
+        <div class="shp-card">
+          <p role="alert">{{ joinError }}</p>
+          <button type="button" class="shp-btn" @click="goHome">Вернуться</button>
+        </div>
       </div>
-    </div>
+
+      <!-- Name entry -->
+      <div v-else-if="state === 'lobby' && !joined" class="shp-center">
+        <div class="shp-card">
+          <span class="shp-eyebrow">Охота за припасами</span>
+          <h1 class="shp-title">Вход в игру</h1>
+          <input
+            v-model="nickname"
+            type="text"
+            class="shp-input"
+            placeholder="Название команды или имя"
+            maxlength="80"
+            @keyup.enter="joinLobby"
+          />
+          <button type="button" class="shp-btn shp-btn--primary" :disabled="!nickname.trim()" @click="joinLobby">
+            Войти
+          </button>
+        </div>
+      </div>
+
+      <!-- Lobby waiting -->
+      <div v-else-if="state === 'lobby' && joined" class="shp-center">
+        <div class="shp-card shp-card--center">
+          <span class="shp-eyebrow">Вы в игре</span>
+          <h1 class="shp-nick">{{ nickname }}</h1>
+          <p class="shp-muted">Смотрите на главный экран. Как только викторина начнётся, вопросы появятся здесь.</p>
+          <div class="shp-pulse" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Question Active -->
+      <div v-else-if="state === 'question-active' || state === 'question-presenting'" class="shp-question-wrap">
+        <div class="shp-prompt-bar">
+          <span class="shp-q-badge">{{ currentQuestionIndex + 1 }}</span>
+          <h2 class="shp-q-text">{{ currentQuestion?.text || 'Приготовьтесь...' }}</h2>
+          <span class="shp-timer" :class="{ hurry: timeRemaining <= 5 && !paused }">
+            {{ paused ? 'Пауза' : `${timeRemaining}с` }}
+          </span>
+          <QuizPromptTimerRail
+            :progress="countdown.progress.value"
+            :seconds="timeRemaining"
+            :is-hurry="countdown.isHurry.value"
+            :is-critical="countdown.isCritical.value"
+          />
+        </div>
+
+        <div v-if="paused" class="shp-paused-banner">
+          Ведущий поставил викторину на паузу
+        </div>
+
+        <div v-if="currentQuestion?.answers?.length" class="shp-answers">
+          <button
+            v-for="(ans, idx) in currentQuestion.answers"
+            :key="idx"
+            type="button"
+            class="shp-ans-btn"
+            :class="[`color-${idx}`, { selected: selectedAnswer === idx, dimmed: hasSubmitted && selectedAnswer !== idx }]"
+            :disabled="hasSubmitted || paused || state !== 'question-active' || teamBlocked"
+            @click="selectAnswer(idx)"
+          >
+            <span class="shp-ans-shape">
+              <AppIcon :name="shapeIcons[idx] || 'circle'" :size="20" aria-hidden="true" />
+            </span>
+            <span class="shp-ans-text">{{ ans }}</span>
+          </button>
+        </div>
+
+        <p v-if="hasSubmitted" class="shp-submitted-note">
+          Ответ принят! Ждём окончания таймера...
+        </p>
+      </div>
+
+      <!-- Results -->
+      <div v-else-if="state === 'results'" class="shp-center">
+        <div class="shp-result-card" :class="resultCardClass">
+          <div class="shp-result-icon">
+            <AppIcon :name="resultIconName" :size="36" aria-hidden="true" />
+          </div>
+          <h1 class="shp-result-title">
+            {{ resultTitle }}
+          </h1>
+          <p v-if="isCorrect" class="shp-run-callout">
+            <template v-if="isAllRoles">
+              Заберите <strong>1 карточку</strong> из тазика!
+            </template>
+            <template v-else>
+              Если ваша должность <strong>{{ activeRoleLabel }}</strong> — бегите к тазику за <strong>1 карточкой</strong>!
+            </template>
+          </p>
+          <p v-if="isCorrect && activeRoleLabel" class="shp-run-role">
+            Право бежать: <strong>{{ activeRoleLabel }}</strong>
+          </p>
+          <p v-if="!isCorrect && revealedCorrectText" class="shp-correct-hint">
+            Правильный ответ: <strong>{{ revealedCorrectText }}</strong>
+          </p>
+          <div v-if="paused" class="shp-paused-banner">Пауза</div>
+        </div>
+      </div>
+
+      <!-- Finished -->
+      <div v-else-if="state === 'finished'" class="shp-center">
+        <div class="shp-card shp-card--center">
+          <AppIcon name="trophy" :size="44" />
+          <h1>Викторина завершена!</h1>
+          <p class="shp-muted">
+            Отсортируйте собранные карточки за столом — уберите искажённые стихи и цитаты перед проверкой.
+          </p>
+          <button
+            v-if="tmHasTeam && tmIsResponder"
+            type="button"
+            class="shp-btn shp-btn--primary"
+            :disabled="tmClaiming"
+            @click="switchToScanner"
+          >
+            Перейти к сканеру стихов
+          </button>
+          <button type="button" class="shp-btn" :class="{ 'shp-btn--primary': !(tmHasTeam && tmIsResponder) }" @click="goHome">
+            К экрану события
+          </button>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import QuizPromptTimerRail from '../components/QuizPromptTimerRail.vue'
-import TeamModeBanner from '../components/TeamModeBanner.vue'
 import { useTeamModeRights } from '../composables/useTeamModeRights.js'
 import { quizWS } from '../services/websocket'
 import { useSmoothCountdown } from '../composables/useSmoothCountdown'
 import { questionCache } from '../utils/questionCache'
 import { signalQueue } from '../utils/signalQueue'
-import { API_BASE_URL, getUserName, newUUID, setUserName } from '../utils'
+import { API_BASE_URL, getUserId, getUserName, newUUID, setUserName } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -167,14 +354,52 @@ const timeRemaining = ref(15)
 
 const teamSourceModuleId = ref('')
 const teamRoleId = ref('')
-const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId)
+const {
+  hasTeam: tmHasTeam,
+  teamId: tmTeamId,
+  teamName: tmTeamName,
+  teamColor: tmTeamColor,
+  myName: tmMyName,
+  isResponder: tmIsResponder,
+  responderName: tmResponderName,
+  claiming: tmClaiming,
+  claim: tmClaim,
+  release: tmRelease
+} = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
+
 const teamBlocked = computed(() => tmHasTeam.value && !tmIsResponder.value)
+const isScannerMode = computed(() => tmHasTeam.value && !tmIsResponder.value)
 
 const roleSchedule = ref([])
 const roleOverride = ref(null)
+const scoring = reactive({
+  validPoints: 5,
+  distortedPenalty: 2,
+  quotePenalty: 2,
+  allowNegative: false
+})
+
+// Player card scanner state
+const scanCode = ref('')
+const scanInputRef = ref(null)
+const scanBusy = ref(false)
+const scansLoading = ref(false)
+const scanFeedback = ref(null)
+const teamScans = ref([])
+const teamSummary = ref({
+  totalCards: 0,
+  validCount: 0,
+  distortedCount: 0,
+  quoteCount: 0,
+  score: 0
+})
+
+const reversedTeamScans = computed(() => [...teamScans.value].reverse())
 
 const countdown = useSmoothCountdown()
 let timerSync = null
+
+const shapeIcons = ['triangle', 'diamond', 'circle', 'square']
 
 const activeRole = computed(() => {
   if (roleOverride.value?.active && (roleOverride.value.roles?.length || roleOverride.value.label)) {
@@ -187,10 +412,32 @@ const activeRole = computed(() => {
       return { roles: r.roles || [], label: r.label || (r.roles || []).join(' и '), isOverride: false }
     }
   }
-  return null
+  return { roles: ['Все должности'], label: 'Все должности', isOverride: false }
 })
 
-const activeRoleLabel = computed(() => activeRole.value?.label || '')
+const activeRoleLabel = computed(() => activeRole.value?.label || 'Все должности')
+const isAllRoles = computed(() => activeRoleLabel.value === 'Все должности')
+
+const resultCardClass = computed(() => {
+  if (isCorrect.value) return 'is-correct'
+  return hasSubmitted.value ? 'is-wrong' : 'is-timeout'
+})
+const resultIconName = computed(() => {
+  if (isCorrect.value) return 'check'
+  return hasSubmitted.value ? 'close' : 'clock'
+})
+const resultTitle = computed(() => {
+  if (isCorrect.value) return 'ВЕРНО!'
+  return hasSubmitted.value ? 'Неверно' : 'Время вышло'
+})
+
+const miniQuizStatus = computed(() => {
+  if (state.value === 'lobby') return 'Викторина ещё не началась — можно проверять карточки'
+  if (state.value === 'finished') return 'Викторина завершена — проверяйте оставшиеся карточки'
+  if (paused.value) return `Викторина на паузе · Вопрос ${currentQuestionIndex.value + 1}`
+  if (state.value === 'results') return `Викторина · Вопрос ${currentQuestionIndex.value + 1} · Показ ответа`
+  return `Викторина · Вопрос ${currentQuestionIndex.value + 1} · ${timeRemaining.value}с`
+})
 
 const revealedCorrectText = computed(() => {
   const q = currentQuestion.value
@@ -201,18 +448,173 @@ const revealedCorrectText = computed(() => {
   return ''
 })
 
+function categoryLabel(cat) {
+  if (cat === 'true') return 'Верный'
+  if (cat === 'distorted' || cat === 'distorted_hard') return 'Искажён'
+  return 'Цитата'
+}
+
+function applyScoring(sc) {
+  if (!sc || typeof sc !== 'object') return
+  if (typeof sc.validPoints === 'number') scoring.validPoints = sc.validPoints
+  if (typeof sc.distortedPenalty === 'number') scoring.distortedPenalty = sc.distortedPenalty
+  if (typeof sc.quotePenalty === 'number') scoring.quotePenalty = sc.quotePenalty
+  if (typeof sc.allowNegative === 'boolean') scoring.allowNegative = sc.allowNegative
+}
+
+function applySummaries(summaries) {
+  if (!Array.isArray(summaries) || !tmTeamId.value) return
+  const mine = summaries.find(row => row.teamId === tmTeamId.value)
+  if (!mine) return
+  const prevTotal = teamSummary.value.totalCards
+  teamSummary.value = {
+    totalCards: mine.totalCards ?? 0,
+    validCount: mine.validCount ?? 0,
+    distortedCount: mine.distortedCount ?? 0,
+    quoteCount: mine.quoteCount ?? 0,
+    score: mine.score ?? 0
+  }
+  if (isScannerMode.value && mine.totalCards !== teamScans.value.length && mine.totalCards !== prevTotal) {
+    void fetchPlayerScans()
+  }
+}
+
 async function fetchSupplyHuntMeta() {
   try {
-    const res = await fetch(`${API_BASE_URL}/events/${eventId}/modules/${moduleId}/supply-hunt/state`)
+    const res = await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}/modules/${encodeURIComponent(moduleId)}/supply-hunt/state`)
     if (!res.ok) return
     const data = await res.json()
     if (typeof data.teamSourceModuleId === 'string') teamSourceModuleId.value = data.teamSourceModuleId
     if (typeof data.teamRoleId === 'string') teamRoleId.value = data.teamRoleId
     if (Array.isArray(data.roleSchedule)) roleSchedule.value = data.roleSchedule
     roleOverride.value = data.roleOverride || null
+    applyScoring(data.scoring)
+    applySummaries(data.summaries)
   } catch {
     // Non-fatal
   }
+}
+
+async function fetchPlayerScans() {
+  if (!tmHasTeam.value || scansLoading.value) return
+  scansLoading.value = true
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/events/${encodeURIComponent(eventId)}/modules/${encodeURIComponent(moduleId)}/supply-hunt/player-scans`,
+      { headers: { 'X-Teams-Player': getUserId() } }
+    )
+    if (!res.ok) return
+    const data = await res.json()
+    if (Array.isArray(data.scans)) teamScans.value = data.scans
+    if (data.summary) {
+      teamSummary.value = {
+        totalCards: data.summary.totalCards ?? 0,
+        validCount: data.summary.validCount ?? 0,
+        distortedCount: data.summary.distortedCount ?? 0,
+        quoteCount: data.summary.quoteCount ?? 0,
+        score: data.summary.score ?? 0
+      }
+    }
+  } catch {
+    // Retry on next update
+  } finally {
+    scansLoading.value = false
+  }
+}
+
+function onScanCodeInput() {
+  const cleaned = scanCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3)
+  scanCode.value = cleaned
+  if (cleaned.length === 3 && !scanBusy.value) {
+    void submitPlayerScan()
+  }
+}
+
+async function submitPlayerScan() {
+  const code = scanCode.value.trim().toUpperCase()
+  if (code.length !== 3 || scanBusy.value) return
+  scanBusy.value = true
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/events/${encodeURIComponent(eventId)}/modules/${encodeURIComponent(moduleId)}/supply-hunt/player-scan`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Teams-Player': getUserId()
+        },
+        body: JSON.stringify({ code })
+      }
+    )
+    const payload = await res.json().catch(() => ({}))
+    if (res.status === 404) {
+      scanFeedback.value = {
+        kind: 'error',
+        code,
+        title: 'Код не найден в базе 400 карточек',
+        detail: 'Проверьте правильность 3 символов на листочке.'
+      }
+      return
+    }
+    if (res.status === 409) {
+      scanFeedback.value = {
+        kind: 'duplicate',
+        code,
+        title: 'Эта карточка уже была пробита!',
+        detail: payload.isOwnTeam
+          ? 'Ваша команда уже добавила этот код.'
+          : (payload.teamName ? `Уже записана за командой: ${payload.teamName}` : 'Дубликат кода.')
+      }
+      return
+    }
+    if (!res.ok) {
+      scanFeedback.value = {
+        kind: 'error',
+        code,
+        title: payload.message || 'Не удалось проверить код'
+      }
+      return
+    }
+    if (Array.isArray(payload.scans)) teamScans.value = payload.scans
+    if (payload.summary) {
+      teamSummary.value = {
+        totalCards: payload.summary.totalCards ?? 0,
+        validCount: payload.summary.validCount ?? 0,
+        distortedCount: payload.summary.distortedCount ?? 0,
+        quoteCount: payload.summary.quoteCount ?? 0,
+        score: payload.summary.score ?? 0
+      }
+    }
+    const s = payload.scan
+    const isDistorted = s.category === 'distorted' || s.category === 'distorted_hard'
+    scanFeedback.value = {
+      kind: s.category === 'true' ? 'valid' : (isDistorted ? 'distorted' : 'quote'),
+      code: s.code,
+      title: s.category === 'true'
+        ? `Настоящий библейский стих (+${scoring.validPoints} б.)`
+        : (isDistorted
+          ? `Искажённый стих (−${scoring.distortedPenalty} б.)`
+          : `Цитата известного человека (−${scoring.quotePenalty} б.)`),
+      reference: s.reference,
+      text: s.text,
+      flawedWord: s.flawedWord,
+      originalWord: s.originalWord
+    }
+  } catch {
+    scanFeedback.value = {
+      kind: 'error',
+      code,
+      title: 'Ошибка сети — попробуйте ещё раз'
+    }
+  } finally {
+    scanCode.value = ''
+    scanBusy.value = false
+    nextTick(() => scanInputRef.value?.focus())
+  }
+}
+
+async function switchToScanner() {
+  await tmRelease()
 }
 
 function loadQuestionForIndex(idx) {
@@ -255,6 +657,20 @@ function goHome() {
   router.push({ path: '/event', query: { id: eventId } })
 }
 
+watch([isScannerMode, tmTeamId], ([scanner, teamId]) => {
+  if (scanner && teamId) {
+    void fetchPlayerScans()
+    nextTick(() => scanInputRef.value?.focus())
+  }
+})
+
+watch(tmMyName, (name) => {
+  if (name && !nickname.value.trim() && !joined.value) {
+    nickname.value = name
+    joinLobby()
+  }
+})
+
 function setupWS() {
   quizWS.clearHandlers()
   quizWS.on('open', () => {
@@ -289,7 +705,7 @@ function setupWS() {
     }
   })
   quizWS.on('answer:ack', (p) => {
-    if (p?.accepted && p?.scoreEarned > 0) {
+    if (p?.accepted && (p?.awarded > 0 || p?.scoreEarned > 0)) {
       isCorrect.value = true
     }
     if (!p?.accepted && p?.reason === 'not_responder') {
@@ -353,8 +769,12 @@ function setupWS() {
   })
   quizWS.on('supply_hunt:state', (p) => {
     if (p?.moduleId && p.moduleId !== moduleId) return
+    if (typeof p?.teamSourceModuleId === 'string') teamSourceModuleId.value = p.teamSourceModuleId
+    if (typeof p?.teamRoleId === 'string') teamRoleId.value = p.teamRoleId
     if (Array.isArray(p?.roleSchedule)) roleSchedule.value = p.roleSchedule
     roleOverride.value = p?.roleOverride || null
+    applyScoring(p?.scoring)
+    applySummaries(p?.summaries)
   })
 }
 
@@ -382,69 +802,500 @@ onUnmounted(() => {
 
 <style scoped>
 .shp-screen {
+  min-height: 100vh;
   min-height: 100dvh;
-  background: #0f172a;
-  color: #f8fafc;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font-family: var(--app-font);
   display: flex;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.shp-screen :is(button, input):focus-visible {
+  outline: 3px solid var(--app-accent);
+  outline-offset: 2px;
 }
 
 .shp-reconnecting {
-  background: #d97706;
-  color: #fff;
+  background: var(--app-amber-bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--app-amber-ink) 32%, transparent);
+  color: var(--app-amber-ink);
   text-align: center;
-  padding: 0.4rem;
-  font-weight: 700;
+  padding: 0.45rem 0.75rem;
+  font-weight: 800;
   font-size: 0.85rem;
 }
 
+/* Supply Hunt Team Role Header */
+.shp-team-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem max(14px, env(safe-area-inset-right, 0px)) 0.6rem max(14px, env(safe-area-inset-left, 0px));
+  background: var(--app-card);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.shp-team-bar-left,
+.shp-team-bar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.shp-team-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--app-ink);
+}
+
+.shp-team-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.shp-role-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+}
+
+.shp-role-pill.is-quiz {
+  background: var(--app-accent-soft);
+  color: var(--app-accent-deep);
+}
+
+.shp-role-pill.is-scanner {
+  background: var(--app-mint-bg);
+  color: var(--app-mint-ink);
+}
+
+.shp-responder-hint {
+  font-size: 0.82rem;
+  color: var(--app-muted);
+  font-weight: 600;
+}
+
+.shp-role-switch-btn {
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-pill);
+  padding: 0.42rem 0.88rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.shp-role-switch-btn--primary {
+  background: var(--app-accent-solid);
+  border-color: var(--app-accent-solid);
+  color: #ffffff;
+}
+
+.shp-role-switch-btn--ghost {
+  background: var(--app-surface);
+  color: var(--app-ink);
+}
+
+.shp-role-switch-btn:disabled {
+  opacity: 0.5;
+}
+
 .shp-role-bar {
-  background: linear-gradient(90deg, #b45309, #d97706);
-  color: #fff;
-  padding: 0.65rem 1rem;
+  background: var(--app-amber-bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--app-amber-ink) 28%, transparent);
+  color: var(--app-amber-ink);
+  padding: 0.6rem 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
   text-align: center;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
 .shp-role-bar.is-override {
-  background: linear-gradient(90deg, #7c3aed, #db2777);
+  background: var(--app-violet-bg);
+  border-bottom-color: color-mix(in srgb, var(--app-violet-ink) 28%, transparent);
+  color: var(--app-violet-ink);
 }
 
 .shp-role-kicker {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  opacity: 0.9;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .shp-role-val {
-  font-size: 1.05rem;
-  font-weight: 900;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--app-ink);
 }
 
+/* Scanner Mode Workspace */
+.shp-scanner-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.shp-quiz-mini-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--app-radius-md);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--app-muted);
+  box-shadow: var(--app-shadow-soft);
+}
+
+.shp-quiz-mini-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-dim);
+  flex: none;
+}
+
+.shp-quiz-mini-dot.st-question-active,
+.shp-quiz-mini-dot.st-results {
+  background: var(--app-mint-ink);
+  box-shadow: 0 0 0 4px var(--app-mint-bg);
+}
+
+.shp-no-responder-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--app-radius-lg);
+  background: var(--app-amber-bg);
+  border: 1px solid color-mix(in srgb, var(--app-amber-ink) 35%, transparent);
+  color: var(--app-amber-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.shp-score-strip {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  padding: 0.95rem 1.1rem;
+  box-shadow: var(--app-shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.shp-score-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.shp-score-total {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--app-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.shp-score-pills {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.shp-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--app-surface);
+}
+
+.shp-stat-pill.good { background: var(--app-mint-bg); color: var(--app-mint-ink); }
+.shp-stat-pill.bad { background: var(--app-rose-bg); color: var(--app-rose-ink); }
+.shp-stat-pill.warn { background: var(--app-amber-bg); color: var(--app-amber-ink); }
+
+.shp-formula-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--app-muted);
+}
+
+.shp-scan-card,
+.shp-history-card {
+  max-width: none;
+}
+
+.shp-scan-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.shp-code-row {
+  display: flex;
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.shp-code-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--app-radius-md);
+  border: 1.5px solid var(--app-accent-border);
+  background: var(--app-surface);
+  color: var(--app-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.shp-code-input:focus {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 20%, transparent);
+}
+
+.shp-scan-submit {
+  flex: 0 0 auto;
+  padding-inline: 1.15rem;
+}
+
+.shp-verdict {
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border: 1.5px solid transparent;
+}
+
+.shp-verdict.verdict-valid {
+  background: var(--app-mint-bg);
+  border-color: color-mix(in srgb, var(--app-mint-ink) 38%, transparent);
+}
+
+.shp-verdict.verdict-distorted,
+.shp-verdict.verdict-error {
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 38%, transparent);
+}
+
+.shp-verdict.verdict-quote,
+.shp-verdict.verdict-duplicate {
+  background: var(--app-amber-bg);
+  border-color: color-mix(in srgb, var(--app-amber-ink) 38%, transparent);
+}
+
+.shp-verdict-top {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.shp-verdict-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background: var(--app-card);
+  color: var(--app-ink);
+}
+
+.shp-verdict-title {
+  font-size: 0.96rem;
+}
+
+.verdict-valid .shp-verdict-title { color: var(--app-mint-ink); }
+.verdict-distorted .shp-verdict-title,
+.verdict-error .shp-verdict-title { color: var(--app-rose-ink); }
+.verdict-quote .shp-verdict-title,
+.verdict-duplicate .shp-verdict-title { color: var(--app-amber-ink); }
+
+.shp-verdict-ref {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--app-muted);
+}
+
+.shp-verdict-swap {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.swap-bad {
+  color: var(--app-rose-ink);
+  text-decoration: line-through;
+  font-weight: 800;
+}
+
+.swap-good {
+  color: var(--app-mint-ink);
+  font-weight: 800;
+}
+
+.shp-verdict-text,
+.shp-verdict-detail {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--app-ink);
+}
+
+.shp-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.shp-history-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.shp-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--app-accent-deep);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  padding: 0.35rem 0.5rem;
+  min-height: 36px;
+}
+
+.shp-scans-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.shp-scan-row {
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: var(--app-surface);
+  border-left: 3.5px solid var(--app-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.shp-scan-row.cat-true { border-left-color: var(--app-mint-ink); }
+.shp-scan-row.cat-distorted,
+.shp-scan-row.cat-distorted_hard { border-left-color: var(--app-rose-ink); }
+.shp-scan-row.cat-quote { border-left-color: var(--app-amber-ink); }
+
+.shp-scan-row-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.shp-scan-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.shp-scan-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--app-card);
+  color: var(--app-muted);
+}
+
+.shp-scan-row.cat-true .shp-scan-badge { background: var(--app-mint-bg); color: var(--app-mint-ink); }
+.shp-scan-row.cat-distorted .shp-scan-badge,
+.shp-scan-row.cat-distorted_hard .shp-scan-badge { background: var(--app-rose-bg); color: var(--app-rose-ink); }
+.shp-scan-row.cat-quote .shp-scan-badge { background: var(--app-amber-bg); color: var(--app-amber-ink); }
+
+.shp-scan-by {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+  font-weight: 600;
+}
+
+.shp-scan-ref {
+  font-size: 0.85rem;
+}
+
+.shp-scan-swap {
+  color: var(--app-rose-ink);
+  margin-left: 0.35rem;
+  font-weight: 700;
+}
+
+.shp-scan-text {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--app-muted);
+  line-height: 1.35;
+}
+
+/* Shared & Quiz Mode Styles */
 .shp-center {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
 }
 
 .shp-card {
   width: 100%;
   max-width: 420px;
-  background: #1e293b;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 20px;
-  padding: 1.5rem;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  padding: 1.35rem;
+  box-shadow: var(--app-shadow-soft);
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.85rem;
 }
 
 .shp-card--center {
@@ -453,213 +1304,343 @@ onUnmounted(() => {
 }
 
 .shp-eyebrow {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #94a3b8;
-  font-weight: 700;
+  color: var(--app-accent-deep);
+  font-weight: 800;
 }
 
-.shp-title, .shp-nick {
+.shp-title,
+.shp-nick {
   margin: 0;
   font-size: 1.6rem;
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
 }
 
 .shp-muted {
   margin: 0;
-  color: #94a3b8;
+  color: var(--app-muted);
   line-height: 1.45;
+  font-size: 0.94rem;
 }
 
 .shp-input {
   width: 100%;
   padding: 0.85rem 1rem;
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: #0f172a;
-  color: #fff;
+  border-radius: var(--app-radius-sm);
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-surface);
+  color: var(--app-ink);
   font-size: 1rem;
 }
 
 .shp-btn {
-  padding: 0.85rem 1.25rem;
-  border-radius: 12px;
-  border: none;
-  font-weight: 800;
-  font-size: 1rem;
+  min-height: 46px;
+  padding: 0.8rem 1.25rem;
+  border-radius: var(--app-radius-pill);
+  border: 1px solid var(--app-border-strong);
+  font-weight: 700;
+  font-size: 0.98rem;
   cursor: pointer;
-  background: #334155;
-  color: #fff;
+  background: var(--app-card);
+  color: var(--app-ink);
+}
+
+.shp-btn--sm {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
 }
 
 .shp-btn--primary {
-  background: #4f46e5;
+  background: var(--app-accent-solid);
+  border-color: var(--app-accent-solid);
+  color: #ffffff;
+  box-shadow: var(--app-shadow-btn);
 }
 
 .shp-btn:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .shp-pulse {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.2);
+  background: var(--app-mint-ink);
+  box-shadow: 0 0 0 7px var(--app-mint-bg);
 }
 
 .shp-question-wrap {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  padding: 1rem;
-  max-width: 680px;
+  gap: 0.85rem;
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px));
+  max-width: 760px;
   width: 100%;
   margin: 0 auto;
 }
 
-.shp-q-head {
+.shp-prompt-bar {
+  position: relative;
+  overflow: hidden;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 68px 17px 14px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .shp-q-badge {
+  flex: 0 0 auto;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--app-accent-soft);
+  border: 1px solid var(--app-accent-border);
+  color: var(--app-accent-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
   font-weight: 800;
-  color: #94a3b8;
-}
-
-.shp-timer {
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(99, 102, 241, 0.25);
-  font-weight: 900;
-  font-size: 1.05rem;
-}
-
-.shp-timer.hurry {
-  background: #dc2626;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+  z-index: 1;
 }
 
 .shp-q-text {
-  margin: 0.25rem 0;
-  font-size: 1.22rem;
+  margin: 0;
+  flex: 1;
+  font-size: clamp(1.02rem, 2.5vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
   line-height: 1.35;
+  color: var(--app-ink);
+  position: relative;
+  z-index: 1;
+}
+
+.shp-timer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  color: var(--app-ink);
+  font-weight: 800;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  z-index: 1;
+}
+
+.shp-timer.hurry {
+  background: var(--app-rose-bg);
+  border-color: color-mix(in srgb, var(--app-rose-ink) 38%, transparent);
+  color: var(--app-rose-ink);
 }
 
 .shp-paused-banner {
-  background: rgba(245, 158, 11, 0.22);
-  border: 1px solid #f59e0b;
-  color: #fde68a;
-  padding: 0.6rem 0.85rem;
-  border-radius: 10px;
+  background: var(--app-amber-bg);
+  border: 1px solid color-mix(in srgb, var(--app-amber-ink) 35%, transparent);
+  color: var(--app-amber-ink);
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--app-radius-md);
   text-align: center;
   font-weight: 700;
+  font-size: 0.92rem;
 }
 
 .shp-answers {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.7rem;
-  margin-top: 0.25rem;
+  gap: 10px;
 }
 
 .shp-ans-btn {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 1rem 1.05rem;
-  border-radius: 14px;
-  border: 3px solid transparent;
-  color: #fff;
-  font-size: 1.02rem;
+  gap: 12px;
+  min-height: 68px;
+  padding: 13px 16px;
+  border-radius: var(--app-radius-lg);
+  border: 1.5px solid var(--app-border);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font-size: 1rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.1s ease, opacity 0.15s ease;
+  box-shadow: var(--app-shadow-soft);
+  transition: border-color 0.14s var(--app-ease), background-color 0.14s var(--app-ease), transform 0.12s var(--app-ease), opacity 0.15s ease;
+}
+
+.shp-ans-btn:hover:not(:disabled) {
+  border-color: var(--app-accent-border);
+  background: var(--app-surface);
 }
 
 .shp-ans-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
-.shp-ans-btn.color-0 { background: #dc2626; }
-.shp-ans-btn.color-1 { background: #2563eb; }
-.shp-ans-btn.color-2 { background: #ca8a04; }
-.shp-ans-btn.color-3 { background: #16a34a; }
-
 .shp-ans-btn.selected {
-  border-color: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+  background: var(--app-accent-soft);
+  border: 2px solid var(--app-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 18%, transparent);
 }
 
 .shp-ans-btn.dimmed {
-  opacity: 0.38;
+  opacity: 0.5;
+}
+
+.shp-ans-btn:disabled {
+  cursor: default;
 }
 
 .shp-ans-shape {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: rgba(0, 0, 0, 0.22);
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-muted);
   display: grid;
   place-items: center;
   flex: 0 0 auto;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.shp-ans-btn.color-0 .shp-ans-shape { background: var(--app-brick-bg); color: var(--app-brick-ink); }
+.shp-ans-btn.color-1 .shp-ans-shape { background: var(--app-accent-soft); color: var(--app-accent-deep); }
+.shp-ans-btn.color-2 .shp-ans-shape { background: var(--app-amber-bg); color: var(--app-amber-ink); }
+.shp-ans-btn.color-3 .shp-ans-shape { background: var(--app-mint-bg); color: var(--app-mint-ink); }
+
+.shp-ans-btn.selected .shp-ans-shape {
+  background: var(--app-accent-solid);
+  color: #ffffff;
+}
+
+.shp-ans-text {
+  flex: 1;
+  line-height: 1.3;
 }
 
 .shp-submitted-note {
   text-align: center;
-  color: #cbd5e1;
+  color: var(--app-muted);
   font-weight: 700;
+  font-size: 0.92rem;
   margin: 0.25rem 0 0;
 }
 
 .shp-result-card {
   width: 100%;
   max-width: 440px;
-  border-radius: 24px;
+  border-radius: 20px;
   padding: 2rem 1.5rem;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.85rem;
+  box-shadow: var(--app-shadow-lift);
 }
 
 .shp-result-card.is-correct {
-  background: linear-gradient(160deg, #059669, #047857);
-  box-shadow: 0 18px 45px rgba(5, 150, 105, 0.4);
+  background: var(--app-mint-bg);
+  border: 1.5px solid color-mix(in srgb, var(--app-mint-ink) 38%, transparent);
 }
 
 .shp-result-card.is-wrong {
-  background: linear-gradient(160deg, #334155, #1e293b);
-  border: 2px solid rgba(248, 113, 113, 0.5);
+  background: var(--app-card);
+  border: 1.5px solid color-mix(in srgb, var(--app-rose-ink) 38%, transparent);
+}
+
+.shp-result-card.is-timeout {
+  background: var(--app-card);
+  border: 1.5px solid color-mix(in srgb, var(--app-amber-ink) 38%, transparent);
+}
+
+.shp-result-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+
+.shp-result-card.is-correct .shp-result-icon {
+  background: var(--app-mint-ink);
+  color: #ffffff;
+}
+
+.shp-result-card.is-wrong .shp-result-icon {
+  background: var(--app-rose-bg);
+  color: var(--app-rose-ink);
+}
+
+.shp-result-card.is-timeout .shp-result-icon {
+  background: var(--app-amber-bg);
+  color: var(--app-amber-ink);
 }
 
 .shp-result-title {
   margin: 0;
-  font-size: 2.1rem;
-  font-weight: 900;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.shp-result-card.is-correct .shp-result-title {
+  color: var(--app-mint-ink);
+}
+
+.shp-result-card.is-wrong .shp-result-title,
+.shp-result-card.is-timeout .shp-result-title {
+  color: var(--app-ink);
 }
 
 .shp-run-callout {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   line-height: 1.35;
+  color: var(--app-ink);
+  font-weight: 700;
 }
 
 .shp-run-role {
   margin: 0;
-  padding: 0.55rem 0.9rem;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.24);
-  font-size: 1.05rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 10px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.shp-run-role strong {
+  color: var(--app-ink);
 }
 
 .shp-correct-hint {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--app-muted);
+  font-size: 0.98rem;
+}
+
+.shp-correct-hint strong {
+  color: var(--app-ink);
 }
 </style>

@@ -115,7 +115,13 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Team mode event unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		if err := services.ValidateTeamMode(event, moduleID, teamCfg); err != nil {
+		var extraRoles []models.TeamRole
+		if teamCfg.RoleID != "" {
+			if act, actErr := database.NewTeamsActivityRepository(h.deps.DB).Get(ctx, eventID, teamCfg.SourceModuleID); actErr == nil && act != nil {
+				extraRoles = act.Config.Roles
+			}
+		}
+		if err := services.ValidateTeamModeWithRoles(event, moduleID, teamCfg, extraRoles); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
@@ -765,7 +771,7 @@ func (h *Handler) SubmitSimpleQuizAnswer(w http.ResponseWriter, r *http.Request)
 		}
 		if participantID != "" {
 			if activity, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, sess.TeamSourceModuleID); err == nil {
-				if rights, ok := services.ResolveTeamAnswerRights(activity, participantID, sess.TeamRoleID); ok {
+				if rights, ok := services.ResolveTeamAnswerRightsForModule(activity, moduleID, participantID, sess.TeamRoleID); ok {
 					if !rights.IsResponder {
 						http.Error(w, "Только ответственный за команду может отвечать", http.StatusForbidden)
 						return

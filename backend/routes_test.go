@@ -217,6 +217,8 @@ func TestRouteRoleMatrix(t *testing.T) {
 		"GET /events/{eventID}/modules/{moduleID}/quiz/results",
 		"GET /events/{eventID}/modules/{moduleID}/simple-quiz/state",
 		"POST /events/{eventID}/modules/{moduleID}/teams/role",
+		"GET /events/{eventID}/modules/{moduleID}/supply-hunt/player-scans",
+		"POST /events/{eventID}/modules/{moduleID}/supply-hunt/player-scan",
 		"GET /screensavers",
 		"GET /tracks",
 		"GET /media/{mediaID}/file",

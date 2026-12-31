@@ -131,24 +131,35 @@ func RoleIndex(a *models.TeamsActivity, id string) int {
 	return slices.IndexFunc(a.Config.Roles, func(r models.TeamRole) bool { return r.ID == id })
 }
 func PruneRoleAssignments(a *models.TeamsActivity) {
-	if len(a.RoleAssignments) == 0 {
-		return
-	}
 	teamByParticipant := make(map[string]string, len(a.Entrants))
 	for _, p := range a.Entrants {
 		teamByParticipant[p.ParticipantID] = p.TeamID
 	}
-	kept := a.RoleAssignments[:0]
-	for _, ra := range a.RoleAssignments {
-		if TeamIndex(a, ra.TeamID) < 0 || RoleIndex(a, ra.RoleID) < 0 {
-			continue
+	if len(a.RoleAssignments) > 0 {
+		kept := a.RoleAssignments[:0]
+		for _, ra := range a.RoleAssignments {
+			idx := TeamIndex(a, ra.TeamID)
+			if idx < 0 || a.Teams[idx].Disabled || RoleIndex(a, ra.RoleID) < 0 {
+				continue
+			}
+			if teamByParticipant[ra.ParticipantID] != ra.TeamID {
+				continue
+			}
+			kept = append(kept, ra)
 		}
-		if teamByParticipant[ra.ParticipantID] != ra.TeamID {
-			continue
-		}
-		kept = append(kept, ra)
+		a.RoleAssignments = kept
 	}
-	a.RoleAssignments = kept
+	for modID, byTeam := range a.ModuleResponders {
+		for teamID, pid := range byTeam {
+			idx := TeamIndex(a, teamID)
+			if idx < 0 || a.Teams[idx].Disabled || teamByParticipant[pid] != teamID {
+				delete(byTeam, teamID)
+			}
+		}
+		if len(byTeam) == 0 {
+			delete(a.ModuleResponders, modID)
+		}
+	}
 }
 func SaveTeamsRoles(a *models.TeamsActivity, roles []models.TeamRole) error {
 	if err := ensureEditable(a); err != nil {
@@ -219,6 +230,67 @@ func ReleaseTeamRole(a *models.TeamsActivity, participantID, roleID string) erro
 		filtered = append(filtered, ra)
 	}
 	a.RoleAssignments = filtered
+	return nil
+}
+
+// ClaimModuleResponder assigns participantID as their team's responder for a
+// specific downstream game module (targetModuleID). Unlike Teams-level roles,
+// this does not require pre-configured roles on the Teams activity and works
+// even after the Teams activity has been completed.
+func ClaimModuleResponder(a *models.TeamsActivity, targetModuleID, participantID string) error {
+	if a.Deleted {
+		return teamsError("Teams activity is no longer available")
+	}
+	targetModuleID = strings.TrimSpace(targetModuleID)
+	if targetModuleID == "" || len(targetModuleID) > 120 {
+		return teamsError("Target module is required")
+	}
+	i := entrantIndex(a, participantID)
+	if i < 0 {
+		return teamsError("Enter the activity first")
+	}
+	teamID := a.Entrants[i].TeamID
+	idx := TeamIndex(a, teamID)
+	if teamID == "" || idx < 0 || a.Teams[idx].Disabled {
+		return teamsError("Join a team before claiming a role")
+	}
+	if a.ModuleResponders == nil {
+		a.ModuleResponders = make(map[string]map[string]string)
+	}
+	if a.ModuleResponders[targetModuleID] == nil {
+		a.ModuleResponders[targetModuleID] = make(map[string]string)
+	}
+	a.ModuleResponders[targetModuleID][teamID] = participantID
+	return nil
+}
+
+// ReleaseModuleResponder frees the caller's responder slot for targetModuleID.
+func ReleaseModuleResponder(a *models.TeamsActivity, targetModuleID, participantID string) error {
+	if a.Deleted {
+		return teamsError("Teams activity is no longer available")
+	}
+	targetModuleID = strings.TrimSpace(targetModuleID)
+	if targetModuleID == "" || len(targetModuleID) > 120 {
+		return teamsError("Target module is required")
+	}
+	i := entrantIndex(a, participantID)
+	if i < 0 {
+		return teamsError("Enter the activity first")
+	}
+	teamID := a.Entrants[i].TeamID
+	if teamID == "" || a.ModuleResponders == nil {
+		return nil
+	}
+	byTeam := a.ModuleResponders[targetModuleID]
+	if byTeam == nil {
+		return nil
+	}
+	if byTeam[teamID] == participantID {
+		delete(byTeam, teamID)
+		if len(byTeam) == 0 {
+			delete(a.ModuleResponders, targetModuleID)
+		}
+	}
 	return nil
 }
 func AdminAssignTeamRole(a *models.TeamsActivity, teamID, roleID, participantID string) error {

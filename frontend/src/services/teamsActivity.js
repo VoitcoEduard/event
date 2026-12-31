@@ -25,7 +25,7 @@ export const teamsActivity = {
     })
     if (!response.ok) throw new Error((await response.text()).trim() || `HTTP ${response.status}`)
   },
-  state: (e, m) => request(e, m, 'state'),
+  state: (e, m, targetModuleId = '') => request(e, m, targetModuleId ? `state?moduleId=${encodeURIComponent(targetModuleId)}` : 'state'),
   projector: async (e, m) => {
     const response = await fetch(`${teamsBase(e, m)}/projector`)
     if (!response.ok) throw new Error(await response.text())
@@ -36,6 +36,8 @@ export const teamsActivity = {
   choose: (e, m, teamId) => request(e, m, 'choose', { teamId }),
   claimRole: (e, m, roleId) => request(e, m, 'role', { roleId, action: 'claim' }),
   releaseRole: (e, m, roleId) => request(e, m, 'role', { roleId, action: 'release' }),
+  claimModuleResponder: (e, m, targetModuleId) => request(e, m, 'role', { targetModuleId, action: 'claim' }),
+  releaseModuleResponder: (e, m, targetModuleId) => request(e, m, 'role', { targetModuleId, action: 'release' }),
   action: async (e, m, body) => {
     if (['award', 'undo'].includes(body.action) && !body.requestId) body.requestId = newUUID()
     try { return await request(e, m, 'actions', body, true) }

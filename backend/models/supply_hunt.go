@@ -56,6 +56,7 @@ type SupplyHuntScan struct {
 	OriginalWord string    `json:"originalWord,omitempty"`
 	PrintPage    int       `json:"printPage,omitempty"`
 	PrintSlot    string    `json:"printSlot,omitempty"`
+	ScannedBy    string    `json:"scannedBy,omitempty"`
 	CreatedAt    time.Time `json:"createdAt"`
 	// Recipients snapshots the team's members in team mode at scan time so
 	// published points can credit every member, not just the team row.

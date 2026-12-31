@@ -132,6 +132,10 @@ type publicTeamAward struct {
 }
 
 func publicTeamsState(a *models.TeamsActivity, userID string, total float64) map[string]any {
+	return publicTeamsStateForModule(a, userID, total, "")
+}
+
+func publicTeamsStateForModule(a *models.TeamsActivity, userID string, total float64, targetModuleID string) map[string]any {
 	roles := a.Config.Roles
 	if roles == nil {
 		roles = []models.TeamRole{}
@@ -195,11 +199,13 @@ func publicTeamsState(a *models.TeamsActivity, userID string, total float64) map
 	joined := false
 	teamID := ""
 	myRoleID := ""
+	myName := ""
 	for _, p := range a.Entrants {
 		if p.ParticipantID == userID {
 			joined = true
 			teamID = p.TeamID
 			myRoleID = roleByParticipant[p.ParticipantID]
+			myName = p.Name
 		}
 	}
 	unassigned := []publicTeamsMember{}
@@ -208,7 +214,20 @@ func publicTeamsState(a *models.TeamsActivity, userID string, total float64) map
 			unassigned = append(unassigned, publicTeamsMember{Name: p.Name, IsMe: userID != "" && p.ParticipantID == userID})
 		}
 	}
-	return map[string]any{"initialized": true, "eventId": a.EventID, "moduleId": a.ModuleID, "name": a.Name, "status": a.Status, "revision": a.Revision, "method": a.Config.Method, "roles": roles, "teams": teams, "awards": awards, "unassigned": unassigned, "joined": joined, "myTeamId": teamID, "myRoleId": myRoleID, "myPoints": scores[userID], "totalPoints": total, "entrantCount": len(a.Entrants), "finishedAt": a.FinishedAt}
+	out := map[string]any{"initialized": true, "eventId": a.EventID, "moduleId": a.ModuleID, "name": a.Name, "status": a.Status, "revision": a.Revision, "method": a.Config.Method, "roles": roles, "teams": teams, "awards": awards, "unassigned": unassigned, "joined": joined, "myTeamId": teamID, "myRoleId": myRoleID, "myName": myName, "myPoints": scores[userID], "totalPoints": total, "entrantCount": len(a.Entrants), "finishedAt": a.FinishedAt}
+	if targetModuleID = strings.TrimSpace(targetModuleID); targetModuleID != "" {
+		responderName := ""
+		isModuleResponder := false
+		if teamID != "" && a.ModuleResponders != nil {
+			if holderID := a.ModuleResponders[targetModuleID][teamID]; holderID != "" && entrantTeamByID[holderID] == teamID {
+				responderName = entrantNameByID[holderID]
+				isModuleResponder = userID != "" && holderID == userID
+			}
+		}
+		out["isModuleResponder"] = isModuleResponder
+		out["moduleResponderName"] = responderName
+	}
+	return out
 }
 func (h *Handler) GetTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	module, err := h.teamsModule(r)
@@ -236,7 +255,7 @@ func (h *Handler) GetTeamsActivity(w http.ResponseWriter, r *http.Request) {
 		}
 		total = scores.PlayerTotal(userID)
 	}
-	writeJSON(w, publicTeamsState(a, userID, total))
+	writeJSON(w, publicTeamsStateForModule(a, userID, total, r.URL.Query().Get("moduleId")))
 }
 func quizPresentationFromModule(module *models.Module) *models.QuizPresentation {
 	if module == nil || module.Data == nil {
@@ -456,8 +475,9 @@ func (h *Handler) ClaimTeamsRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		RoleID string `json:"roleId"`
-		Action string `json:"action"`
+		RoleID         string `json:"roleId"`
+		TargetModuleID string `json:"targetModuleId"`
+		Action         string `json:"action"`
 	}
 	if err := decodeJSON(w, r, &input); err != nil {
 		http.Error(w, err.Error(), 400)
@@ -477,18 +497,36 @@ func (h *Handler) ClaimTeamsRole(w http.ResponseWriter, r *http.Request) {
 		teamsFailure(w, &services.TeamsError{Message: "Unknown role action"})
 		return
 	}
-	a, err := h.teamsService().Mutate(r.Context(), e, m, func(a *models.TeamsActivity) error {
-		if action == "release" {
-			return services.ReleaseTeamRole(a, id, input.RoleID)
+	roleID := strings.TrimSpace(input.RoleID)
+	targetModuleID := strings.TrimSpace(input.TargetModuleID)
+	if targetModuleID != "" && roleID == "" {
+		if _, err := h.deps.Modules.Get(r.Context(), e, targetModuleID); err != nil {
+			teamsFailure(w, err)
+			return
 		}
-		return services.ClaimTeamRole(a, id, input.RoleID)
+	}
+	a, err := h.teamsService().Mutate(r.Context(), e, m, func(a *models.TeamsActivity) error {
+		if targetModuleID != "" && roleID == "" {
+			if action == "release" {
+				return services.ReleaseModuleResponder(a, targetModuleID, id)
+			}
+			return services.ClaimModuleResponder(a, targetModuleID, id)
+		}
+		if action == "release" {
+			return services.ReleaseTeamRole(a, id, roleID)
+		}
+		return services.ClaimTeamRole(a, id, roleID)
 	})
 	if err != nil {
 		teamsFailure(w, err)
 		return
 	}
 	h.teamsChanged(a)
-	h.GetTeamsActivity(w, r)
+	total := 0.0
+	if scores, err := database.LoadEventScores(r.Context(), h.deps.DB, e); err == nil {
+		total = scores.PlayerTotal(id)
+	}
+	writeJSON(w, publicTeamsStateForModule(a, id, total, targetModuleID))
 }
 
 type teamsAction struct {
@@ -616,6 +654,9 @@ func (h *Handler) TeamsActivityAction(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		teamsFailure(w, err)
 		return
+	}
+	if input.Action == "save_roles" || input.Action == "configure" {
+		_ = h.deps.Modules.UpdateData(r.Context(), e, m, map[string]any{"teamsConfig": a.Config})
 	}
 	if input.Action == "start" || input.Action == "reopen" || input.Action == "complete" {
 		active := input.Action != "complete"

@@ -155,7 +155,13 @@ func (h *Handler) StartQuiz(w http.ResponseWriter, r *http.Request) {
 			questions = qData.Questions
 			autoAdvance = qData.AutoAdvance
 			teamCfg, _ = services.ParseTeamMode(mod.Data)
-			if err := services.ValidateTeamMode(event, moduleID, teamCfg); err != nil {
+			var extraRoles []models.TeamRole
+			if teamCfg.Enabled() && teamCfg.RoleID != "" && h.deps.DB != nil {
+				if act, actErr := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), eventID, teamCfg.SourceModuleID); actErr == nil && act != nil {
+					extraRoles = act.Config.Roles
+				}
+			}
+			if err := services.ValidateTeamModeWithRoles(event, moduleID, teamCfg, extraRoles); err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}

@@ -1003,8 +1003,10 @@
     "editor_enable": "Răspund echipele",
     "editor_source": "Modul sursă cu echipe",
     "editor_role": "Rolul de răspunzător",
-    "editor_no_sources": "Adaugă mai întâi un modul de echipe anterior în acest eveniment — echipele și rolurile lui sunt reutilizate aici.",
-    "editor_no_roles": "Modulul sursă nu are încă roluri. Adaugă rolul de răspunzător în setările modulului sursă."
+    "editor_role_module_default": "Răspunzător propriu în acest modul (ales de jucători)",
+    "editor_role_module_help": "Nu este necesar să creezi roluri în prealabil în modulul de echipe — membrii echipei aleg răspunzătorul direct în acest joc.",
+    "editor_no_sources": "Adaugă mai întâi un modul de echipe anterior în acest eveniment — echipele lui sunt reutilizate aici.",
+    "editor_no_roles": "Modulul sursă nu are încă roluri. Poți folosi răspunzătorul propriu al jocului sau poți adăuga roluri mai târziu."
   },
   "teams_module": {
     "participant_count": "{count} participanți | {count} participant | {count} participanți",

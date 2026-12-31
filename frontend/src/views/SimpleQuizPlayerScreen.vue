@@ -176,7 +176,7 @@ const draft = ref('')
 const me = ref(null)
 const teamSourceModuleId = ref('')
 const teamRoleId = ref('')
-const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId)
+const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
 const leaderboard = ref([])
 const revealedAnswers = ref([])
 

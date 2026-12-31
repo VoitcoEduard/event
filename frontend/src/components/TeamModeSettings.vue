@@ -16,9 +16,10 @@
       <div class="setting-field">
         <label for="team-mode-role">{{ $t('team_mode.editor_role') }}</label>
         <select id="team-mode-role" class="setting-select" :value="modelValue.roleId" @change="setRole($event.target.value)">
+          <option value="">{{ $t('team_mode.editor_role_module_default') }}</option>
           <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
         </select>
-        <p v-if="!roles.length" class="setting-help">{{ $t('team_mode.editor_no_roles') }}</p>
+        <p class="setting-help">{{ $t('team_mode.editor_role_module_help') }}</p>
       </div>
     </template>
     <p v-else-if="!sources.length" class="setting-help">{{ $t('team_mode.editor_no_sources') }}</p>
@@ -47,14 +48,11 @@ function toggle(checked) {
     return
   }
   const source = props.sources[0]
-  const firstRole = source?.data?.teamsConfig?.roles?.find((r) => r?.id)
-  emit('update:modelValue', { sourceModuleId: source?.id || '', roleId: firstRole?.id || '' })
+  emit('update:modelValue', { sourceModuleId: source?.id || '', roleId: '' })
 }
 
 function setSource(sourceModuleId) {
-  const source = props.sources.find((m) => String(m.id) === String(sourceModuleId))
-  const firstRole = source?.data?.teamsConfig?.roles?.find((r) => r?.id)
-  emit('update:modelValue', { sourceModuleId, roleId: firstRole?.id || '' })
+  emit('update:modelValue', { sourceModuleId, roleId: '' })
 }
 
 function setRole(roleId) {

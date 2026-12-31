@@ -796,11 +796,25 @@ func (h *QuizHub) prepareTeamRights(client *Client) {
 	if err != nil {
 		return
 	}
-	if rights, ok := services.ResolveTeamAnswerRights(activity, client.PlayerID, roleID); ok {
+	if rights, ok := services.ResolveTeamAnswerRightsForModule(activity, client.ModuleID, client.PlayerID, roleID); ok {
 		r := rights
 		client.teamRights = &r
 	}
 	client.teamRightsResolved = true
+}
+
+// SetSessionTeamMode updates team mode on an existing session (e.g. while in
+// lobby before starting) so newly submitted answers follow the updated setting.
+func (h *QuizHub) SetSessionTeamMode(moduleID string, cfg services.TeamModeConfig) {
+	if h == nil || moduleID == "" {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if s := h.sessions[moduleID]; s != nil {
+		s.TeamSourceModuleID = cfg.SourceModuleID
+		s.TeamRoleID = cfg.RoleID
+	}
 }
 
 func (h *QuizHub) saveQuizResults(session *models.QuizSession) error {
