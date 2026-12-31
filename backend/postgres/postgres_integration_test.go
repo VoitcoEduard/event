@@ -68,7 +68,7 @@ func TestMigrationsAndConstraints(t *testing.T) {
 		t.Fatalf("ready: %v", err)
 	}
 	v, target, err := store.Versions(ctx)
-	if err != nil || v != 2 || target != 2 {
+	if err != nil || v != 3 || target != 3 {
 		t.Fatalf("versions %d/%d: %v", v, target, err)
 	}
 

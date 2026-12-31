@@ -43,7 +43,7 @@ type ParticipantRelink struct {
 }
 
 type RelinkClaimResult struct {
-	Participant           *models.Participant
+	Participant            *models.Participant
 	UpdatedTeamsActivities []*models.TeamsActivity
 }
 
