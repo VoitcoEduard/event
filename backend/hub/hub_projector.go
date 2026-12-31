@@ -59,8 +59,8 @@ func (h *QuizHub) processProjectorJoin(client *Client, msg ClientMessage) {
 				"players":        s.Players, "answerCounts": s.AnswerCounts,
 				"answeredCount":   len(s.AnsweredPlayerIDs),
 				"questionWindows": s.QuestionWindows, "startTime": s.StartTime,
-				"autoAdvance":        s.AutoAdvance,
-				"paused":             s.Paused, "pausedRemainingMs": s.PausedRemainingMs,
+				"autoAdvance": s.AutoAdvance,
+				"paused":      s.Paused, "pausedRemainingMs": s.PausedRemainingMs,
 				"teamSourceModuleId": s.TeamSourceModuleID, "teamRoleId": s.TeamRoleID,
 			},
 		})
