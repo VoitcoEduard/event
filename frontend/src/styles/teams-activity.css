@@ -383,6 +383,93 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   border-radius:50%;
   background:var(--team-color)
 }
+.teams-prep{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:14px 20px;
+  flex-wrap:wrap
+}
+.team-stepper{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap
+}
+.team-stepper button{
+  width:36px;
+  height:36px;
+  min-height:36px;
+  border-radius:50%;
+  padding:0;
+  font-size:18px;
+  line-height:1
+}
+.team-stepper-label{
+  font-weight:700
+}
+.team-stepper-count{
+  font-size:22px;
+  font-weight:800;
+  min-width:30px;
+  text-align:center;
+  font-variant-numeric:tabular-nums
+}
+.teams-method-seg{
+  display:flex
+}
+.teams-method-seg button{
+  border-radius:0
+}
+.teams-method-seg button:first-child{
+  border-radius:var(--app-radius-sm) 0 0 var(--app-radius-sm)
+}
+.teams-method-seg button:last-child{
+  border-radius:0 var(--app-radius-sm) var(--app-radius-sm) 0
+}
+.teams-method-seg button.on{
+  background:var(--admin-primary-solid, var(--app-accent-solid));
+  border-color:var(--admin-primary-solid, var(--app-accent-solid));
+  color:#ffffff;
+  font-weight:700
+}
+.team-dot-btn{
+  display:inline-block;
+  width:20px;
+  height:20px;
+  min-height:20px;
+  border-radius:50%;
+  padding:0;
+  border:2px solid var(--app-border-strong);
+  vertical-align:-3px
+}
+.team-switch{
+  padding:4px;
+  border:0;
+  background:transparent;
+  min-height:0;
+  flex:none
+}
+.team-card--off{
+  opacity:.55
+}
+.team-palette{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin:10px 0 2px
+}
+.team-swatch{
+  width:24px;
+  height:24px;
+  min-height:24px;
+  border-radius:50%;
+  padding:0
+}
+.team-swatch.sel{
+  outline:3px solid var(--app-accent);
+  outline-offset:1px
+}
 .team-score{
   font-size:clamp(28px,7vw,42px);
   line-height:1;

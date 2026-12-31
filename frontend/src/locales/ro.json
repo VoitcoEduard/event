@@ -1041,7 +1041,7 @@
     "manual": "Administratorul repartizează",
     "team_count": "Numărul de echipe",
     "target_size": "Mărimea dorită a echipei",
-    "random_help": "Alege numărul de echipe sau mărimea dorită înainte de repartizare. Repartizările existente se păstrează dacă nu redistribui toți participanții.",
+    "random_help": "Echipele se adaugă ca carduri pe ecranul de pregătire: participanții se repartizează pe cardurile activate. Repartizările existente se păstrează dacă nu redistribui toți participanții.",
     "capacity": "Numărul maxim de membri (0 = fără limită)",
     "presets": "Punctaje rapide, separate prin virgulă",
     "full_points_help": "Fiecare membru primește întregul punctaj acordat echipei.",
@@ -1081,7 +1081,7 @@
     "reversed": "Corectare / anulat",
     "undo": "Anulează punctajul",
     "team_name": "Numele echipei",
-    "team_color": "Culoarea echipei",
+    "team_color": "Culoarea echipei „{name}”",
     "save": "Salvează",
     "edit": "Editează",
     "delete": "Șterge",
@@ -1160,7 +1160,14 @@
     "presentation_status_question": "Întrebare",
     "presentation_status_answer": "Răspuns afișat",
     "config_locked_live": "Configurarea echipelor este blocată cât timp activitatea este live sau finalizată. Poți actualiza în continuare prezentarea de quiz.",
-    "presentation_saved_config_locked": "Activitatea a început deja: prezentarea a fost salvată, iar configurarea echipelor a rămas neschimbată."
+    "presentation_saved_config_locked": "Activitatea a început deja: prezentarea a fost salvată, iar configurarea echipelor a rămas neschimbată.",
+    "team_auto_name": "Echipa {n}",
+    "teams_count_label": "Echipe",
+    "teams_enabled_hint": "{enabled} în joc ≈ câte {per} pers.",
+    "team_disabled": "Dezactivată",
+    "team_toggle": "Activează sau dezactivează echipa „{name}”",
+    "add_team": "Adaugă echipa",
+    "remove_team": "Elimină ultima echipă"
   },
   "admin_shell": {
     "brand": "Studio Jocuri",

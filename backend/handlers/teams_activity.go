@@ -179,11 +179,7 @@ func publicTeamsState(a *models.TeamsActivity, userID string, total float64) map
 				IsMe:       userID != "" && holderID == userID,
 			})
 		}
-		cap := row.Capacity
-		if cap == 0 {
-			cap = a.Config.Capacity
-		}
-		teams = append(teams, publicTeamsRow{row.ActivityTeam, row.Score, row.Rank, members, roleSlots, cap > 0 && len(members) >= cap})
+		teams = append(teams, publicTeamsRow{row.ActivityTeam, row.Score, row.Rank, members, roleSlots, false})
 	}
 	awards := []publicTeamAward{}
 	for _, award := range a.Awards {

@@ -13,12 +13,7 @@
         <option value="manual">{{ $t('teams_module.manual') }}</option>
       </select>
     </label>
-    <div v-if="modelValue.method === 'random'" class="config-grid">
-      <label>{{ $t('teams_module.team_count') }}<input type="number" min="0" max="200" :value="modelValue.teamCount" @input="update('teamCount', Number($event.target.value))" /></label>
-      <label>{{ $t('teams_module.target_size') }}<input type="number" min="0" :value="modelValue.targetSize" @input="update('targetSize', Number($event.target.value))" /></label>
-    </div>
     <p v-if="modelValue.method === 'random'" class="hint">{{ $t('teams_module.random_help') }}</p>
-    <label>{{ $t('teams_module.capacity') }}<input type="number" min="0" :value="modelValue.capacity" @input="update('capacity', Number($event.target.value))" /></label>
     <label>{{ $t('teams_module.presets') }}<input :value="modelValue.presets.join(', ')" @change="update('presets', $event.target.value.split(',').map(value => Number(value.trim())))" /></label>
     <p class="hint">{{ $t('teams_module.full_points_help') }}</p>
     <div class="roles-config">
@@ -60,10 +55,7 @@ const props = defineProps({ modelValue: { type: Object, required: true }, source
 const emit = defineEmits(['update:modelValue'])
 const roles = computed(() => Array.isArray(props.modelValue.roles) ? props.modelValue.roles : [])
 function update(key, value) {
-  const next = { ...props.modelValue, [key]: value }
-  if (key === 'teamCount' && value > 0) next.targetSize = 0
-  if (key === 'targetSize' && value > 0) next.teamCount = 0
-  emit('update:modelValue', next)
+  emit('update:modelValue', { ...props.modelValue, [key]: value })
 }
 function addRole() {
   if (roles.value.length >= 20) return

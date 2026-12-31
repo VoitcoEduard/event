@@ -95,10 +95,6 @@ func TestTeamsAwardsKeepOriginalRecipients(t *testing.T) {
 func TestTeamsRosterRules(t *testing.T) {
 	a := fixtureTeams()
 	a.Teams[0].Capacity = 2
-	if AssignTeamsEntrant(a, "cara", "blue", true) == nil {
-		t.Fatal("capacity bypass")
-	}
-	mustTeams(t, AssignTeamsEntrant(a, "bob", "", true))
 	mustTeams(t, AssignTeamsEntrant(a, "cara", "blue", true))
 	if AssignTeamsEntrant(a, "other", "blue", true) == nil {
 		t.Fatal("nonentrant assigned")
@@ -165,8 +161,9 @@ func TestTeamsRandomBalancedAndCapacity(t *testing.T) {
 	a.Config.Method = "random"
 	a.Config.TeamCount = 2
 	a.Config.Capacity = 1
-	if DistributeTeams(a, true) == nil {
-		t.Fatal("insufficient capacity accepted")
+	mustTeams(t, DistributeTeams(a, true))
+	if len(a.Teams) != 2 {
+		t.Fatalf("expected existing 2 teams, got %d", len(a.Teams))
 	}
 }
 func TestTeamsReuseOnlyEntrantsEarnAndTies(t *testing.T) {
@@ -238,7 +235,7 @@ func (s *memoryTeamsStore) CompareAndSwap(_ context.Context, a *models.TeamsActi
 	s.a = cloneActivity(a)
 	return true, nil
 }
-func TestTeamsConcurrentCapacityAndAwards(t *testing.T) {
+func TestTeamsConcurrentAssignAndAwards(t *testing.T) {
 	a := fixtureTeams()
 	a.Entrants[0].TeamID = ""
 	a.Entrants[1].TeamID = ""
@@ -263,8 +260,8 @@ func TestTeamsConcurrentCapacityAndAwards(t *testing.T) {
 			n++
 		}
 	}
-	if n != 1 {
-		t.Fatalf("last slot accepted %d people", n)
+	if n != 2 {
+		t.Fatalf("concurrent assigns accepted %d people, want 2 (no capacity ceiling)", n)
 	}
 	_, err := service.Mutate(context.Background(), "event", "relay", func(a *models.TeamsActivity) error { return TransitionTeams(a, "start") })
 	mustTeams(t, err)
@@ -387,7 +384,7 @@ func TestTeamsAwardCannotCommitAfterCompletion(t *testing.T) {
 		t.Fatal("completion lost")
 	}
 }
-func TestTeamsTargetSizeAddsTeamsWithoutMovingAssignedPeople(t *testing.T) {
+func TestTeamsTargetSizeSeedsCardsWithoutMovingAssignedPeople(t *testing.T) {
 	a := NewTeamsActivity("e", "m", "", models.TeamsConfig{Method: "random", TargetSize: 2})
 	for i := 0; i < 4; i++ {
 		mustTeams(t, AddTeamsEntrant(a, models.TeamsEntrant{ParticipantID: fmt.Sprint(i)}))
@@ -396,8 +393,10 @@ func TestTeamsTargetSizeAddsTeamsWithoutMovingAssignedPeople(t *testing.T) {
 	first := a.Entrants[0].TeamID
 	mustTeams(t, AddTeamsEntrant(a, models.TeamsEntrant{ParticipantID: "late"}))
 	mustTeams(t, DistributeTeams(a, false))
-	if len(a.Teams) != 3 || a.Entrants[0].TeamID != first {
-		t.Fatal("target size growth moved an existing member or ignored new team count")
+	// Cards on screen are the source of truth: target size only seeds the
+	// first cards, later arrivals join the existing enabled teams.
+	if len(a.Teams) != 2 || a.Entrants[0].TeamID != first || a.Entrants[4].TeamID == "" {
+		t.Fatal("target size seeding moved an existing member, ignored a new entrant, or grew cards unasked")
 	}
 }
 
@@ -522,5 +521,89 @@ func TestSetTeamsPresentationLifecycleAndBounds(t *testing.T) {
 	}
 	if SetTeamsPresentation(a, "question", 0, 3) == nil {
 		t.Fatal("allowed showing slide on completed activity")
+	}
+}
+
+func TestTeamsDistributeUsesEnabledCards(t *testing.T) {
+	a := NewTeamsActivity("e", "m", "", models.TeamsConfig{Method: "random", TeamCount: 2})
+	a.Teams = []models.ActivityTeam{
+		{ID: "one", Name: "One", Color: "#111111"},
+		{ID: "two", Name: "Two", Color: "#222222"},
+		{ID: "three", Name: "Three", Color: "#333333"},
+		{ID: "off", Name: "Off", Color: "#444444", Disabled: true},
+	}
+	for i := 0; i < 7; i++ {
+		mustTeams(t, AddTeamsEntrant(a, models.TeamsEntrant{ParticipantID: fmt.Sprint(i), Name: fmt.Sprint(i)}))
+	}
+	mustTeams(t, DistributeTeams(a, false))
+	if len(a.Teams) != 4 {
+		t.Fatalf("expected prepared cards untouched, got %d teams", len(a.Teams))
+	}
+	counts := map[string]int{}
+	for _, p := range a.Entrants {
+		if p.TeamID == "" {
+			t.Fatal("entrant left unassigned")
+		}
+		if p.TeamID == "off" {
+			t.Fatal("entrant assigned to disabled team")
+		}
+		counts[p.TeamID]++
+	}
+	for _, id := range []string{"one", "two", "three"} {
+		if counts[id] < 2 || counts[id] > 3 {
+			t.Fatalf("unbalanced across enabled cards: %v", counts)
+		}
+	}
+	if AssignTeamsEntrant(a, "0", "off", false) == nil {
+		t.Fatal("assign to disabled team accepted")
+	}
+}
+
+func TestTeamsDistributeAutoCreatesOnlyWhenNoEnabledCards(t *testing.T) {
+	a := NewTeamsActivity("e", "m", "", models.TeamsConfig{Method: "random", TeamCount: 2})
+	for i := 0; i < 3; i++ {
+		mustTeams(t, AddTeamsEntrant(a, models.TeamsEntrant{ParticipantID: fmt.Sprint(i)}))
+	}
+	mustTeams(t, DistributeTeams(a, false))
+	if len(a.Teams) != 2 {
+		t.Fatalf("expected 2 auto-created teams, got %d", len(a.Teams))
+	}
+
+	b := NewTeamsActivity("e", "m", "", models.TeamsConfig{Method: "random"})
+	mustTeams(t, AddTeamsEntrant(b, models.TeamsEntrant{ParticipantID: "x"}))
+	if DistributeTeams(b, false) == nil {
+		t.Fatal("distribution without any team or requested count accepted")
+	}
+	if TransitionTeams(b, "start") == nil {
+		t.Fatal("start without enabled teams accepted")
+	}
+}
+
+func TestSaveActivityTeamAutoColorNameAndDisable(t *testing.T) {
+	a := fixtureTeams()
+	mustTeams(t, SaveActivityTeam(a, models.ActivityTeam{ID: "green"}))
+	green := a.Teams[TeamIndex(a, "green")]
+	if green.Name == "" {
+		t.Fatal("auto name missing for new team")
+	}
+	if green.Color != teamColors[2] {
+		t.Fatalf("auto color = %q, want next palette color %q", green.Color, teamColors[2])
+	}
+
+	mustTeams(t, SaveActivityTeam(a, models.ActivityTeam{ID: "blue", Name: "Blue", Color: "#3B82F6", Disabled: true}))
+	for _, p := range a.Entrants {
+		if p.TeamID == "blue" {
+			t.Fatal("member kept in disabled team")
+		}
+	}
+	mustTeams(t, SaveActivityTeam(a, models.ActivityTeam{ID: "blue", Name: "Blue", Color: "#3B82F6"}))
+	mustTeams(t, AssignTeamsEntrant(a, "anna", "blue", false))
+
+	mustTeams(t, TransitionTeams(a, "start"))
+	if SaveActivityTeam(a, models.ActivityTeam{ID: "blue", Name: "Blue", Color: "#3B82F6", Disabled: true}) == nil {
+		t.Fatal("disabling a team during live activity accepted")
+	}
+	if a.Teams[TeamIndex(a, "blue")].Disabled {
+		t.Fatal("live team became disabled")
 	}
 }

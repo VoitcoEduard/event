@@ -143,10 +143,12 @@ describe('Teams interfaces', () => {
     await nextTick(); expect(wrapper.find('.player-choice').exists()).toBe(false)
     expect(wrapper.findAll('button').some(button => button.text() === 'Leave this team')).toBe(false)
   })
-  it('configuration makes team count and target size mutually exclusive', async () => {
+  it('configuration no longer asks for team count, target size, or capacity', async () => {
     wrapper = mount(TeamsConfigFields, { props: { modelValue: { sourceModuleId: '', method: 'random', teamCount: 0, targetSize: 4, capacity: 0, presets: [1, 5, 10], roles: [] } }, global: { plugins: await plugins() } })
-    await wrapper.findAll('input[type=number]')[0].setValue('3')
-    expect(wrapper.emitted('update:modelValue')[0][0]).toMatchObject({ teamCount: 3, targetSize: 0 })
+    expect(wrapper.findAll('input[type=number]')).toHaveLength(0)
+    const methodSelect = wrapper.findAll('select')[1]
+    await methodSelect.setValue('manual')
+    expect(wrapper.emitted('update:modelValue')[0][0]).toMatchObject({ method: 'manual' })
   })
   it('player sees team roles, holder names, and can claim or release immediately', async () => {
     wrapper = mount(TeamsPlayerScreen, { global: { plugins: await plugins() } })

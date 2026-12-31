@@ -301,36 +301,25 @@ func AddTeamsEntrant(a *models.TeamsActivity, p models.TeamsEntrant) error {
 	}
 	p.TeamID = ""
 	for _, source := range a.SourceMembers {
-		if source.ParticipantID == p.ParticipantID && TeamIndex(a, source.TeamID) >= 0 {
-			p.TeamID = source.TeamID
-			break
+		if source.ParticipantID != p.ParticipantID {
+			continue
 		}
-	}
-	if p.TeamID != "" && !teamHasRoom(a, p.TeamID, "") {
-		p.TeamID = ""
+		if idx := TeamIndex(a, source.TeamID); idx >= 0 && !a.Teams[idx].Disabled {
+			p.TeamID = source.TeamID
+		}
+		break
 	}
 	a.Entrants = append(a.Entrants, p)
 	return nil
 }
-func teamHasRoom(a *models.TeamsActivity, teamID, except string) bool {
-	i := TeamIndex(a, teamID)
-	if i < 0 {
-		return false
-	}
-	capacity := a.Teams[i].Capacity
-	if capacity == 0 {
-		capacity = a.Config.Capacity
-	}
-	if capacity == 0 {
-		return true
-	}
-	count := 0
-	for _, p := range a.Entrants {
-		if p.TeamID == teamID && p.ParticipantID != except {
-			count++
+func enabledTeamIndexes(a *models.TeamsActivity) []int {
+	indexes := []int{}
+	for i, t := range a.Teams {
+		if !t.Disabled {
+			indexes = append(indexes, i)
 		}
 	}
-	return count < capacity
+	return indexes
 }
 func AssignTeamsEntrant(a *models.TeamsActivity, participantID, teamID string, self bool) error {
 	if err := ensureEditable(a); err != nil {
@@ -344,11 +333,12 @@ func AssignTeamsEntrant(a *models.TeamsActivity, participantID, teamID string, s
 		return teamsError("Enter the activity first")
 	}
 	if teamID != "" {
-		if TeamIndex(a, teamID) < 0 {
+		idx := TeamIndex(a, teamID)
+		if idx < 0 {
 			return teamsError("Team not found in this activity")
 		}
-		if !teamHasRoom(a, teamID, participantID) {
-			return teamsError("This team is full")
+		if a.Teams[idx].Disabled {
+			return teamsError("This team is turned off")
 		}
 	}
 	a.Entrants[i].TeamID = teamID
@@ -363,8 +353,23 @@ func SaveActivityTeam(a *models.TeamsActivity, t models.ActivityTeam) error {
 		return err
 	}
 	t.Name = strings.TrimSpace(t.Name)
-	if t.Name == "" || len(t.Name) > 120 || t.Capacity < 0 {
-		return teamsError("Provide a team name and a nonnegative capacity")
+	i := TeamIndex(a, t.ID)
+	isNew := i < 0
+	if t.Name == "" {
+		if !isNew {
+			return teamsError("Provide a team name")
+		}
+		t.Name = fmt.Sprintf("Team %d", len(a.Teams)+1)
+	}
+	if len(t.Name) > 120 {
+		return teamsError("Provide a team name")
+	}
+	if t.Color == "" {
+		if isNew {
+			t.Color = teamColors[len(a.Teams)%len(teamColors)]
+		} else {
+			t.Color = a.Teams[i].Color
+		}
 	}
 	if len(t.Color) != 7 || t.Color[0] != '#' {
 		return teamsError("Use a hex team color")
@@ -374,24 +379,25 @@ func SaveActivityTeam(a *models.TeamsActivity, t models.ActivityTeam) error {
 			return teamsError("Use a hex team color")
 		}
 	}
-	i := TeamIndex(a, t.ID)
-	capacity := t.Capacity
-	if capacity == 0 {
-		capacity = a.Config.Capacity
-	}
-	count := 0
-	for _, p := range a.Entrants {
-		if p.TeamID == t.ID {
-			count++
+	wasDisabled := false
+	if !isNew {
+		wasDisabled = a.Teams[i].Disabled
+		if t.Disabled && !wasDisabled && a.Status != "setup" {
+			return teamsError("Teams can be turned off only during setup")
 		}
-	}
-	if capacity > 0 && count > capacity {
-		return teamsError("Capacity is smaller than the current roster")
 	}
 	if i >= 0 {
 		a.Teams[i] = t
 	} else {
 		a.Teams = append(a.Teams, t)
+	}
+	if !isNew && t.Disabled && !wasDisabled {
+		for j := range a.Entrants {
+			if a.Entrants[j].TeamID == t.ID {
+				a.Entrants[j].TeamID = ""
+			}
+		}
+		PruneRoleAssignments(a)
 	}
 	return nil
 }
@@ -424,29 +430,38 @@ func DistributeTeams(a *models.TeamsActivity, reshuffle bool) error {
 	if a.Config.Method != "random" {
 		return teamsError("Choose random formation first")
 	}
-	if a.Config.TeamCount == 0 && a.Config.TargetSize == 0 {
-		return teamsError("Choose a team count or target team size first")
-	}
 	if len(a.Entrants) == 0 {
 		return teamsError("No participants have entered")
 	}
-	count := a.Config.TeamCount
-	if count == 0 {
-		count = (len(a.Entrants) + a.Config.TargetSize - 1) / a.Config.TargetSize
+	// The team cards on screen are the source of truth: distribution always
+	// targets the enabled cards exactly as they are. The configured count
+	// only auto-creates cards when the admin has enabled none yet.
+	enabled := enabledTeamIndexes(a)
+	if len(enabled) == 0 {
+		count := a.Config.TeamCount
+		if count == 0 && a.Config.TargetSize > 0 {
+			count = (len(a.Entrants) + a.Config.TargetSize - 1) / a.Config.TargetSize
+		}
+		if count == 0 {
+			return teamsError("Create or enable at least one team first")
+		}
+		if count > 200 {
+			return teamsError("Use at most 200 teams")
+		}
+		for len(enabled) < count {
+			i := len(a.Teams)
+			a.Teams = append(a.Teams, models.ActivityTeam{ID: utils.NewID(), Name: fmt.Sprintf("Team %d", i+1), Color: teamColors[i%len(teamColors)]})
+			enabled = append(enabled, i)
+		}
 	}
-	if count > 200 {
-		return teamsError("Use at most 200 teams")
+	enabledSet := make(map[string]bool, len(enabled))
+	for _, i := range enabled {
+		enabledSet[a.Teams[i].ID] = true
 	}
-	if len(a.Teams) > count {
-		return teamsError("Delete extra teams or increase the requested team count before distributing")
-	}
-	for i := len(a.Teams); i < count; i++ {
-		a.Teams = append(a.Teams, models.ActivityTeam{ID: utils.NewID(), Name: fmt.Sprintf("Team %d", i+1), Color: teamColors[i%len(teamColors)], Capacity: a.Config.Capacity})
-	}
-	counts := make(map[string]int)
+	counts := make(map[string]int, len(enabled))
 	pending := []int{}
 	for i, p := range a.Entrants {
-		if reshuffle || p.TeamID == "" {
+		if reshuffle || !enabledSet[p.TeamID] {
 			pending = append(pending, i)
 		} else {
 			counts[p.TeamID]++
@@ -454,21 +469,11 @@ func DistributeTeams(a *models.TeamsActivity, reshuffle bool) error {
 	}
 	rand.Shuffle(len(pending), func(i, j int) { pending[i], pending[j] = pending[j], pending[i] })
 	for _, i := range pending {
-		best := -1
-		for j, t := range a.Teams {
-			cap := t.Capacity
-			if cap == 0 {
-				cap = a.Config.Capacity
-			}
-			if cap > 0 && counts[t.ID] >= cap {
-				continue
-			}
-			if best < 0 || counts[t.ID] < counts[a.Teams[best].ID] {
+		best := enabled[0]
+		for _, j := range enabled[1:] {
+			if counts[a.Teams[j].ID] < counts[a.Teams[best].ID] {
 				best = j
 			}
-		}
-		if best < 0 {
-			return teamsError("Team capacity is insufficient; increase capacity or add teams")
 		}
 		id := a.Teams[best].ID
 		a.Entrants[i].TeamID = id
@@ -486,8 +491,8 @@ func TransitionTeams(a *models.TeamsActivity, action string) error {
 		if a.Status != "setup" {
 			return teamsError("Only setup activities can start")
 		}
-		if len(a.Teams) == 0 {
-			return teamsError("Create teams before starting")
+		if len(enabledTeamIndexes(a)) == 0 {
+			return teamsError("Create or enable at least one team before starting")
 		}
 		a.Status = "live"
 	case "complete":
@@ -569,8 +574,12 @@ func AwardTeam(a *models.TeamsActivity, award models.TeamAward) error {
 	if a.Status != "live" {
 		return teamsError("Awards require a live activity")
 	}
-	if TeamIndex(a, award.TeamID) < 0 {
+	idx := TeamIndex(a, award.TeamID)
+	if idx < 0 {
 		return teamsError("Team not found in this activity")
+	}
+	if a.Teams[idx].Disabled {
+		return teamsError("This team is turned off")
 	}
 	if award.Points == 0 || award.Points > 1000000 || award.Points < -1000000 {
 		return teamsError("Use nonzero whole points up to 1000000")

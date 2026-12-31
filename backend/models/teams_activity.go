@@ -34,6 +34,10 @@ type ActivityTeam struct {
 	Name     string `json:"name"`
 	Color    string `json:"color"`
 	Capacity int    `json:"capacity"`
+	// Disabled teams stay in the prepared list (name and color preserved)
+	// but take no part in distribution, player choice or standings.
+	// Zero value means enabled, so stored teams stay enabled after deploy.
+	Disabled bool `json:"disabled,omitempty"`
 }
 
 type TeamsEntrant struct {
@@ -147,6 +151,9 @@ func (a *TeamsActivity) Standings() []TeamsStanding {
 	totals, _ := a.Scores()
 	rows := []TeamsStanding{}
 	for _, team := range a.Teams {
+		if team.Disabled {
+			continue
+		}
 		row := TeamsStanding{ActivityTeam: team, Score: totals[team.ID], Members: []TeamsEntrant{}}
 		for _, member := range a.Entrants {
 			if member.TeamID == team.ID {

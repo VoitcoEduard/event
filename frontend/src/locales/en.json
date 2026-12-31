@@ -1041,7 +1041,7 @@
     "manual": "Admin assigns",
     "team_count": "Number of teams",
     "target_size": "Target team size",
-    "random_help": "Choose a team count or target size before distributing entrants. Existing assignments are preserved unless you reshuffle everyone.",
+    "random_help": "Teams are added as cards on the preparation screen: entrants are distributed across the enabled cards. Existing assignments are preserved unless you reshuffle everyone.",
     "capacity": "Maximum members per team (0 = no limit)",
     "presets": "Award presets, separated by commas",
     "full_points_help": "Each member receives the full team award.",
@@ -1081,7 +1081,7 @@
     "reversed": "Correction / undone",
     "undo": "Undo award",
     "team_name": "Team name",
-    "team_color": "Team color",
+    "team_color": "Color of team “{name}”",
     "save": "Save",
     "edit": "Edit",
     "delete": "Delete",
@@ -1160,7 +1160,14 @@
     "presentation_status_question": "Question",
     "presentation_status_answer": "Answer revealed",
     "config_locked_live": "Team setup is locked while the activity is live or completed. You can still update the quiz presentation.",
-    "presentation_saved_config_locked": "Activity already started; presentation was saved while team setup remained unchanged."
+    "presentation_saved_config_locked": "Activity already started; presentation was saved while team setup remained unchanged.",
+    "team_auto_name": "Team {n}",
+    "teams_count_label": "Teams",
+    "teams_enabled_hint": "{enabled} in play ≈ {per} per team",
+    "team_disabled": "Turned off",
+    "team_toggle": "Turn team “{name}” on or off",
+    "add_team": "Add team",
+    "remove_team": "Remove last team"
   },
   "admin_shell": {
     "brand": "Quiz Studio",
