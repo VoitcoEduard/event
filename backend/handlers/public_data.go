@@ -7,7 +7,7 @@ import (
 )
 
 func publicModule(module models.Module) models.Module {
-	if module.Type != models.ModuleTypeSimpleQuiz && module.Type != models.ModuleTypeQuiz && module.Type != models.ModuleTypeWrongPictures {
+	if module.Type != models.ModuleTypeSimpleQuiz && module.Type != models.ModuleTypeQuiz && module.Type != models.ModuleTypeWrongPictures && module.Type != models.ModuleTypeTeams {
 		return module
 	}
 	data, err := json.Marshal(module.Data)
@@ -20,12 +20,13 @@ func publicModule(module models.Module) models.Module {
 		module.Data = nil
 		return module
 	}
-	delete(filtered, "judgeToken")
-	if module.Type == models.ModuleTypeSimpleQuiz {
-		delete(filtered, "questions")
-	} else {
-		delete(filtered, "questions")
+	if module.Type == models.ModuleTypeTeams {
+		delete(filtered, "quizPresentation")
+		module.Data = filtered
+		return module
 	}
+	delete(filtered, "judgeToken")
+	delete(filtered, "questions")
 	module.Data = filtered
 	return module
 }

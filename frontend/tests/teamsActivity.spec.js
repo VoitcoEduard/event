@@ -9,9 +9,9 @@ import { clearDialogQueue, resolveActiveDialog, useDialog } from '../src/composa
 import TeamsAdminScreen from '../src/views/TeamsAdminScreen.vue'
 import TeamsPlayerScreen from '../src/views/TeamsPlayerScreen.vue'
 import TeamsConfigFields from '../src/components/TeamsConfigFields.vue'
-const harness = vi.hoisted(() => ({ data: null, action: vi.fn(), setVisibility: vi.fn(), join: vi.fn(), choose: vi.fn() }))
+const harness = vi.hoisted(() => ({ data: null, action: vi.fn(), setVisibility: vi.fn(), join: vi.fn(), choose: vi.fn(), claimRole: vi.fn(), releaseRole: vi.fn() }))
 vi.mock('../src/composables/useTeamsActivity', () => ({ useTeamsActivity: () => harness.data }))
-vi.mock('../src/services/teamsActivity', () => ({ teamsActivity: { setVisibility: (...args) => harness.setVisibility(...args), action: (...args) => harness.action(...args), join: (...args) => harness.join(...args), choose: (...args) => harness.choose(...args) } }))
+vi.mock('../src/services/teamsActivity', () => ({ teamsActivity: { setVisibility: (...args) => harness.setVisibility(...args), action: (...args) => harness.action(...args), join: (...args) => harness.join(...args), choose: (...args) => harness.choose(...args), claimRole: (...args) => harness.claimRole(...args), releaseRole: (...args) => harness.releaseRole(...args) } }))
 const module = { id: 'relay', name: 'Relay', type: 'teams', isActive: true, data: {} }
 function activity(status = 'live') { return { id: 'a', status, config: { method: 'choice', sourceModuleId: '', teamCount: 0, targetSize: 0, capacity: 0, presets: [20] }, teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', capacity: 0 }], entrants: [{ participantId: 'anna', name: 'Anna', teamId: 'blue' }], awards: [], sourceMembers: [] } }
 let wrapper
@@ -144,8 +144,76 @@ describe('Teams interfaces', () => {
     expect(wrapper.findAll('button').some(button => button.text() === 'Leave this team')).toBe(false)
   })
   it('configuration makes team count and target size mutually exclusive', async () => {
-    wrapper = mount(TeamsConfigFields, { props: { modelValue: { sourceModuleId: '', method: 'random', teamCount: 0, targetSize: 4, capacity: 0, presets: [1, 5, 10] } }, global: { plugins: await plugins() } })
+    wrapper = mount(TeamsConfigFields, { props: { modelValue: { sourceModuleId: '', method: 'random', teamCount: 0, targetSize: 4, capacity: 0, presets: [1, 5, 10], roles: [] } }, global: { plugins: await plugins() } })
     await wrapper.findAll('input[type=number]')[0].setValue('3')
     expect(wrapper.emitted('update:modelValue')[0][0]).toMatchObject({ teamCount: 3, targetSize: 0 })
+  })
+  it('player sees team roles, holder names, and can claim or release immediately', async () => {
+    wrapper = mount(TeamsPlayerScreen, { global: { plugins: await plugins() } })
+    const initialState = {
+      initialized: true,
+      name: 'Relay',
+      status: 'live',
+      joined: true,
+      myTeamId: 'blue',
+      myRoleId: 'responder',
+      myPoints: 0,
+      totalPoints: 0,
+      roles: [
+        { id: 'responder', name: 'Responder', description: 'Speak the team answer' },
+        { id: 'checker', name: 'Checker', description: 'Verify details before submitting' }
+      ],
+      teams: [{
+        id: 'blue',
+        name: 'Blue',
+        color: '#3B82F6',
+        score: 0,
+        members: [
+          { name: 'Anna', roleId: 'responder', roleName: 'Responder', isMe: true },
+          { name: 'Bob', roleId: 'checker', roleName: 'Checker', isMe: false }
+        ],
+        roleSlots: [
+          { roleId: 'responder', holderName: 'Anna', isMe: true },
+          { roleId: 'checker', holderName: 'Bob', isMe: false }
+        ]
+      }],
+      awards: []
+    }
+    harness.data.state.value = initialState
+    await nextTick()
+    expect(wrapper.text()).toContain('Your role: Responder')
+    expect(wrapper.text()).toContain('Speak the team answer')
+    expect(wrapper.text()).toContain('Claimed by Bob')
+    expect(wrapper.text()).toContain('Verify details before submitting')
+
+    harness.claimRole.mockResolvedValueOnce({ ...initialState, myRoleId: 'checker' })
+    const checkerCard = wrapper.findAll('.role-card')[1]
+    await checkerCard.find('button').trigger('click')
+    await flushPromises()
+    expect(harness.claimRole).toHaveBeenCalledWith('event', 'relay', 'checker')
+
+    harness.releaseRole.mockResolvedValueOnce({ ...initialState, myRoleId: '' })
+    const responderCard = wrapper.findAll('.role-card')[0]
+    await responderCard.find('button').trigger('click')
+    await flushPromises()
+    expect(harness.releaseRole).toHaveBeenCalledWith('event', 'relay', 'responder')
+  })
+  it('admin can assign and reset team roles without changing primary header action', async () => {
+    const live = activity('live')
+    live.config.roles = [
+      { id: 'responder', name: 'Responder', description: 'Answers' },
+      { id: 'checker', name: 'Checker', description: 'Checks' }
+    ]
+    live.entrants.push({ participantId: 'bob', name: 'Bob', teamId: 'blue' })
+    live.roleAssignments = [{ teamId: 'blue', roleId: 'responder', participantId: 'anna' }]
+    harness.data.state.value = { activity: live, participants: [] }
+    wrapper = mount(TeamsActivityAdmin, { props: { eventId: 'event', module, modules: [module] }, global: { plugins: await plugins() } })
+    await nextTick()
+    expect(wrapper.findAll('.teams-header button.primary')).toHaveLength(1)
+    const roleSelects = wrapper.findAll('.admin-team-role-row select')
+    expect(roleSelects).toHaveLength(2)
+    await roleSelects[1].setValue('bob')
+    await flushPromises()
+    expect(harness.action).toHaveBeenCalledWith('event', 'relay', { action: 'assign_role', teamId: 'blue', roleId: 'checker', participantId: 'bob' })
   })
 })

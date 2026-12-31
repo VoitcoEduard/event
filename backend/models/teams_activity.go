@@ -6,13 +6,27 @@ import (
 	"time"
 )
 
+type TeamRole struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+}
+
+type TeamRoleAssignment struct {
+	TeamID        string    `json:"teamId"`
+	RoleID        string    `json:"roleId"`
+	ParticipantID string    `json:"participantId"`
+	AssignedAt    time.Time `json:"assignedAt"`
+}
+
 type TeamsConfig struct {
-	SourceModuleID string `json:"sourceModuleId"`
-	Method         string `json:"method"`
-	TeamCount      int    `json:"teamCount"`
-	TargetSize     int    `json:"targetSize"`
-	Capacity       int    `json:"capacity"`
-	Presets        []int  `json:"presets"`
+	SourceModuleID string     `json:"sourceModuleId"`
+	Method         string     `json:"method"`
+	TeamCount      int        `json:"teamCount"`
+	TargetSize     int        `json:"targetSize"`
+	Capacity       int        `json:"capacity"`
+	Presets        []int      `json:"presets"`
+	Roles          []TeamRole `json:"roles,omitempty"`
 }
 
 type ActivityTeam struct {
@@ -40,22 +54,52 @@ type TeamAward struct {
 	ReversesID string    `json:"reversesId,omitempty"`
 }
 
+type TeamsPresentationState struct {
+	View          string `json:"view"`
+	QuestionIndex int    `json:"questionIndex"`
+}
+
+type PresentationQuestion struct {
+	ID                 string              `json:"id"`
+	Type               string              `json:"type"`
+	Text               string              `json:"text"`
+	Answers            []string            `json:"answers,omitempty"`
+	CorrectIndex       int                 `json:"correctIndex"`
+	CorrectIndices     []int               `json:"correctIndices,omitempty"`
+	CorrectValue       float64             `json:"correctValue,omitempty"`
+	RangeConfig        *RangeConfig        `json:"rangeConfig,omitempty"`
+	ImageID            *string             `json:"imageId,omitempty"`
+	ImageAlt           string              `json:"imageAlt,omitempty"`
+	ImageOptions       []ImageOption       `json:"imageOptions,omitempty"`
+	WrongPictureConfig *WrongPictureConfig `json:"wrongPictureConfig,omitempty"`
+	CorrectNumber      int                 `json:"correctNumber,omitempty"`
+	CorrectAnswerText  string              `json:"correctAnswerText,omitempty"`
+}
+
+type QuizPresentation struct {
+	TemplateID string                 `json:"templateId,omitempty"`
+	Title      string                 `json:"title,omitempty"`
+	Questions  []PresentationQuestion `json:"questions"`
+}
+
 type TeamsActivity struct {
-	ID            string         `json:"id"`
-	EventID       string         `json:"eventId"`
-	ModuleID      string         `json:"moduleId"`
-	Name          string         `json:"name"`
-	Status        string         `json:"status"`
-	Revision      int64          `json:"revision"`
-	Config        TeamsConfig    `json:"config"`
-	Teams         []ActivityTeam `json:"teams"`
-	Entrants      []TeamsEntrant `json:"entrants"`
-	SourceMembers []TeamsEntrant `json:"sourceMembers"`
-	Awards        []TeamAward    `json:"awards"`
-	CreatedAt     time.Time      `json:"createdAt"`
-	UpdatedAt     time.Time      `json:"updatedAt"`
-	FinishedAt    *time.Time     `json:"finishedAt,omitempty"`
-	Deleted       bool           `json:"-"`
+	ID              string                  `json:"id"`
+	EventID         string                  `json:"eventId"`
+	ModuleID        string                  `json:"moduleId"`
+	Name            string                  `json:"name"`
+	Status          string                  `json:"status"`
+	Revision        int64                   `json:"revision"`
+	Config          TeamsConfig             `json:"config"`
+	Teams           []ActivityTeam          `json:"teams"`
+	Entrants        []TeamsEntrant          `json:"entrants"`
+	SourceMembers   []TeamsEntrant          `json:"sourceMembers"`
+	Awards          []TeamAward             `json:"awards"`
+	RoleAssignments []TeamRoleAssignment    `json:"roleAssignments,omitempty"`
+	Presentation    *TeamsPresentationState `json:"presentation,omitempty"`
+	CreatedAt       time.Time               `json:"createdAt"`
+	UpdatedAt       time.Time               `json:"updatedAt"`
+	FinishedAt      *time.Time              `json:"finishedAt,omitempty"`
+	Deleted         bool                    `json:"-"`
 }
 
 func (a *TeamsActivity) Scores() (map[string]int, map[string]int) {

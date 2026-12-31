@@ -515,6 +515,184 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
 .player-team h2{
   font-size:32px
 }
+.player-active-role{
+  display:inline-flex;
+  align-items:center;
+  margin:8px auto 0;
+  padding:6px 14px;
+  border-radius:999px;
+  background:var(--app-accent-soft);
+  color:var(--app-accent-deep, var(--app-accent));
+  font-size:14px;
+  font-weight:700
+}
+.roster-person-name{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap
+}
+.roster-you-tag{
+  font-size:12px;
+  font-weight:700;
+  color:var(--app-muted)
+}
+.member-role-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:3px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  background:var(--app-surface);
+  border:1px solid var(--app-border-strong);
+  color:var(--app-ink);
+  flex-shrink:0
+}
+.member-role-pill.is-me{
+  background:var(--app-accent-soft);
+  border-color:color-mix(in srgb, var(--app-accent) 45%, transparent);
+  color:var(--app-accent-deep, var(--app-accent))
+}
+.player-roles-head{
+  margin-bottom:14px
+}
+.player-roles-head p{
+  margin:4px 0 0
+}
+.team-roles-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));
+  gap:14px
+}
+.role-card{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:16px;
+  border-radius:var(--app-radius-sm);
+  border:1px solid var(--app-border-strong);
+  background:var(--app-surface);
+  transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease
+}
+.role-card.is-mine{
+  background:var(--app-accent-soft);
+  border-color:var(--app-accent);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--app-accent) 45%, transparent)
+}
+.role-card-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap
+}
+.role-card-top h3{
+  margin:0;
+  font-size:17px;
+  font-weight:800;
+  color:var(--app-ink);
+  overflow-wrap:anywhere
+}
+.role-status-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  max-width:100%;
+  overflow-wrap:anywhere
+}
+.role-status-badge.is-mine{
+  background:var(--app-accent-solid);
+  color:#ffffff
+}
+.role-status-badge.is-taken{
+  background:var(--app-amber-bg);
+  color:var(--app-amber-ink)
+}
+.role-status-badge.is-open{
+  background:var(--app-mint-bg);
+  color:var(--app-mint-ink)
+}
+.role-description{
+  margin:0;
+  font-size:14px;
+  line-height:1.45;
+  color:var(--app-muted);
+  overflow-wrap:anywhere
+}
+.role-card-actions{
+  margin-top:auto;
+  padding-top:4px
+}
+.role-card-actions button{
+  width:100%
+}
+.admin-roles-editor{
+  display:grid;
+  gap:10px;
+  margin-top:12px
+}
+.admin-role-editor-row{
+  display:flex;
+  gap:10px;
+  align-items:flex-start
+}
+.admin-role-editor-inputs{
+  flex:1 1 auto;
+  min-width:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
+  gap:8px
+}
+.admin-team-roles{
+  margin:14px 0 18px;
+  padding-top:12px;
+  border-top:1px solid var(--admin-border, var(--app-border))
+}
+.admin-team-roles h3{
+  margin:0 0 8px;
+  font-size:13px;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--admin-text-muted, var(--app-muted))
+}
+.admin-team-role-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:6px 0
+}
+.admin-role-label{
+  font-size:13.5px;
+  font-weight:700;
+  overflow-wrap:anywhere;
+  min-width:0
+}
+.admin-team-role-row select{
+  max-width:58%;
+  font-size:12.5px;
+  padding:7px
+}
+@media(max-width:600px){
+  .admin-role-editor-row,
+  .admin-team-role-row{
+    flex-direction:column;
+    align-items:stretch
+  }
+  .admin-role-editor-inputs{
+    grid-template-columns:1fr
+  }
+  .admin-team-role-row select{
+    max-width:none;
+    width:100%;
+    min-block-size:44px;
+    font-size:16px
+  }
+}
 .player-stats{
   display:grid;
   grid-template-columns:repeat(3,1fr);
@@ -724,6 +902,86 @@ html[data-admin-appearance="true"] .teams-admin .teams-notice{
   .entrant-row select{
     min-block-size:44px
   }
+}
+.teams-presentation-panel{
+  display:grid;
+  gap:14px
+}
+.presentation-panel-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap
+}
+.presentation-panel-status{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap
+}
+.presentation-state-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:12.5px;
+  font-weight:700;
+  background:var(--admin-surface-subtle, var(--app-surface));
+  color:var(--admin-text-muted, var(--app-muted));
+  border:1px solid var(--admin-border, var(--app-border))
+}
+.presentation-state-pill.question{
+  background:var(--admin-info-soft, rgba(37,99,235,.12));
+  color:var(--admin-primary, var(--app-accent));
+  border-color:color-mix(in srgb, var(--admin-primary, var(--app-accent)) 35%, transparent)
+}
+.presentation-state-pill.answer{
+  background:var(--admin-success-soft, var(--app-mint-bg));
+  color:var(--admin-success, var(--app-mint-ink));
+  border-color:color-mix(in srgb, var(--admin-success, var(--app-mint-ink)) 35%, transparent)
+}
+.presentation-slide-select{
+  min-width:220px;
+  max-width:360px
+}
+.presentation-preview-card{
+  padding:14px 16px;
+  border-radius:var(--admin-radius-sm, var(--app-radius-sm));
+  background:var(--admin-surface-subtle, var(--app-surface));
+  border:1px solid var(--admin-border, var(--app-border));
+  display:grid;
+  gap:8px
+}
+.presentation-preview-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap
+}
+.presentation-slide-counter{
+  font-size:13px;
+  font-weight:700;
+  color:var(--admin-text-muted, var(--app-muted));
+  font-variant-numeric:tabular-nums
+}
+.presentation-answer-hint{
+  font-size:13.5px;
+  color:var(--admin-success, var(--app-mint-ink));
+  background:var(--admin-success-soft, var(--app-mint-bg));
+  padding:4px 10px;
+  border-radius:999px
+}
+.presentation-preview-text{
+  margin:0;
+  font-size:16px;
+  font-weight:600;
+  color:var(--admin-text, var(--app-ink));
+  overflow-wrap:anywhere
+}
+.presentation-controls{
+  justify-content:space-between
 }
 @media(prefers-reduced-motion:reduce){
   .teams-celebration{

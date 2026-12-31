@@ -46,10 +46,17 @@ func (h *Handler) teamsService() *services.TeamsActivityService {
 	return &services.TeamsActivityService{Store: database.NewTeamsActivityRepository(h.deps.DB)}
 }
 func (h *Handler) teamsChanged(a *models.TeamsActivity) {
+	h.teamsChangedScoped(a, "all")
+}
+func (h *Handler) teamsChangedScoped(a *models.TeamsActivity, scope string) {
 	invalidateEventCache(a.EventID)
-	notifyTeamsSubscribers(a.EventID, a.ModuleID, a.Revision)
+	notifyTeamsSubscribersScoped(a.EventID, a.ModuleID, a.Revision, scope)
 	if h.deps.QuizHub != nil {
-		h.deps.QuizHub.BroadcastToEvent(a.EventID, hub.ServerMessage{Type: "teams:changed", Payload: map[string]any{"eventId": a.EventID, "moduleId": a.ModuleID, "revision": a.Revision}})
+		payload := map[string]any{"eventId": a.EventID, "moduleId": a.ModuleID, "revision": a.Revision}
+		if scope != "" && scope != "all" {
+			payload["scope"] = scope
+		}
+		h.deps.QuizHub.BroadcastToEvent(a.EventID, hub.ServerMessage{Type: "teams:changed", Payload: payload})
 	}
 }
 
@@ -96,14 +103,23 @@ func (h *Handler) resolveTeamsParticipant(ctx context.Context, eventID, userID, 
 }
 
 type publicTeamsMember struct {
-	Name string `json:"name"`
+	Name     string `json:"name"`
+	RoleID   string `json:"roleId,omitempty"`
+	RoleName string `json:"roleName,omitempty"`
+	IsMe     bool   `json:"isMe,omitempty"`
+}
+type publicTeamRoleSlot struct {
+	RoleID     string `json:"roleId"`
+	HolderName string `json:"holderName,omitempty"`
+	IsMe       bool   `json:"isMe,omitempty"`
 }
 type publicTeamsRow struct {
 	models.ActivityTeam
-	Score   int                 `json:"score"`
-	Rank    int                 `json:"rank"`
-	Members []publicTeamsMember `json:"members"`
-	Full    bool                `json:"full"`
+	Score     int                  `json:"score"`
+	Rank      int                  `json:"rank"`
+	Members   []publicTeamsMember  `json:"members"`
+	RoleSlots []publicTeamRoleSlot `json:"roleSlots"`
+	Full      bool                 `json:"full"`
 }
 type publicTeamAward struct {
 	ID         string    `json:"id"`
@@ -116,17 +132,58 @@ type publicTeamAward struct {
 }
 
 func publicTeamsState(a *models.TeamsActivity, userID string, total float64) map[string]any {
+	roles := a.Config.Roles
+	if roles == nil {
+		roles = []models.TeamRole{}
+	}
+	roleNameByID := make(map[string]string, len(roles))
+	for _, role := range roles {
+		roleNameByID[role.ID] = role.Name
+	}
+	entrantNameByID := make(map[string]string, len(a.Entrants))
+	entrantTeamByID := make(map[string]string, len(a.Entrants))
+	for _, p := range a.Entrants {
+		entrantNameByID[p.ParticipantID] = p.Name
+		entrantTeamByID[p.ParticipantID] = p.TeamID
+	}
+	roleByParticipant := make(map[string]string, len(a.RoleAssignments))
+	holderByTeamRole := make(map[string]map[string]string)
+	for _, ra := range a.RoleAssignments {
+		if roleNameByID[ra.RoleID] == "" || entrantTeamByID[ra.ParticipantID] != ra.TeamID {
+			continue
+		}
+		roleByParticipant[ra.ParticipantID] = ra.RoleID
+		if holderByTeamRole[ra.TeamID] == nil {
+			holderByTeamRole[ra.TeamID] = make(map[string]string)
+		}
+		holderByTeamRole[ra.TeamID][ra.RoleID] = ra.ParticipantID
+	}
 	teams := []publicTeamsRow{}
 	for _, row := range a.Standings() {
 		members := []publicTeamsMember{}
 		for _, p := range row.Members {
-			members = append(members, publicTeamsMember{p.Name})
+			roleID := roleByParticipant[p.ParticipantID]
+			members = append(members, publicTeamsMember{
+				Name:     p.Name,
+				RoleID:   roleID,
+				RoleName: roleNameByID[roleID],
+				IsMe:     userID != "" && p.ParticipantID == userID,
+			})
+		}
+		roleSlots := make([]publicTeamRoleSlot, 0, len(roles))
+		for _, role := range roles {
+			holderID := holderByTeamRole[row.ID][role.ID]
+			roleSlots = append(roleSlots, publicTeamRoleSlot{
+				RoleID:     role.ID,
+				HolderName: entrantNameByID[holderID],
+				IsMe:       userID != "" && holderID == userID,
+			})
 		}
 		cap := row.Capacity
 		if cap == 0 {
 			cap = a.Config.Capacity
 		}
-		teams = append(teams, publicTeamsRow{row.ActivityTeam, row.Score, row.Rank, members, cap > 0 && len(members) >= cap})
+		teams = append(teams, publicTeamsRow{row.ActivityTeam, row.Score, row.Rank, members, roleSlots, cap > 0 && len(members) >= cap})
 	}
 	awards := []publicTeamAward{}
 	for _, award := range a.Awards {
@@ -141,19 +198,21 @@ func publicTeamsState(a *models.TeamsActivity, userID string, total float64) map
 	_, scores := a.Scores()
 	joined := false
 	teamID := ""
+	myRoleID := ""
 	for _, p := range a.Entrants {
 		if p.ParticipantID == userID {
 			joined = true
 			teamID = p.TeamID
+			myRoleID = roleByParticipant[p.ParticipantID]
 		}
 	}
 	unassigned := []publicTeamsMember{}
 	for _, p := range a.Entrants {
 		if p.TeamID == "" {
-			unassigned = append(unassigned, publicTeamsMember{p.Name})
+			unassigned = append(unassigned, publicTeamsMember{Name: p.Name, IsMe: userID != "" && p.ParticipantID == userID})
 		}
 	}
-	return map[string]any{"initialized": true, "eventId": a.EventID, "moduleId": a.ModuleID, "name": a.Name, "status": a.Status, "revision": a.Revision, "method": a.Config.Method, "teams": teams, "awards": awards, "unassigned": unassigned, "joined": joined, "myTeamId": teamID, "myPoints": scores[userID], "totalPoints": total, "entrantCount": len(a.Entrants), "finishedAt": a.FinishedAt}
+	return map[string]any{"initialized": true, "eventId": a.EventID, "moduleId": a.ModuleID, "name": a.Name, "status": a.Status, "revision": a.Revision, "method": a.Config.Method, "roles": roles, "teams": teams, "awards": awards, "unassigned": unassigned, "joined": joined, "myTeamId": teamID, "myRoleId": myRoleID, "myPoints": scores[userID], "totalPoints": total, "entrantCount": len(a.Entrants), "finishedAt": a.FinishedAt}
 }
 func (h *Handler) GetTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	module, err := h.teamsModule(r)
@@ -164,7 +223,7 @@ func (h *Handler) GetTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	e, m := teamsIDs(r)
 	a, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), e, m)
 	if errors.Is(err, database.ErrNotFound) {
-		writeJSON(w, map[string]any{"initialized": false, "name": module.Name, "teams": []any{}, "awards": []any{}})
+		writeJSON(w, map[string]any{"initialized": false, "name": module.Name, "roles": []any{}, "teams": []any{}, "awards": []any{}})
 		return
 	}
 	if err != nil {
@@ -183,6 +242,121 @@ func (h *Handler) GetTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, publicTeamsState(a, userID, total))
 }
+func quizPresentationFromModule(module *models.Module) *models.QuizPresentation {
+	if module == nil || module.Data == nil {
+		return nil
+	}
+	raw, ok := module.Data["quizPresentation"]
+	if !ok || raw == nil {
+		return nil
+	}
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return nil
+	}
+	var qp models.QuizPresentation
+	if err := json.Unmarshal(encoded, &qp); err != nil {
+		return nil
+	}
+	if len(qp.Questions) == 0 {
+		return nil
+	}
+	return &qp
+}
+
+type publicPresentationSlide struct {
+	ID                 string                     `json:"id"`
+	Type               string                     `json:"type"`
+	Text               string                     `json:"text"`
+	Answers            []string                   `json:"answers,omitempty"`
+	CorrectIndex       *int                       `json:"correctIndex,omitempty"`
+	CorrectIndices     []int                      `json:"correctIndices,omitempty"`
+	CorrectValue       *float64                   `json:"correctValue,omitempty"`
+	RangeConfig        *models.RangeConfig        `json:"rangeConfig,omitempty"`
+	ImageID            *string                    `json:"imageId,omitempty"`
+	ImageAlt           string                     `json:"imageAlt,omitempty"`
+	ImageOptions       []models.ImageOption       `json:"imageOptions,omitempty"`
+	WrongPictureConfig *models.WrongPictureConfig `json:"wrongPictureConfig,omitempty"`
+	CorrectNumber      *int                       `json:"correctNumber,omitempty"`
+	CorrectAnswerText  string                     `json:"correctAnswerText,omitempty"`
+}
+
+func projectorPresentationPayload(a *models.TeamsActivity, qp *models.QuizPresentation) map[string]any {
+	if qp == nil || len(qp.Questions) == 0 {
+		return nil
+	}
+	view := "teams"
+	idx := 0
+	if a != nil && a.Presentation != nil {
+		switch a.Presentation.View {
+		case "question", "answer", "teams":
+			view = a.Presentation.View
+		}
+		idx = a.Presentation.QuestionIndex
+	}
+	if idx < 0 {
+		idx = 0
+	}
+	if idx >= len(qp.Questions) {
+		idx = len(qp.Questions) - 1
+	}
+	payload := map[string]any{
+		"title":          qp.Title,
+		"view":           view,
+		"questionIndex":  idx,
+		"totalQuestions": len(qp.Questions),
+	}
+	if view == "question" || view == "answer" {
+		q := qp.Questions[idx]
+		slide := publicPresentationSlide{
+			ID:           q.ID,
+			Type:         q.Type,
+			Text:         q.Text,
+			Answers:      q.Answers,
+			RangeConfig:  q.RangeConfig,
+			ImageID:      q.ImageID,
+			ImageAlt:     q.ImageAlt,
+			ImageOptions: q.ImageOptions,
+		}
+		if view == "answer" {
+			correctIndex := q.CorrectIndex
+			slide.CorrectIndex = &correctIndex
+			slide.CorrectIndices = q.CorrectIndices
+			correctValue := q.CorrectValue
+			slide.CorrectValue = &correctValue
+			correctNumber := q.CorrectNumber
+			slide.CorrectNumber = &correctNumber
+			slide.CorrectAnswerText = q.CorrectAnswerText
+			slide.WrongPictureConfig = q.WrongPictureConfig
+		}
+		payload["slide"] = slide
+	}
+	return payload
+}
+
+func (h *Handler) GetTeamsActivityProjector(w http.ResponseWriter, r *http.Request) {
+	module, err := h.teamsModule(r)
+	if err != nil {
+		teamsFailure(w, err)
+		return
+	}
+	e, m := teamsIDs(r)
+	a, err := database.NewTeamsActivityRepository(h.deps.DB).Get(r.Context(), e, m)
+	if errors.Is(err, database.ErrNotFound) {
+		writeJSON(w, map[string]any{"initialized": false, "name": module.Name, "roles": []any{}, "teams": []any{}, "awards": []any{}})
+		return
+	}
+	if err != nil {
+		teamsFailure(w, err)
+		return
+	}
+	state := publicTeamsState(a, "", 0)
+	if pres := projectorPresentationPayload(a, quizPresentationFromModule(module)); pres != nil {
+		state["presentation"] = pres
+	}
+	writeJSON(w, state)
+}
+
 func (h *Handler) GetTeamsActivityAdmin(w http.ResponseWriter, r *http.Request) {
 	module, err := h.teamsModule(r)
 	if err != nil {
@@ -203,7 +377,12 @@ func (h *Handler) GetTeamsActivityAdmin(w http.ResponseWriter, r *http.Request) 
 	if a != nil && a.ID == "" {
 		a = nil
 	}
-	writeJSON(w, map[string]any{"activity": a, "module": module, "participants": people})
+	writeJSON(w, map[string]any{
+		"activity":         a,
+		"module":           module,
+		"participants":     people,
+		"quizPresentation": quizPresentationFromModule(module),
+	})
 }
 func (h *Handler) JoinTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	if _, err := h.teamsModule(r); err != nil {
@@ -275,6 +454,46 @@ func (h *Handler) ChooseTeamsActivity(w http.ResponseWriter, r *http.Request) {
 	h.teamsChanged(a)
 	h.GetTeamsActivity(w, r)
 }
+func (h *Handler) ClaimTeamsRole(w http.ResponseWriter, r *http.Request) {
+	if _, err := h.teamsModule(r); err != nil {
+		teamsFailure(w, err)
+		return
+	}
+	var input struct {
+		RoleID string `json:"roleId"`
+		Action string `json:"action"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	e, m := teamsIDs(r)
+	id := r.Header.Get("X-Teams-Player")
+	if id == "" {
+		http.Error(w, "Device identity required", 403)
+		return
+	}
+	action := strings.TrimSpace(input.Action)
+	if action == "" {
+		action = "claim"
+	}
+	if action != "claim" && action != "release" {
+		teamsFailure(w, &services.TeamsError{Message: "Unknown role action"})
+		return
+	}
+	a, err := h.teamsService().Mutate(r.Context(), e, m, func(a *models.TeamsActivity) error {
+		if action == "release" {
+			return services.ReleaseTeamRole(a, id, input.RoleID)
+		}
+		return services.ClaimTeamRole(a, id, input.RoleID)
+	})
+	if err != nil {
+		teamsFailure(w, err)
+		return
+	}
+	h.teamsChanged(a)
+	h.GetTeamsActivity(w, r)
+}
 
 type teamsAction struct {
 	Action        string              `json:"action"`
@@ -282,11 +501,15 @@ type teamsAction struct {
 	Team          models.ActivityTeam `json:"team"`
 	TeamID        string              `json:"teamId"`
 	ParticipantID string              `json:"participantId"`
+	Roles         []models.TeamRole   `json:"roles"`
+	RoleID        string              `json:"roleId"`
 	Reshuffle     bool                `json:"reshuffle"`
 	Points        *float64            `json:"points"`
 	Reason        string              `json:"reason"`
 	RequestID     string              `json:"requestId"`
 	AwardID       string              `json:"awardId"`
+	View          string              `json:"view"`
+	QuestionIndex *int                `json:"questionIndex"`
 }
 
 func (h *Handler) TeamsActivityAction(w http.ResponseWriter, r *http.Request) {
@@ -348,6 +571,13 @@ func (h *Handler) TeamsActivityAction(w http.ResponseWriter, r *http.Request) {
 					return err
 				}
 			}
+			services.PruneRoleAssignments(a)
+		case "save_roles":
+			return services.SaveTeamsRoles(a, input.Roles)
+		case "assign_role":
+			return services.AdminAssignTeamRole(a, input.TeamID, input.RoleID, input.ParticipantID)
+		case "reset_roles":
+			return services.ResetTeamRoles(a, input.TeamID)
 		case "save_team":
 			return services.SaveActivityTeam(a, input.Team)
 		case "delete_team":
@@ -368,6 +598,20 @@ func (h *Handler) TeamsActivityAction(w http.ResponseWriter, r *http.Request) {
 			return services.AwardTeam(a, models.TeamAward{ID: awardID, RequestID: input.RequestID, TeamID: input.TeamID, Points: points, Reason: input.Reason, ActorID: actorID})
 		case "undo":
 			return services.UndoTeamAward(a, input.AwardID, input.RequestID, actorID, awardID)
+		case "presentation":
+			qp := quizPresentationFromModule(module)
+			total := 0
+			if qp != nil {
+				total = len(qp.Questions)
+			}
+			qIdx := 0
+			if a.Presentation != nil {
+				qIdx = a.Presentation.QuestionIndex
+			}
+			if input.QuestionIndex != nil {
+				qIdx = *input.QuestionIndex
+			}
+			return services.SetTeamsPresentation(a, input.View, qIdx, total)
 		default:
 			return &services.TeamsError{Message: "Unknown teams action"}
 		}
@@ -384,7 +628,11 @@ func (h *Handler) TeamsActivityAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	h.teamsChanged(a)
+	if input.Action == "presentation" {
+		h.teamsChangedScoped(a, "presentation")
+	} else {
+		h.teamsChanged(a)
+	}
 	writeJSON(w, a)
 }
 func (h *Handler) initializeTeams(w http.ResponseWriter, r *http.Request, module *models.Module, input teamsAction) {

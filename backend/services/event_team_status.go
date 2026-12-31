@@ -17,6 +17,7 @@ type ParticipantTeamStatus struct {
 	ModuleName    string   `json:"moduleName"`
 	ModuleActive  bool     `json:"moduleActive"`
 	Members       []string `json:"members"`
+	MemberRoles   []string `json:"memberRoles,omitempty"`
 	MyMemberIndex *int     `json:"myMemberIndex,omitempty"`
 }
 
@@ -126,6 +127,17 @@ func BuildEventTeamSnapshot(event *models.Event, activities []models.TeamsActivi
 			moduleName = act.Name
 		}
 
+		roleNames := make(map[string]string, len(act.Config.Roles))
+		for _, role := range act.Config.Roles {
+			roleNames[role.ID] = role.Name
+		}
+		memberRoleByParticipant := make(map[string]string, len(act.RoleAssignments))
+		for _, ra := range act.RoleAssignments {
+			if roleName := roleNames[ra.RoleID]; roleName != "" {
+				memberRoleByParticipant[ra.ParticipantID] = roleName
+			}
+		}
+
 		// Group entrants by valid teamId while preserving entrant ordering.
 		teamMembers := make(map[string][]string, len(act.Teams))
 		teamMemberIDs := make(map[string][]string, len(act.Teams))
@@ -145,6 +157,13 @@ func BuildEventTeamSnapshot(event *models.Event, activities []models.TeamsActivi
 			if len(memberIDs) == 0 {
 				continue
 			}
+			var memberRoles []string
+			if len(act.Config.Roles) > 0 {
+				memberRoles = make([]string, len(memberIDs))
+				for idx, participantID := range memberIDs {
+					memberRoles[idx] = memberRoleByParticipant[participantID]
+				}
+			}
 			base := ParticipantTeamStatus{
 				ID:           team.ID,
 				Name:         team.Name,
@@ -154,6 +173,7 @@ func BuildEventTeamSnapshot(event *models.Event, activities []models.TeamsActivi
 				ModuleName:   moduleName,
 				ModuleActive: moduleActive,
 				Members:      slices.Clip(teamMembers[team.ID]),
+				MemberRoles:  memberRoles,
 			}
 			for idx, participantID := range memberIDs {
 				entry := EventTeamEntry{Status: base, MemberIndex: idx}

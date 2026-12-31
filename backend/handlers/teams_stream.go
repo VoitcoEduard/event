@@ -8,19 +8,46 @@ import (
 	"time"
 )
 
+type teamsStreamEvent struct {
+	revision int64
+	scope    string
+}
+
 var teamsSubscribers = struct {
 	sync.Mutex
-	groups map[string]map[chan int64]bool
-}{groups: map[string]map[chan int64]bool{}}
+	groups map[string]map[chan teamsStreamEvent]bool
+}{groups: map[string]map[chan teamsStreamEvent]bool{}}
 
 func teamsStreamKey(e, m string) string { b, _ := json.Marshal([]string{e, m}); return string(b) }
 func notifyTeamsSubscribers(e, m string, revision int64) {
+	notifyTeamsSubscribersScoped(e, m, revision, "all")
+}
+func notifyTeamsSubscribersScoped(e, m string, revision int64, scope string) {
+	if scope == "" {
+		scope = "all"
+	}
 	teamsSubscribers.Lock()
 	defer teamsSubscribers.Unlock()
 	for ch := range teamsSubscribers.groups[teamsStreamKey(e, m)] {
+		ev := teamsStreamEvent{revision: revision, scope: scope}
 		select {
-		case ch <- revision:
+		case ch <- ev:
 		default:
+			// Coalesce with any unread event so "all" is never lost behind "presentation".
+			select {
+			case prev := <-ch:
+				if prev.scope != "presentation" {
+					ev.scope = "all"
+				}
+				if prev.revision > ev.revision {
+					ev.revision = prev.revision
+				}
+			default:
+			}
+			select {
+			case ch <- ev:
+			default:
+			}
 		}
 	}
 }
@@ -36,10 +63,10 @@ func (h *Handler) TeamsActivityStream(w http.ResponseWriter, r *http.Request) {
 	}
 	e, m := teamsIDs(r)
 	key := teamsStreamKey(e, m)
-	ch := make(chan int64, 1)
+	ch := make(chan teamsStreamEvent, 1)
 	teamsSubscribers.Lock()
 	if teamsSubscribers.groups[key] == nil {
-		teamsSubscribers.groups[key] = map[chan int64]bool{}
+		teamsSubscribers.groups[key] = map[chan teamsStreamEvent]bool{}
 	}
 	teamsSubscribers.groups[key][ch] = true
 	teamsSubscribers.Unlock()
@@ -62,8 +89,12 @@ func (h *Handler) TeamsActivityStream(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
-		case revision := <-ch:
-			fmt.Fprintf(w, "data: {\"eventId\":%q,\"moduleId\":%q,\"revision\":%d}\n\n", e, m, revision)
+		case ev := <-ch:
+			if ev.scope != "" && ev.scope != "all" {
+				fmt.Fprintf(w, "data: {\"eventId\":%q,\"moduleId\":%q,\"revision\":%d,\"scope\":%q}\n\n", e, m, ev.revision, ev.scope)
+			} else {
+				fmt.Fprintf(w, "data: {\"eventId\":%q,\"moduleId\":%q,\"revision\":%d}\n\n", e, m, ev.revision)
+			}
 			flusher.Flush()
 		case <-ticker.C:
 			fmt.Fprint(w, ": keepalive\n\n")

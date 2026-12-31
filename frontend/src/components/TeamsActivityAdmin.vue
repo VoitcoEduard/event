@@ -37,9 +37,103 @@
       <details v-if="activity.status === 'setup'" class="teams-panel">
         <summary>{{ $t('teams_module.configure') }}</summary><TeamsConfigFields v-model="config" :sources="sources" source-locked /><button type="button" :disabled="busy" @click="act({ action: 'configure', config })">{{ $t('teams_module.save_config') }}</button>
       </details>
+      <details v-if="activity.status === 'live'" class="teams-panel">
+        <summary>{{ $t('teams_module.roles_heading') }} <span v-if="roles.length" class="teams-muted">({{ roles.length }})</span></summary>
+        <p class="teams-muted">{{ $t('teams_module.roles_config_help') }}</p>
+        <div class="admin-roles-editor">
+          <div v-for="(role, index) in editableRoles" :key="role.id || index" class="admin-role-editor-row">
+            <div class="admin-role-editor-inputs">
+              <input v-model="role.name" maxlength="80" :aria-label="$t('teams_module.role_name')" :placeholder="$t('teams_module.role_name_placeholder')" @input="editableRolesDirty = true" />
+              <input v-model="role.description" maxlength="400" :aria-label="$t('teams_module.role_description')" :placeholder="$t('teams_module.role_description_placeholder')" @input="editableRolesDirty = true" />
+            </div>
+            <button type="button" :disabled="busy" @click="removeEditableRole(index)">{{ $t('teams_module.delete') }}</button>
+          </div>
+          <div class="teams-actions">
+            <button type="button" :disabled="busy || editableRoles.length >= 20" @click="addEditableRole">+ {{ $t('teams_module.add_role') }}</button>
+            <button type="button" class="primary" :disabled="busy" @click="saveRoles">{{ $t('teams_module.save_roles') }}</button>
+          </div>
+        </div>
+      </details>
+      <section v-if="quizPresentation && activity.status !== 'completed'" class="teams-panel teams-presentation-panel" :aria-label="$t('teams_module.presentation_heading')">
+        <div class="presentation-panel-top">
+          <div>
+            <p class="teams-eyebrow">{{ $t('teams_module.presentation_heading') }}</p>
+            <h2>{{ quizPresentation.title || $t('teams_module.presentation_heading') }}</h2>
+          </div>
+          <div class="presentation-panel-status">
+            <span class="presentation-state-pill" :class="presentationView">
+              {{ $t('teams_module.presentation_on_projector') }}: {{ $t(`teams_module.presentation_status_${presentationView}`) }}
+            </span>
+            <select
+              class="presentation-slide-select"
+              :value="presentationIndex"
+              :disabled="busy"
+              :aria-label="$t('teams_module.presentation_slide_label', { current: presentationIndex + 1, total: presentationQuestions.length })"
+              @change="selectPresentationSlide(Number($event.target.value))"
+            >
+              <option v-for="(q, qIdx) in presentationQuestions" :key="q.id || qIdx" :value="qIdx">
+                {{ qIdx + 1 }}. {{ (q.text || '').slice(0, 70) || $t('quiz_editor.untitled_question') }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div v-if="currentPresentationQuestion" class="presentation-preview-card">
+          <div class="presentation-preview-header">
+            <span class="presentation-slide-counter">
+              {{ $t('teams_module.presentation_slide_label', { current: presentationIndex + 1, total: presentationQuestions.length }) }}
+            </span>
+            <span v-if="currentPresentationAnswer" class="presentation-answer-hint">
+              <strong>{{ $t('teams_module.presentation_host_answer') }}:</strong> {{ currentPresentationAnswer }}
+            </span>
+          </div>
+          <p class="presentation-preview-text">{{ currentPresentationQuestion.text }}</p>
+        </div>
+
+        <div class="teams-actions presentation-controls">
+          <button
+            type="button"
+            :disabled="busy || presentationIndex <= 0"
+            @click="stepPresentation(-1)"
+          >
+            ← {{ $t('teams_module.presentation_prev') }}
+          </button>
+          <button
+            type="button"
+            :class="{ primary: presentationView === 'teams' }"
+            :disabled="busy"
+            @click="setPresentationView('teams')"
+          >
+            {{ $t('teams_module.presentation_view_teams') }}
+          </button>
+          <button
+            type="button"
+            :class="{ primary: presentationView === 'question' }"
+            :disabled="busy"
+            @click="setPresentationView('question')"
+          >
+            {{ $t('teams_module.presentation_view_question') }}
+          </button>
+          <button
+            type="button"
+            :class="{ primary: presentationView === 'answer' }"
+            :disabled="busy"
+            @click="setPresentationView('answer')"
+          >
+            {{ $t('teams_module.presentation_view_answer') }}
+          </button>
+          <button
+            type="button"
+            :disabled="busy || presentationIndex >= presentationQuestions.length - 1"
+            @click="stepPresentation(1)"
+          >
+            {{ $t('teams_module.presentation_next') }} →
+          </button>
+        </div>
+      </section>
       <section v-if="activity.status !== 'completed'" class="teams-panel teams-toolbar">
         <div><strong>{{ $t('teams_module.full_points_help') }}</strong><label>{{ $t('teams_module.reason') }}<input v-model="reason" maxlength="500" :placeholder="$t('teams_module.reason_placeholder')" /></label></div>
-        <div class="teams-actions"><button type="button" :disabled="busy" @click="editTeam()">{{ $t('teams_module.create_team') }}</button><template v-if="activity.status === 'setup' && activity.config.method === 'random'"><button type="button" :disabled="busy" @click="act({ action: 'distribute', reshuffle: false })">{{ $t('teams_module.distribute') }}</button><button type="button" :disabled="busy" @click="reshuffle">{{ $t('teams_module.reshuffle') }}</button></template></div>
+        <div class="teams-actions"><button type="button" :disabled="busy" @click="editTeam()">{{ $t('teams_module.create_team') }}</button><button v-if="roles.length" type="button" :disabled="busy || !hasRoleAssignments" @click="resetAllRoles">{{ $t('teams_module.reset_roles') }}</button><template v-if="activity.status === 'setup' && activity.config.method === 'random'"><button type="button" :disabled="busy" @click="act({ action: 'distribute', reshuffle: false })">{{ $t('teams_module.distribute') }}</button><button type="button" :disabled="busy" @click="reshuffle">{{ $t('teams_module.reshuffle') }}</button></template></div>
       </section>
       <div class="teams-admin-grid">
         <section ref="scoringPanel" tabindex="-1" class="teams-cards" :aria-label="$t('teams_module.teams')">
@@ -54,6 +148,23 @@
               <button v-if="activity.status !== 'completed'" type="button" :disabled="busy" @click="assignTeam = team; assignParticipantId = ''">{{ $t('teams_module.assign_participant') }}</button>
             </div>
             <ul v-else class="teams-roster"><li v-for="person in members(team.id)" :key="person.participantId"><span>{{ person.name }}</span><span v-if="activity.status === 'completed'">{{ totals.people.get(person.participantId) || 0 }} {{ $t('teams_module.points') }}</span><select v-else :value="person.teamId" :disabled="busy" :aria-label="$t('teams_module.assign_person', { name: person.name })" @change="act({ action: 'assign', participantId: person.participantId, teamId: $event.target.value })"><option value="">{{ $t('teams_module.unassigned') }}</option><option v-for="target in activity.teams" :key="target.id" :value="target.id">{{ target.name }}</option></select></li></ul>
+            <div v-if="roles.length && members(team.id).length" class="admin-team-roles">
+              <h3>{{ $t('teams_module.team_roles') }}</h3>
+              <div v-for="role in roles" :key="role.id" class="admin-team-role-row">
+                <span class="admin-role-label">{{ role.name }}</span>
+                <span v-if="activity.status === 'completed'" class="teams-muted">{{ roleHolderName(team.id, role.id) || $t('teams_module.role_available') }}</span>
+                <select
+                  v-else
+                  :value="roleHolderId(team.id, role.id)"
+                  :disabled="busy"
+                  :aria-label="$t('teams_module.assign_role_label', { role: role.name, team: team.name })"
+                  @change="act({ action: 'assign_role', teamId: team.id, roleId: role.id, participantId: $event.target.value })"
+                >
+                  <option value="">{{ $t('teams_module.role_available') }}</option>
+                  <option v-for="person in members(team.id)" :key="person.participantId" :value="person.participantId">{{ person.name }}</option>
+                </select>
+              </div>
+            </div>
             <div v-if="activity.status !== 'completed'" class="teams-actions"><button type="button" :disabled="busy" @click="editTeam(team)">{{ $t('teams_module.edit') }}</button><button type="button" :disabled="busy || hasAwards(team.id)" @click="deleteTeam(team)">{{ $t('teams_module.delete') }}</button></div>
           </article>
         </section>
@@ -116,7 +227,12 @@ import { useI18n } from 'vue-i18n'
 import { useTeamsActivity } from '../composables/useTeamsActivity'
 import { teamsActivity } from '../services/teamsActivity'
 import { newUUID } from '../utils'
-import { activityTotals, defaultTeamsConfig } from '../utils/teamsActivity'
+import {
+  activityTotals,
+  defaultTeamsConfig,
+  formatPresentationCorrectAnswer,
+  normalizeQuizPresentation
+} from '../utils/teamsActivity'
 import TeamsConfigFields from './TeamsConfigFields.vue'
 import { useDialog } from '../composables/useDialog'
 import '../styles/teams-activity.css'
@@ -148,8 +264,76 @@ function onWindowKeydown(event) {
 }
 const assignableParticipants = computed(() => activity.value?.entrants.filter(person => person.teamId !== assignTeam.value?.id) || [])
 const config = ref({ ...defaultTeamsConfig(), ...props.module.data?.teamsConfig })
+const editableRoles = ref([])
+const editableRolesDirty = ref(false)
 let configLoaded = false
-watch(activity, value => { if (value && !configLoaded) { config.value = JSON.parse(JSON.stringify(value.config)); configLoaded = true } })
+watch(activity, value => {
+  if (!value) return
+  if (!configLoaded) {
+    config.value = { ...defaultTeamsConfig(), ...JSON.parse(JSON.stringify(value.config || {})) }
+    configLoaded = true
+  }
+  if (!editableRolesDirty.value) {
+    editableRoles.value = (value.config?.roles || []).map(role => ({ id: role.id || '', name: role.name || '', description: role.description || '' }))
+  }
+}, { immediate: true })
+const roles = computed(() => activity.value?.config?.roles || [])
+const quizPresentation = computed(() => normalizeQuizPresentation(state.value?.quizPresentation || state.value?.module?.data?.quizPresentation || props.module?.data?.quizPresentation))
+const presentationQuestions = computed(() => quizPresentation.value?.questions || [])
+const presentationView = computed(() => {
+  const view = activity.value?.presentation?.view
+  return view === 'question' || view === 'answer' ? view : 'teams'
+})
+const presentationIndex = computed(() => {
+  const total = presentationQuestions.value.length
+  if (!total) return 0
+  const raw = Number(activity.value?.presentation?.questionIndex ?? 0)
+  if (!Number.isInteger(raw) || raw < 0) return 0
+  return Math.min(raw, total - 1)
+})
+const currentPresentationQuestion = computed(() => presentationQuestions.value[presentationIndex.value] || null)
+const currentPresentationAnswer = computed(() => formatPresentationCorrectAnswer(currentPresentationQuestion.value, t))
+function setPresentationView(view, questionIndex = presentationIndex.value) {
+  return act({ action: 'presentation', view, questionIndex })
+}
+function selectPresentationSlide(nextIndex) {
+  const targetView = presentationView.value === 'teams' ? 'teams' : 'question'
+  return setPresentationView(targetView, nextIndex)
+}
+function stepPresentation(delta) {
+  const total = presentationQuestions.value.length
+  const nextIndex = Math.max(0, Math.min(total - 1, presentationIndex.value + delta))
+  return setPresentationView('question', nextIndex)
+}
+const hasRoleAssignments = computed(() => (activity.value?.roleAssignments || []).length > 0)
+const roleHolderId = (teamId, roleId) => activity.value?.roleAssignments?.find(item => item.teamId === teamId && item.roleId === roleId)?.participantId || ''
+const roleHolderName = (teamId, roleId) => {
+  const participantId = roleHolderId(teamId, roleId)
+  return participantId ? activity.value?.entrants?.find(person => person.participantId === participantId)?.name || '' : ''
+}
+function addEditableRole() {
+  if (editableRoles.value.length >= 20) return
+  editableRolesDirty.value = true
+  editableRoles.value = [...editableRoles.value, { id: newUUID(), name: '', description: '' }]
+}
+function removeEditableRole(index) {
+  editableRolesDirty.value = true
+  editableRoles.value = editableRoles.value.filter((_, idx) => idx !== index)
+}
+async function saveRoles() {
+  if (await act({ action: 'save_roles', roles: editableRoles.value.map(role => ({ id: role.id || '', name: role.name || '', description: role.description || '' })) })) {
+    editableRolesDirty.value = false
+  }
+}
+async function resetAllRoles() {
+  const confirmed = await confirmDialog({
+    title: t('teams_module.reset_roles'),
+    message: t('teams_module.confirm_reset_roles'),
+    confirmLabel: t('teams_module.reset_roles'),
+    cancelLabel: t('teams_module.cancel')
+  })
+  if (confirmed) await act({ action: 'reset_roles' })
+}
 const sources = computed(() => props.modules.slice(0, props.modules.findIndex(module => module.id === props.module.id)).filter(module => module.type === 'teams'))
 const busy = ref(false), message = ref(''), reason = ref(''), search = ref(''), teamForm = ref(null), customPoints = ref({})
 const totals = computed(() => activityTotals(activity.value))

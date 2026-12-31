@@ -431,10 +431,14 @@
           <template v-else-if="moduleType === 'teams'">
             <section class="editor-settings-card teams-settings-card">
               <h2 class="settings-card-heading">{{ $t('teams_module.configure') }}</h2>
+              <p v-if="teamsConfigLocked" class="setting-help teams-config-locked-note">
+                {{ $t('teams_module.config_locked_live') }}
+              </p>
               <TeamsConfigFields
                 v-model="teamsConfig"
                 :sources="teamsSources"
                 :source-locked="teamsInitialized"
+                :locked="teamsConfigLocked"
               />
               <div class="teams-editor-footer">
                 <button
@@ -446,6 +450,52 @@
                   <span>{{ $t('teams_module.manage_teams') }}</span>
                 </button>
               </div>
+            </section>
+
+            <section class="editor-settings-card teams-presentation-card">
+              <div class="teams-presentation-header">
+                <div>
+                  <h2 class="settings-card-heading">{{ $t('teams_module.presentation_heading') }}</h2>
+                  <p class="setting-help">{{ $t('teams_module.presentation_help') }}</p>
+                </div>
+                <div class="teams-presentation-actions">
+                  <button
+                    type="button"
+                    class="editor-btn editor-btn--secondary"
+                    @click="openLibraryModal"
+                  >
+                    <AppIcon name="book" :size="16" aria-hidden="true" />
+                    <span>{{ teamsPresentation ? $t('teams_module.presentation_replace') : $t('teams_module.presentation_import') }}</span>
+                  </button>
+                  <button
+                    v-if="teamsPresentation"
+                    type="button"
+                    class="editor-btn editor-btn--secondary teams-presentation-remove-btn"
+                    @click="removeTeamsPresentation"
+                  >
+                    <AppIcon name="trash" :size="15" aria-hidden="true" />
+                    <span>{{ $t('teams_module.presentation_remove') }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="teamsPresentation" class="teams-presentation-summary">
+                <div class="teams-presentation-meta">
+                  <strong class="teams-presentation-title">{{ teamsPresentation.title || $t('teams_module.presentation_heading') }}</strong>
+                  <span class="teams-presentation-count">
+                    {{ $t('teams_module.presentation_slide_count', { count: teamsPresentation.questions.length }, teamsPresentation.questions.length) }}
+                  </span>
+                </div>
+                <ol class="teams-presentation-list">
+                  <li v-for="(q, qIdx) in teamsPresentation.questions" :key="q.id || qIdx" class="teams-presentation-item">
+                    <span class="teams-presentation-num">{{ qIdx + 1 }}</span>
+                    <span class="teams-presentation-text">{{ q.text || $t('quiz_editor.untitled_question') }}</span>
+                  </li>
+                </ol>
+              </div>
+              <p v-else class="teams-presentation-empty">
+                {{ $t('teams_module.presentation_no_quiz') }}
+              </p>
             </section>
           </template>
         </div>
@@ -536,7 +586,11 @@ import TeamsConfigFields from '../components/TeamsConfigFields.vue'
 import { API_BASE_URL, getAuthHeaders, normalizeTemplates } from '../utils'
 import { getTracks } from '../services/media'
 import { teamsActivity } from '../services/teamsActivity'
-import { defaultTeamsConfig } from '../utils/teamsActivity'
+import {
+  defaultTeamsConfig,
+  extractQuizPresentation,
+  normalizeQuizPresentation
+} from '../utils/teamsActivity'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 import { useUnsavedChanges } from '../composables/useUnsavedChanges'
@@ -603,8 +657,12 @@ const mandatoryOnEntry = ref(false)
 const hideAfterCompletion = ref(false)
 
 const teamsConfig = ref(defaultTeamsConfig())
+const persistedTeamsConfig = ref(defaultTeamsConfig())
 const teamsSources = ref([])
 const teamsInitialized = ref(false)
+const teamsStatus = ref('')
+const teamsConfigLocked = computed(() => teamsInitialized.value && teamsStatus.value !== 'setup')
+const teamsPresentation = ref(null)
 
 const hasValidated = ref(false)
 const validationErrors = ref([])
@@ -674,7 +732,7 @@ const topLevelValidationMessage = computed(() => {
 const matchingTemplates = computed(() => {
   const type = moduleType.value
   return templates.value.filter((tpl) => {
-    if (type === 'quiz') {
+    if (type === 'quiz' || type === 'teams') {
       return tpl.moduleType === 'quiz' || (!tpl.moduleType && Array.isArray(tpl.data?.questions))
     }
     if (type === 'form') {
@@ -877,7 +935,8 @@ function serializeState(nameOverride = moduleName.value) {
   if (moduleType.value === 'teams') {
     return JSON.stringify({
       ...base,
-      teamsConfig: teamsConfig.value
+      teamsConfig: teamsConfig.value,
+      quizPresentation: teamsPresentation.value
     })
   }
   return JSON.stringify(base)
@@ -993,13 +1052,18 @@ async function loadEditorContext() {
       const priorModules = idx >= 0 ? modulesList.slice(0, idx) : modulesList
       teamsSources.value = priorModules.filter(m => m.type === 'teams' && String(m.id) !== String(currentModuleId))
       teamsConfig.value = { ...defaultTeamsConfig(), ...(rawData.teamsConfig || {}) }
+      persistedTeamsConfig.value = JSON.parse(JSON.stringify(teamsConfig.value))
+      teamsPresentation.value = normalizeQuizPresentation(rawData.quizPresentation)
       teamsInitialized.value = false
+      teamsStatus.value = ''
       try {
         const teamsAdmin = await teamsActivity.admin(currentEventId, currentModuleId)
         if (seq !== loadSeq) return
         if (teamsAdmin?.activity) {
           teamsInitialized.value = true
+          teamsStatus.value = teamsAdmin.activity.status || ''
           teamsConfig.value = { ...defaultTeamsConfig(), ...(teamsAdmin.activity.config || {}) }
+          persistedTeamsConfig.value = JSON.parse(JSON.stringify(teamsConfig.value))
         }
       } catch {
       }
@@ -1163,7 +1227,8 @@ async function handleSave() {
 
   const activeLoadSeq = loadSeq
   const activeSaveSeq = ++saveSeq
-  const snapshotBeingSaved = serializeState(trimmedName)
+  let snapshotBeingSaved = serializeState(trimmedName)
+  let suppressDefaultSaveToast = false
 
   saving.value = true
   try {
@@ -1242,24 +1307,50 @@ async function handleSave() {
       if (activeLoadSeq !== loadSeq) return
       moduleData.value = JSON.parse(JSON.stringify(nextData))
     } else if (moduleType.value === 'teams') {
-      const configPayload = teamsConfig.value
-      if (teamsInitialized.value) {
-        await teamsActivity.action(eventId.value, moduleId.value, {
-          action: 'configure',
-          config: configPayload
-        })
+      let configPayload = teamsConfigLocked.value
+        ? persistedTeamsConfig.value
+        : teamsConfig.value
+      let configLockedDuringSave = false
+      if (teamsInitialized.value && !teamsConfigLocked.value) {
+        try {
+          await teamsActivity.action(eventId.value, moduleId.value, {
+            action: 'configure',
+            config: configPayload
+          })
+          persistedTeamsConfig.value = JSON.parse(JSON.stringify(configPayload))
+        } catch (cfgErr) {
+          if (cfgErr?.status === 409) {
+            teamsStatus.value = 'live'
+            configPayload = persistedTeamsConfig.value
+            teamsConfig.value = JSON.parse(JSON.stringify(persistedTeamsConfig.value))
+            configLockedDuringSave = true
+          } else {
+            throw cfgErr
+          }
+        }
+      } else if (!teamsInitialized.value) {
+        persistedTeamsConfig.value = JSON.parse(JSON.stringify(configPayload))
+      }
+      const nextData = {
+        teamsConfig: configPayload
+      }
+      if (teamsPresentation.value?.questions?.length) {
+        nextData.quizPresentation = teamsPresentation.value
       }
       const modRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}`, {
         method: 'PUT',
         headers,
         body: JSON.stringify({
           name: trimmedName,
-          data: {
-            teamsConfig: configPayload
-          }
+          data: nextData
         })
       })
       if (!modRes.ok) throw new Error('Failed to save teams configuration')
+      if (activeLoadSeq === loadSeq && configLockedDuringSave) {
+        snapshotBeingSaved = serializeState(trimmedName)
+        suppressDefaultSaveToast = true
+        info(t('teams_module.presentation_saved_config_locked'))
+      }
     }
 
     if (activeLoadSeq !== loadSeq) return
@@ -1270,7 +1361,9 @@ async function handleSave() {
       moduleObj.value = { ...moduleObj.value, name: trimmedName }
     }
     savedSnapshot.value = snapshotBeingSaved
-    success(t('module_editor.saved_success'))
+    if (!suppressDefaultSaveToast) {
+      success(t('module_editor.saved_success'))
+    }
   } catch {
     if (activeLoadSeq === loadSeq) {
       error(t('module_editor.save_error'))
@@ -1352,7 +1445,42 @@ function formatTemplateItemCount(tpl) {
   return t('add_module.items_count_questions', { count }, count)
 }
 
+async function removeTeamsPresentation() {
+  if (!teamsPresentation.value) return
+  const confirmed = await confirmDialog({
+    title: t('teams_module.presentation_remove'),
+    message: t('teams_module.presentation_confirm_remove'),
+    confirmLabel: t('teams_module.presentation_remove'),
+    cancelLabel: t('common.cancel'),
+    destructive: true
+  })
+  if (!confirmed) return
+  teamsPresentation.value = null
+}
+
 async function loadTemplate(tpl) {
+  if (moduleType.value === 'teams') {
+    const extracted = extractQuizPresentation(tpl)
+    if (!extracted) {
+      error(t('teams_module.presentation_empty_quiz'))
+      return
+    }
+    if (teamsPresentation.value) {
+      const confirmed = await confirmDialog({
+        title: t('teams_module.presentation_replace'),
+        message: t('teams_module.presentation_confirm_replace'),
+        confirmLabel: t('module_editor.replace_confirm'),
+        cancelLabel: t('common.cancel'),
+        destructive: true
+      })
+      if (!confirmed) return
+    }
+    teamsPresentation.value = extracted
+    success(t('teams_module.presentation_loaded', { name: extracted.title || tpl.name }))
+    closeLibraryModal()
+    return
+  }
+
   const hasExisting = moduleType.value === 'form' ? timeline.value.length > 0 : questions.value.length > 0
   if (hasExisting) {
     const confirmed = await confirmDialog({
@@ -2396,6 +2524,94 @@ onUnmounted(() => {
   .overflow-menu-toggle {
     min-width: 44px;
   }
+}
+
+.teams-presentation-card {
+  margin-top: 16px;
+}
+
+.teams-presentation-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.teams-presentation-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.teams-presentation-summary {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.teams-presentation-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--admin-surface-subtle, rgba(148, 163, 184, 0.1));
+  border: 1px solid var(--admin-border, rgba(148, 163, 184, 0.25));
+}
+
+.teams-presentation-title {
+  font-size: 15px;
+  color: var(--admin-text, #14213d);
+}
+
+.teams-presentation-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--admin-text-muted, #5c6782);
+}
+
+.teams-presentation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.teams-presentation-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--admin-surface-subtle, rgba(148, 163, 184, 0.08));
+  font-size: 13.5px;
+  color: var(--admin-text, #14213d);
+}
+
+.teams-presentation-num {
+  flex: none;
+  min-width: 22px;
+  font-weight: 700;
+  color: var(--admin-text-muted, #5c6782);
+  font-variant-numeric: tabular-nums;
+}
+
+.teams-presentation-text {
+  overflow-wrap: anywhere;
+}
+
+.teams-presentation-empty {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  color: var(--admin-text-muted, #5c6782);
 }
 
 @media (pointer: coarse) {

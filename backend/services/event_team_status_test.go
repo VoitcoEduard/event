@@ -237,3 +237,37 @@ func TestBuildEventTeamSnapshotActivePrecedenceReversalAndOutOfRangeIndex(t *tes
 		t.Fatalf("expected nil MyMemberIndex for out-of-range index, got %+v", res)
 	}
 }
+
+func TestBuildEventTeamSnapshotIncludesMemberRoles(t *testing.T) {
+	event := &models.Event{
+		ID:      "ev-roles",
+		Modules: []models.Module{{ID: "m1", Type: models.ModuleTypeTeams, Name: "Teams", IsActive: true}},
+	}
+	activities := []models.TeamsActivity{{
+		ID: "a1", EventID: "ev-roles", ModuleID: "m1", Status: "live",
+		Config: models.TeamsConfig{
+			Roles: []models.TeamRole{
+				{ID: "r1", Name: "Responder"},
+				{ID: "r2", Name: "Checker"},
+			},
+		},
+		Teams: []models.ActivityTeam{{ID: "t1", Name: "Blue", Color: "#3B82F6"}},
+		Entrants: []models.TeamsEntrant{
+			{ParticipantID: "p1", Name: "Anna", TeamID: "t1"},
+			{ParticipantID: "p2", Name: "Bob", TeamID: "t1"},
+			{ParticipantID: "p3", Name: "Cara", TeamID: "t1"},
+		},
+		RoleAssignments: []models.TeamRoleAssignment{
+			{TeamID: "t1", RoleID: "r1", ParticipantID: "p1"},
+			{TeamID: "t1", RoleID: "r2", ParticipantID: "p3"},
+		},
+	}}
+	snap := BuildEventTeamSnapshot(event, activities, nil)
+	status := snap.Resolve("p2")
+	if status == nil {
+		t.Fatal("expected team status")
+	}
+	if !slices.Equal(status.MemberRoles, []string{"Responder", "", "Checker"}) {
+		t.Fatalf("unexpected memberRoles: %v", status.MemberRoles)
+	}
+}

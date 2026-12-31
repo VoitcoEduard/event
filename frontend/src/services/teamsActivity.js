@@ -34,6 +34,8 @@ export const teamsActivity = {
   admin: (e, m) => request(e, m, 'admin', undefined, true),
   join: (e, m, name) => request(e, m, 'join', { name }),
   choose: (e, m, teamId) => request(e, m, 'choose', { teamId }),
+  claimRole: (e, m, roleId) => request(e, m, 'role', { roleId, action: 'claim' }),
+  releaseRole: (e, m, roleId) => request(e, m, 'role', { roleId, action: 'release' }),
   action: async (e, m, body) => {
     if (['award', 'undo'].includes(body.action) && !body.requestId) body.requestId = newUUID()
     try { return await request(e, m, 'actions', body, true) }

@@ -222,7 +222,18 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	eventID := r.PathValue("eventID")
-	if err := h.deps.Modules.Update(r.Context(), eventID, r.PathValue("moduleID"), name, input.Data); err != nil {
+	moduleID := r.PathValue("moduleID")
+	var prevTeamsPresentation []byte
+	isTeamsModule := false
+	if input.Data != nil {
+		if existing, getErr := h.deps.Modules.Get(r.Context(), eventID, moduleID); getErr == nil && existing != nil && existing.Type == models.ModuleTypeTeams {
+			isTeamsModule = true
+			if existing.Data != nil {
+				prevTeamsPresentation, _ = json.Marshal(existing.Data["quizPresentation"])
+			}
+		}
+	}
+	if err := h.deps.Modules.Update(r.Context(), eventID, moduleID, name, input.Data); err != nil {
 		if errors.Is(err, database.ErrNotFound) {
 			http.Error(w, "Event or module not found", http.StatusNotFound)
 			return
@@ -232,6 +243,22 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 	}
 	if input.Data != nil || name != nil {
 		invalidateEventCache(eventID)
+	}
+	if isTeamsModule && h.deps.DB != nil {
+		nextTeamsPresentation, _ := json.Marshal(input.Data["quizPresentation"])
+		if string(prevTeamsPresentation) != string(nextTeamsPresentation) {
+			hasNext := quizPresentationFromModule(&models.Module{Type: models.ModuleTypeTeams, Data: input.Data}) != nil
+			if updatedActivity, mutErr := h.teamsService().Mutate(r.Context(), eventID, moduleID, func(a *models.TeamsActivity) error {
+				if !hasNext {
+					a.Presentation = nil
+				} else {
+					a.Presentation = &models.TeamsPresentationState{View: "teams", QuestionIndex: 0}
+				}
+				return nil
+			}); mutErr == nil && updatedActivity != nil {
+				h.teamsChangedScoped(updatedActivity, "presentation")
+			}
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]string{"message": "Module updated"})

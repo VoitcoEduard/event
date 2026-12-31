@@ -237,8 +237,10 @@
               >
                 <span class="member-avatar" aria-hidden="true">{{ memberInitial(memberName) }}</span>
                 <span class="member-name">{{ memberName }}</span>
-                <span v-if="index === team.myMemberIndex" class="you-badge">{{ $t('event.you_badge') }}</span>
-                <span v-else></span>
+                <span class="member-badges">
+                  <span v-if="team.memberRoles?.[index]" class="member-role-badge">{{ team.memberRoles[index] }}</span>
+                  <span v-if="index === team.myMemberIndex" class="you-badge">{{ $t('event.you_badge') }}</span>
+                </span>
               </li>
             </ol>
           </div>
@@ -1522,6 +1524,27 @@ const goToMain = () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.member-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.member-role-badge {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--team-tint);
+  color: var(--app-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team-color) 36%, transparent);
 }
 
 .you-badge {

@@ -76,10 +76,208 @@ func ValidateTeamsConfig(c *models.TeamsConfig) error {
 			return teamsError("Award presets must be nonzero whole numbers up to 1000000")
 		}
 	}
+	roles, err := ValidateTeamRoles(c.Roles)
+	if err != nil {
+		return err
+	}
+	c.Roles = roles
 	return nil
 }
+
+func ValidateTeamRoles(roles []models.TeamRole) ([]models.TeamRole, error) {
+	if len(roles) == 0 {
+		return []models.TeamRole{}, nil
+	}
+	if len(roles) > 20 {
+		return nil, teamsError("Use at most 20 team roles")
+	}
+	out := make([]models.TeamRole, 0, len(roles))
+	seenIDs := make(map[string]bool, len(roles))
+	seenNames := make(map[string]bool, len(roles))
+	for _, r := range roles {
+		r.ID = strings.TrimSpace(r.ID)
+		r.Name = strings.TrimSpace(r.Name)
+		r.Description = strings.TrimSpace(r.Description)
+		if r.Name == "" || len(r.Name) > 80 {
+			return nil, teamsError("Each role needs a name up to 80 characters")
+		}
+		if len(r.Description) > 400 {
+			return nil, teamsError("Role description must be at most 400 characters")
+		}
+		if r.ID == "" {
+			r.ID = utils.NewID()
+		}
+		if len(r.ID) > 120 {
+			return nil, teamsError("Role ID is too long")
+		}
+		if seenIDs[r.ID] {
+			return nil, teamsError("Role IDs must be unique")
+		}
+		nameKey := strings.ToLower(r.Name)
+		if seenNames[nameKey] {
+			return nil, teamsError("Role names must be unique")
+		}
+		seenIDs[r.ID] = true
+		seenNames[nameKey] = true
+		out = append(out, r)
+	}
+	return out, nil
+}
+
 func NewTeamsActivity(eventID, moduleID, name string, c models.TeamsConfig) *models.TeamsActivity {
-	return &models.TeamsActivity{ID: utils.NewID(), EventID: eventID, ModuleID: moduleID, Name: name, Status: "setup", Revision: 1, Config: c, Teams: []models.ActivityTeam{}, Entrants: []models.TeamsEntrant{}, SourceMembers: []models.TeamsEntrant{}, Awards: []models.TeamAward{}, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	return &models.TeamsActivity{ID: utils.NewID(), EventID: eventID, ModuleID: moduleID, Name: name, Status: "setup", Revision: 1, Config: c, Teams: []models.ActivityTeam{}, Entrants: []models.TeamsEntrant{}, SourceMembers: []models.TeamsEntrant{}, Awards: []models.TeamAward{}, RoleAssignments: []models.TeamRoleAssignment{}, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+}
+func RoleIndex(a *models.TeamsActivity, id string) int {
+	return slices.IndexFunc(a.Config.Roles, func(r models.TeamRole) bool { return r.ID == id })
+}
+func PruneRoleAssignments(a *models.TeamsActivity) {
+	if len(a.RoleAssignments) == 0 {
+		return
+	}
+	teamByParticipant := make(map[string]string, len(a.Entrants))
+	for _, p := range a.Entrants {
+		teamByParticipant[p.ParticipantID] = p.TeamID
+	}
+	kept := a.RoleAssignments[:0]
+	for _, ra := range a.RoleAssignments {
+		if TeamIndex(a, ra.TeamID) < 0 || RoleIndex(a, ra.RoleID) < 0 {
+			continue
+		}
+		if teamByParticipant[ra.ParticipantID] != ra.TeamID {
+			continue
+		}
+		kept = append(kept, ra)
+	}
+	a.RoleAssignments = kept
+}
+func SaveTeamsRoles(a *models.TeamsActivity, roles []models.TeamRole) error {
+	if err := ensureEditable(a); err != nil {
+		return err
+	}
+	validated, err := ValidateTeamRoles(roles)
+	if err != nil {
+		return err
+	}
+	a.Config.Roles = validated
+	PruneRoleAssignments(a)
+	return nil
+}
+func ClaimTeamRole(a *models.TeamsActivity, participantID, roleID string) error {
+	if err := ensureEditable(a); err != nil {
+		return err
+	}
+	i := entrantIndex(a, participantID)
+	if i < 0 {
+		return teamsError("Enter the activity first")
+	}
+	teamID := a.Entrants[i].TeamID
+	if teamID == "" || TeamIndex(a, teamID) < 0 {
+		return teamsError("Join a team before claiming a role")
+	}
+	if RoleIndex(a, roleID) < 0 {
+		return teamsError("Role not found in this activity")
+	}
+	for _, ra := range a.RoleAssignments {
+		if ra.TeamID == teamID && ra.RoleID == roleID && ra.ParticipantID == participantID {
+			return nil
+		}
+	}
+	filtered := make([]models.TeamRoleAssignment, 0, len(a.RoleAssignments)+1)
+	for _, ra := range a.RoleAssignments {
+		if ra.ParticipantID == participantID {
+			continue
+		}
+		if ra.TeamID == teamID && ra.RoleID == roleID {
+			continue
+		}
+		filtered = append(filtered, ra)
+	}
+	filtered = append(filtered, models.TeamRoleAssignment{
+		TeamID:        teamID,
+		RoleID:        roleID,
+		ParticipantID: participantID,
+		AssignedAt:    time.Now().UTC(),
+	})
+	a.RoleAssignments = filtered
+	return nil
+}
+func ReleaseTeamRole(a *models.TeamsActivity, participantID, roleID string) error {
+	if err := ensureEditable(a); err != nil {
+		return err
+	}
+	if entrantIndex(a, participantID) < 0 {
+		return teamsError("Enter the activity first")
+	}
+	if len(a.RoleAssignments) == 0 {
+		return nil
+	}
+	filtered := make([]models.TeamRoleAssignment, 0, len(a.RoleAssignments))
+	for _, ra := range a.RoleAssignments {
+		if ra.ParticipantID == participantID && (roleID == "" || ra.RoleID == roleID) {
+			continue
+		}
+		filtered = append(filtered, ra)
+	}
+	a.RoleAssignments = filtered
+	return nil
+}
+func AdminAssignTeamRole(a *models.TeamsActivity, teamID, roleID, participantID string) error {
+	if err := ensureEditable(a); err != nil {
+		return err
+	}
+	if TeamIndex(a, teamID) < 0 {
+		return teamsError("Team not found in this activity")
+	}
+	if RoleIndex(a, roleID) < 0 {
+		return teamsError("Role not found in this activity")
+	}
+	if participantID != "" {
+		i := entrantIndex(a, participantID)
+		if i < 0 || a.Entrants[i].TeamID != teamID {
+			return teamsError("Participant is not in this team")
+		}
+	}
+	filtered := make([]models.TeamRoleAssignment, 0, len(a.RoleAssignments)+1)
+	for _, ra := range a.RoleAssignments {
+		if ra.TeamID == teamID && ra.RoleID == roleID {
+			continue
+		}
+		if participantID != "" && ra.ParticipantID == participantID {
+			continue
+		}
+		filtered = append(filtered, ra)
+	}
+	if participantID != "" {
+		filtered = append(filtered, models.TeamRoleAssignment{
+			TeamID:        teamID,
+			RoleID:        roleID,
+			ParticipantID: participantID,
+			AssignedAt:    time.Now().UTC(),
+		})
+	}
+	a.RoleAssignments = filtered
+	return nil
+}
+func ResetTeamRoles(a *models.TeamsActivity, teamID string) error {
+	if err := ensureEditable(a); err != nil {
+		return err
+	}
+	if teamID == "" {
+		a.RoleAssignments = []models.TeamRoleAssignment{}
+		return nil
+	}
+	if TeamIndex(a, teamID) < 0 {
+		return teamsError("Team not found in this activity")
+	}
+	filtered := make([]models.TeamRoleAssignment, 0, len(a.RoleAssignments))
+	for _, ra := range a.RoleAssignments {
+		if ra.TeamID == teamID {
+			continue
+		}
+		filtered = append(filtered, ra)
+	}
+	a.RoleAssignments = filtered
+	return nil
 }
 func TeamIndex(a *models.TeamsActivity, id string) int {
 	return slices.IndexFunc(a.Teams, func(t models.ActivityTeam) bool { return t.ID == id })
@@ -154,6 +352,7 @@ func AssignTeamsEntrant(a *models.TeamsActivity, participantID, teamID string, s
 		}
 	}
 	a.Entrants[i].TeamID = teamID
+	PruneRoleAssignments(a)
 	return nil
 }
 
@@ -215,6 +414,7 @@ func DeleteActivityTeam(a *models.TeamsActivity, id string) error {
 			a.Entrants[i].TeamID = ""
 		}
 	}
+	PruneRoleAssignments(a)
 	return nil
 }
 func DistributeTeams(a *models.TeamsActivity, reshuffle bool) error {
@@ -274,6 +474,7 @@ func DistributeTeams(a *models.TeamsActivity, reshuffle bool) error {
 		a.Entrants[i].TeamID = id
 		counts[id]++
 	}
+	PruneRoleAssignments(a)
 	return nil
 }
 func TransitionTeams(a *models.TeamsActivity, action string) error {
@@ -299,6 +500,9 @@ func TransitionTeams(a *models.TeamsActivity, action string) error {
 		now := time.Now()
 		a.Status = "completed"
 		a.FinishedAt = &now
+		if a.Presentation != nil {
+			a.Presentation.View = "teams"
+		}
 	case "reopen":
 		if a.Status == "live" {
 			return nil
@@ -310,6 +514,43 @@ func TransitionTeams(a *models.TeamsActivity, action string) error {
 		a.FinishedAt = nil
 	default:
 		return teamsError("Unknown lifecycle action")
+	}
+	return nil
+}
+
+func SetTeamsPresentation(a *models.TeamsActivity, view string, questionIndex int, totalQuestions int) error {
+	view = strings.TrimSpace(view)
+	if view == "" {
+		view = "teams"
+	}
+	if view != "teams" && view != "question" && view != "answer" {
+		return teamsError("Choose teams, question or answer presentation view")
+	}
+	if view == "teams" {
+		idx := questionIndex
+		if totalQuestions <= 0 || idx < 0 {
+			idx = 0
+		} else if idx >= totalQuestions {
+			idx = totalQuestions - 1
+		}
+		a.Presentation = &models.TeamsPresentationState{
+			View:          "teams",
+			QuestionIndex: idx,
+		}
+		return nil
+	}
+	if a.Status == "completed" {
+		return teamsError("Reopen the activity to control the presentation")
+	}
+	if totalQuestions <= 0 {
+		return teamsError("Attach a quiz presentation before showing slides")
+	}
+	if questionIndex < 0 || questionIndex >= totalQuestions {
+		return teamsError("Question index is out of range")
+	}
+	a.Presentation = &models.TeamsPresentationState{
+		View:          view,
+		QuestionIndex: questionIndex,
 	}
 	return nil
 }

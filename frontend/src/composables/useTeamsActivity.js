@@ -23,7 +23,23 @@ export function useTeamsActivity(eventId, moduleId, role = 'player') {
     load()
     stream = new EventSource(`${teamsBase(eventId, moduleId)}/stream`)
     stream.addEventListener('ready', load)
-    stream.onmessage = load
+    stream.onmessage = event => {
+      if (event?.data) {
+        try {
+          const parsed = JSON.parse(event.data)
+          if (role === 'player' && parsed?.scope === 'presentation') {
+            return
+          }
+          if (!running) {
+            const currentRevision = role === 'admin' ? state.value?.activity?.revision : state.value?.revision
+            if (typeof parsed?.revision === 'number' && typeof currentRevision === 'number' && parsed.revision <= currentRevision) {
+              return
+            }
+          }
+        } catch { /* ignore malformed SSE data and reload */ }
+      }
+      load()
+    }
     stream.onerror = () => { if (!disposed) disconnected.value = true }
     interval = setInterval(load, 3000)
   })

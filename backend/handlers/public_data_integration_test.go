@@ -20,9 +20,22 @@ import (
 func TestPublicQuizResponsesAndAdminCacheIsolation(t *testing.T) {
 	db := testutils.SetupPostgres(t)
 	ctx := context.Background()
-	eventID, moduleID := uuid.NewString(), uuid.NewString()
+	eventID, moduleID, teamsModuleID := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	secret := map[string]any{"judgeToken": "private-token", "questions": []map[string]any{{"text": "private-question", "correctAnswerText": "private-answer", "judgeNotes": "private-notes"}}}
-	event := &models.Event{ID: eventID, Pin: "123456", Name: "Event", IsActive: true, CreatedAt: time.Now().UTC(), Modules: []models.Module{{ID: moduleID, Type: models.ModuleTypeSimpleQuiz, Name: "Quiz", Data: secret}}}
+	teamsData := map[string]any{
+		"teamsConfig": map[string]any{"method": "choice", "presets": []int{1}},
+		"quizPresentation": map[string]any{
+			"title": "Teams Presentation",
+			"questions": []map[string]any{{
+				"id": "p1", "type": "classic", "text": "private-presentation-question",
+				"answers": []string{"A", "B"}, "correctIndex": 1,
+			}},
+		},
+	}
+	event := &models.Event{ID: eventID, Pin: "123456", Name: "Event", IsActive: true, CreatedAt: time.Now().UTC(), Modules: []models.Module{
+		{ID: moduleID, Type: models.ModuleTypeSimpleQuiz, Name: "Quiz", Data: secret},
+		{ID: teamsModuleID, Type: models.ModuleTypeTeams, Name: "Teams", Data: teamsData},
+	}}
 	if err := db.CreateEvent(ctx, event); err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +73,7 @@ func TestPublicQuizResponsesAndAdminCacheIsolation(t *testing.T) {
 	}
 	assertPublic := func(body string) {
 		t.Helper()
-		for _, value := range []string{"private-token", "private-question", "private-answer", "private-notes"} {
+		for _, value := range []string{"private-token", "private-question", "private-answer", "private-notes", "private-presentation-question", "quizPresentation"} {
 			if strings.Contains(body, value) {
 				t.Fatalf("public data leaked %s: %s", value, body)
 			}
@@ -69,11 +82,12 @@ func TestPublicQuizResponsesAndAdminCacheIsolation(t *testing.T) {
 	t.Cleanup(func() { invalidateEventCache(eventID) })
 	assertPublic(request("GET", "/events/"+eventID, "", false))
 	admin := request("GET", "/events/"+eventID, "", true)
-	if !strings.Contains(admin, "private-token") || !strings.Contains(admin, "private-answer") {
+	if !strings.Contains(admin, "private-token") || !strings.Contains(admin, "private-answer") || !strings.Contains(admin, "private-presentation-question") {
 		t.Fatalf("admin data missing: %s", admin)
 	}
 	assertPublic(request("GET", "/events/"+eventID, "", false))
 	assertPublic(request("GET", "/events/"+eventID+"/modules/"+moduleID, "", false))
+	assertPublic(request("GET", "/events/"+eventID+"/modules/"+teamsModuleID, "", false))
 	assertPublic(request("POST", "/events/connect", `{"pin":"123456"}`, false))
 	r := httptest.NewRequest("GET", "/templates", nil)
 	w := httptest.NewRecorder()

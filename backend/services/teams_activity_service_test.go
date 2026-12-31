@@ -400,3 +400,127 @@ func TestTeamsTargetSizeAddsTeamsWithoutMovingAssignedPeople(t *testing.T) {
 		t.Fatal("target size growth moved an existing member or ignored new team count")
 	}
 }
+
+func TestTeamsRoleClaimTakeoverSwitchAndCleanup(t *testing.T) {
+	a := fixtureTeams()
+	mustTeams(t, SaveTeamsRoles(a, []models.TeamRole{
+		{ID: "responder", Name: "Responder", Description: "Answers for the team"},
+		{ID: "checker", Name: "Checker", Description: "Verifies answers"},
+	}))
+	mustTeams(t, TransitionTeams(a, "start"))
+
+	// Anna claims responder, Bob claims checker simultaneously on the same team.
+	mustTeams(t, ClaimTeamRole(a, "anna", "responder"))
+	mustTeams(t, ClaimTeamRole(a, "bob", "checker"))
+	if len(a.RoleAssignments) != 2 {
+		t.Fatalf("expected 2 role assignments, got %d", len(a.RoleAssignments))
+	}
+
+	// Bob immediately takes over responder -> Bob switches from checker to responder, displacing Anna.
+	mustTeams(t, ClaimTeamRole(a, "bob", "responder"))
+	if len(a.RoleAssignments) != 1 || a.RoleAssignments[0].ParticipantID != "bob" || a.RoleAssignments[0].RoleID != "responder" {
+		t.Fatalf("unexpected assignments after takeover: %+v", a.RoleAssignments)
+	}
+
+	// Anna claims checker; Cara on red team independently claims responder.
+	mustTeams(t, ClaimTeamRole(a, "anna", "checker"))
+	mustTeams(t, ClaimTeamRole(a, "cara", "responder"))
+	if len(a.RoleAssignments) != 3 {
+		t.Fatalf("expected 3 assignments across teams, got %+v", a.RoleAssignments)
+	}
+
+	// Moving Bob to red clears his blue role.
+	mustTeams(t, AssignTeamsEntrant(a, "bob", "red", false))
+	for _, ra := range a.RoleAssignments {
+		if ra.ParticipantID == "bob" {
+			t.Fatalf("expected bob role to be cleared after team switch, got %+v", ra)
+		}
+	}
+
+	// Admin assigns Bob to checker on red, then resets red team roles only.
+	mustTeams(t, AdminAssignTeamRole(a, "red", "checker", "bob"))
+	if AdminAssignTeamRole(a, "blue", "checker", "bob") == nil {
+		t.Fatal("assigned participant to role on another team")
+	}
+	mustTeams(t, ResetTeamRoles(a, "red"))
+	if len(a.RoleAssignments) != 1 || a.RoleAssignments[0].TeamID != "blue" {
+		t.Fatalf("expected only blue assignment to remain, got %+v", a.RoleAssignments)
+	}
+
+	// Removing checker role prunes Anna's assignment.
+	mustTeams(t, SaveTeamsRoles(a, []models.TeamRole{{ID: "responder", Name: "Responder"}}))
+	if len(a.RoleAssignments) != 0 {
+		t.Fatalf("expected removed role assignments to be pruned, got %+v", a.RoleAssignments)
+	}
+
+	// Release works idempotently; completed blocks mutations.
+	mustTeams(t, ClaimTeamRole(a, "anna", "responder"))
+	mustTeams(t, ReleaseTeamRole(a, "anna", "responder"))
+	if len(a.RoleAssignments) != 0 {
+		t.Fatalf("expected release to clear assignment, got %+v", a.RoleAssignments)
+	}
+	mustTeams(t, TransitionTeams(a, "complete"))
+	if ClaimTeamRole(a, "anna", "responder") == nil {
+		t.Fatal("claimed role in completed activity")
+	}
+}
+
+func TestValidateTeamRolesRejectsInvalidOrDuplicate(t *testing.T) {
+	if _, err := ValidateTeamRoles([]models.TeamRole{{Name: "   "}}); err == nil {
+		t.Fatal("accepted empty role name")
+	}
+	if _, err := ValidateTeamRoles([]models.TeamRole{{Name: "Responder"}, {Name: "responder"}}); err == nil {
+		t.Fatal("accepted duplicate role name")
+	}
+	roles, err := ValidateTeamRoles([]models.TeamRole{{Name: " Responder ", Description: " Speak "}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(roles) != 1 || roles[0].ID == "" || roles[0].Name != "Responder" || roles[0].Description != "Speak" {
+		t.Fatalf("unexpected normalized roles: %+v", roles)
+	}
+}
+
+func TestSetTeamsPresentationLifecycleAndBounds(t *testing.T) {
+	a := fixtureTeams()
+	mustTeams(t, TransitionTeams(a, "start"))
+
+	if SetTeamsPresentation(a, "invalid", 0, 2) == nil {
+		t.Fatal("accepted invalid presentation view")
+	}
+	if SetTeamsPresentation(a, "question", 0, 0) == nil {
+		t.Fatal("allowed showing question without attached presentation")
+	}
+	if SetTeamsPresentation(a, "question", 2, 2) == nil {
+		t.Fatal("accepted out-of-range question index")
+	}
+	if SetTeamsPresentation(a, "question", -1, 2) == nil {
+		t.Fatal("accepted negative question index")
+	}
+
+	mustTeams(t, SetTeamsPresentation(a, "question", 1, 3))
+	if a.Presentation == nil || a.Presentation.View != "question" || a.Presentation.QuestionIndex != 1 {
+		t.Fatalf("unexpected presentation state: %+v", a.Presentation)
+	}
+
+	mustTeams(t, SetTeamsPresentation(a, "answer", 1, 3))
+	if a.Presentation.View != "answer" || a.Presentation.QuestionIndex != 1 {
+		t.Fatalf("expected answer view at index 1, got %+v", a.Presentation)
+	}
+
+	// Returning to teams scoreboard remembers the slide index.
+	mustTeams(t, SetTeamsPresentation(a, "teams", 1, 3))
+	if a.Presentation.View != "teams" || a.Presentation.QuestionIndex != 1 {
+		t.Fatalf("expected teams view preserving index 1, got %+v", a.Presentation)
+	}
+
+	// Completing resets presentation view back to teams scoreboard and blocks showing slides.
+	mustTeams(t, SetTeamsPresentation(a, "question", 2, 3))
+	mustTeams(t, TransitionTeams(a, "complete"))
+	if a.Presentation.View != "teams" {
+		t.Fatalf("expected complete to reset presentation to teams, got %+v", a.Presentation)
+	}
+	if SetTeamsPresentation(a, "question", 0, 3) == nil {
+		t.Fatal("allowed showing slide on completed activity")
+	}
+}
