@@ -30,6 +30,27 @@ func (s *ModuleService) Add(ctx context.Context, eventID string, module *models.
 	return s.Repo.Add(ctx, eventID, *module)
 }
 
+func (s *ModuleService) AddBatch(ctx context.Context, eventID string, modules []models.Module) ([]models.Module, error) {
+	if len(modules) == 0 {
+		return []models.Module{}, nil
+	}
+	prepared := make([]models.Module, len(modules))
+	for i, m := range modules {
+		if m.ID == "" {
+			m.ID = utils.NewID()
+		}
+		m.IsActive = false
+		if m.Data == nil {
+			m.Data = make(map[string]any)
+		}
+		prepared[i] = m
+	}
+	if err := s.Repo.AddBatch(ctx, eventID, prepared); err != nil {
+		return nil, err
+	}
+	return prepared, nil
+}
+
 func (s *ModuleService) SetActive(ctx context.Context, eventID, moduleID string, active bool) (bool, error) {
 	return s.Repo.SetActive(ctx, eventID, moduleID, active)
 }

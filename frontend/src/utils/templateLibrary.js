@@ -1,13 +1,15 @@
 import { sanitizeAdminReturnTo } from '../router/index.js'
-import { newUUID } from './index.js'
-import i18n from '../i18n.js'
 
-const trueFalseAnswers = () => [
-  i18n.global.t('quiz.player.true'),
-  i18n.global.t('quiz.player.false'),
-  '',
-  ''
-]
+export {
+  IMPORTABLE_TEMPLATE_TYPES,
+  resolveTemplateModuleType,
+  isImportableTemplate,
+  getTemplateTypeIcon,
+  getTemplateItemCount,
+  formatTemplateCountLabel,
+  normalizeWrongPictureRound,
+  sanitizeTemplateQuestions
+} from './templateHelpers.js'
 
 export const LIBRARY_TABS = [
   { id: 'quizzes', moduleType: 'quiz', labelKey: 'library.tabs.quizzes', icon: 'quiz', kind: 'template' },
@@ -71,80 +73,4 @@ export function resolveSafeReturnTo(rawReturnTo, targetRouter) {
   } catch {
     return null
   }
-}
-
-export function normalizeWrongPictureRound(rawRound = {}) {
-  const cfg = rawRound?.wrongPictureConfig || {}
-  const maxPoints = cfg.maxPoints !== undefined
-    ? cfg.maxPoints
-    : (rawRound?.scoringConfig?.maxPoints !== undefined ? rawRound.scoringConfig.maxPoints : 50)
-
-  const rawTimeLimit = rawRound?.timeLimit
-  const parsedTimeLimit = rawTimeLimit === '' || rawTimeLimit === null || rawTimeLimit === undefined
-    ? 60
-    : Number(rawTimeLimit)
-
-  return {
-    ...rawRound,
-    id: rawRound?.id || newUUID(),
-    type: 'wrong_pictures',
-    text: rawRound?.text || '',
-    timeLimit: Number.isInteger(parsedTimeLimit) && parsedTimeLimit >= 0 ? parsedTimeLimit : 60,
-    explainTime: rawRound?.explainTime !== undefined ? rawRound.explainTime : 5,
-    imageId: rawRound?.imageId || null,
-    imageAlt: rawRound?.imageAlt || '',
-    wrongPictureConfig: {
-      targets: Array.isArray(cfg.targets) ? cfg.targets.map(target => ({ ...target })) : [],
-      maxPoints,
-      tolerancePercent: cfg.tolerancePercent !== undefined ? cfg.tolerancePercent : 5,
-      showTargetCount: Boolean(cfg.showTargetCount)
-    }
-  }
-}
-
-export function sanitizeTemplateQuestions(moduleType, rawQuestions = []) {
-  const list = Array.isArray(rawQuestions) ? JSON.parse(JSON.stringify(rawQuestions)) : []
-
-  if (moduleType === 'wrong_pictures') {
-    return list.map(item => normalizeWrongPictureRound(item))
-  }
-
-  return list.map((q) => {
-    const item = {
-      ...q,
-      id: q?.id || newUUID(),
-      type: q?.type || 'classic'
-    }
-
-    if (item.type === 'wrong_pictures') {
-      return normalizeWrongPictureRound(item)
-    }
-
-    if (item.type === 'range') {
-      if (!item.rangeConfig) {
-        item.rangeConfig = { minValue: 0, maxValue: 100, step: 1, unit: '', decimalPlaces: 0 }
-      }
-      if (!item.scoringConfig) {
-        item.scoringConfig = { mode: 'symmetric', maxPoints: item.points ?? 100, tolerance: 10, partialPercent: 0 }
-      }
-    } else if (!item.scoringConfig && item.points !== undefined) {
-      item.scoringConfig = { mode: 'symmetric', maxPoints: item.points, tolerance: 0, partialPercent: 0 }
-    }
-
-    if (item.type === 'true_false') {
-      if (!Array.isArray(item.answers) || item.answers.length < 2 || !String(item.answers[0] || '').trim() || !String(item.answers[1] || '').trim()) {
-        item.answers = trueFalseAnswers()
-      }
-      if (item.correctIndex > 1) item.correctIndex = 0
-    }
-
-    if (item.type === 'correct_picture' && !Array.isArray(item.imageOptions)) {
-      item.imageOptions = [
-        { id: newUUID(), imageId: '', label: '' },
-        { id: newUUID(), imageId: '', label: '' }
-      ]
-    }
-
-    return item
-  })
 }

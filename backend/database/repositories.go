@@ -77,6 +77,9 @@ func NewModuleRepository(db *postgres.Store) *ModuleRepository { return &ModuleR
 func (r *ModuleRepository) Add(ctx context.Context, eventID string, m models.Module) error {
 	return r.DB.AddModule(ctx, eventID, m)
 }
+func (r *ModuleRepository) AddBatch(ctx context.Context, eventID string, modules []models.Module) error {
+	return r.DB.AddModules(ctx, eventID, modules)
+}
 func (r *ModuleRepository) SetActive(ctx context.Context, eventID, moduleID string, active bool) (bool, error) {
 	return r.DB.SetModuleActive(ctx, eventID, moduleID, active)
 }

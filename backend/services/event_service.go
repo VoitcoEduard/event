@@ -51,6 +51,10 @@ func (s *EventService) db() EventStore {
 }
 
 func (s *EventService) Create(ctx context.Context, event *models.Event) error {
+	return s.CreateWithTemplates(ctx, event, nil)
+}
+
+func (s *EventService) CreateWithTemplates(ctx context.Context, event *models.Event, templates []*models.Template) error {
 	event.ID = utils.NewID()
 	if event.Kind == "" {
 		event.Kind = models.EventKindEvent
@@ -64,7 +68,8 @@ func (s *EventService) Create(ctx context.Context, event *models.Event) error {
 	case "ro":
 		welcomeLabel = "Cum te numești?"
 	}
-	event.Modules = []models.Module{{
+	modules := make([]models.Module, 0, 1+len(templates))
+	modules = append(modules, models.Module{
 		ID: utils.NewID(), Type: "form", Name: "Welcome", IsActive: true,
 		Data: map[string]any{
 			"mandatoryOnEntry": true, "hideAfterCompletion": true,
@@ -73,7 +78,15 @@ func (s *EventService) Create(ctx context.Context, event *models.Event) error {
 				"data": map[string]any{"label": welcomeLabel, "fieldType": "text", "compactLabel": "name"},
 			}},
 		},
-	}}
+	})
+	for _, tpl := range templates {
+		mod, err := ModuleFromTemplate(tpl, "")
+		if err != nil {
+			return err
+		}
+		modules = append(modules, mod)
+	}
+	event.Modules = modules
 	return s.createWithUniquePIN(ctx, event)
 }
 

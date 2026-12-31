@@ -332,6 +332,10 @@ func (s *Store) DeleteEvent(ctx context.Context, id string) error {
 }
 
 func (s *Store) AddModule(ctx context.Context, eventID string, m models.Module) error {
+	return s.AddModules(ctx, eventID, []models.Module{m})
+}
+
+func (s *Store) AddModules(ctx context.Context, eventID string, modules []models.Module) error {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -345,8 +349,10 @@ func (s *Store) AddModule(ctx context.Context, eventID string, m models.Module) 
 	if err = tx.QueryRow(ctx, `SELECT COALESCE(MAX(position),-1)+1 FROM modules WHERE event_id=$1`, eventID).Scan(&pos); err != nil {
 		return translate(err)
 	}
-	if err = insertModule(ctx, tx, eventID, pos, m); err != nil {
-		return err
+	for i, m := range modules {
+		if err = insertModule(ctx, tx, eventID, pos+int64(i), m); err != nil {
+			return err
+		}
 	}
 	return translate(tx.Commit(ctx))
 }

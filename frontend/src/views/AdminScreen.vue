@@ -71,6 +71,24 @@
             <option value="ro">Română</option>
           </select>
 
+          <div v-if="!editingId" class="library-import-section">
+            <div class="library-import-head">
+              <span class="field-label library-import-label">{{ $t('library_import.create_event_section_title') }}</span>
+              <span v-if="selectedTemplateIds.length > 0" class="library-import-badge">
+                {{ $t('library_import.selected_count', { count: selectedTemplateIds.length }, selectedTemplateIds.length) }}
+              </span>
+            </div>
+            <p class="library-import-hint">{{ $t('library_import.create_event_section_hint') }}</p>
+            <LibraryTemplatePicker
+              v-model="selectedTemplateIds"
+              :templates="libraryTemplates"
+              :loading="loadingTemplates"
+              :load-error="templatesLoadError"
+              compact
+              @retry="fetchLibraryTemplates"
+            />
+          </div>
+
           <div class="form-actions">
             <button
               type="button"
@@ -159,7 +177,8 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AppIcon from '../components/AppIcon.vue'
-import { API_BASE_URL, getAuthHeaders } from '../utils'
+import LibraryTemplatePicker from '../components/LibraryTemplatePicker.vue'
+import { API_BASE_URL, getAuthHeaders, normalizeTemplates } from '../utils'
 import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
@@ -182,6 +201,13 @@ const showForm = ref(false)
 const isLoading = ref(false)
 const isSubmitting = ref(false)
 const nameError = ref('')
+const selectedTemplateIds = ref([])
+const libraryTemplates = ref([])
+const loadingTemplates = ref(false)
+const templatesLoadError = ref(false)
+const templatesLoaded = ref(false)
+
+let templatesFetchSeq = 0
 
 const formCardRef = ref(null)
 const nameInputRef = ref(null)
@@ -190,7 +216,8 @@ const formInitialSnapshot = ref('')
 const serializeEventForm = () => JSON.stringify({
   name: name.value,
   description: description.value,
-  language: eventLanguage.value
+  language: eventLanguage.value,
+  templateIds: selectedTemplateIds.value
 })
 const isFormDirty = computed(() => (
   showForm.value &&
@@ -222,6 +249,28 @@ const focusForm = async () => {
   nameInputRef.value?.focus?.()
 }
 
+const fetchLibraryTemplates = async () => {
+  const seq = ++templatesFetchSeq
+  loadingTemplates.value = true
+  templatesLoadError.value = false
+  try {
+    const response = await fetch(`${API_BASE_URL}/templates`)
+    if (seq !== templatesFetchSeq) return
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const data = normalizeTemplates(await response.json())
+    if (seq !== templatesFetchSeq) return
+    libraryTemplates.value = data
+    templatesLoaded.value = true
+  } catch {
+    if (seq !== templatesFetchSeq) return
+    templatesLoadError.value = true
+  } finally {
+    if (seq === templatesFetchSeq) {
+      loadingTemplates.value = false
+    }
+  }
+}
+
 const toggleNewEventForm = async () => {
   if (showForm.value && !editingId.value) {
     cancelEdit()
@@ -231,9 +280,13 @@ const toggleNewEventForm = async () => {
   name.value = ''
   description.value = ''
   eventLanguage.value = locale.value
+  selectedTemplateIds.value = []
   nameError.value = ''
   showForm.value = true
   formInitialSnapshot.value = serializeEventForm()
+  if (!templatesLoaded.value && !loadingTemplates.value) {
+    fetchLibraryTemplates()
+  }
   await focusForm()
 }
 
@@ -254,15 +307,19 @@ const handleSubmit = async () => {
       ? `${API_BASE_URL}/events/${encodeURIComponent(editingId.value)}`
       : `${API_BASE_URL}/events`
     const method = wasEditing ? 'PUT' : 'POST'
+    const payload = {
+      name: trimmedName,
+      description: description.value.trim(),
+      language: eventLanguage.value
+    }
+    if (!wasEditing && selectedTemplateIds.value.length > 0) {
+      payload.templateIds = selectedTemplateIds.value
+    }
 
     const response = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({
-        name: trimmedName,
-        description: description.value.trim(),
-        language: eventLanguage.value
-      })
+      body: JSON.stringify(payload)
     })
 
     if (response.ok) {
@@ -315,6 +372,7 @@ const editEvent = async (event) => {
   description.value = event.description || ''
   eventLanguage.value = event.language || locale.value
   editingId.value = event.id
+  selectedTemplateIds.value = []
   nameError.value = ''
   showForm.value = true
   formInitialSnapshot.value = serializeEventForm()
@@ -326,6 +384,7 @@ const cancelEdit = () => {
   description.value = ''
   editingId.value = null
   eventLanguage.value = locale.value
+  selectedTemplateIds.value = []
   nameError.value = ''
   showForm.value = false
   formInitialSnapshot.value = ''
@@ -467,6 +526,41 @@ const viewDetails = (event) => {
 .text-area {
   min-height: 80px;
   resize: vertical;
+}
+
+.library-import-section {
+  margin: 14px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--admin-border, #2c2c2c);
+}
+
+.library-import-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.library-import-label {
+  margin: 0;
+}
+
+.library-import-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--admin-primary-soft, #162e4d);
+  color: var(--admin-primary, #75b7ff);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.library-import-hint {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--admin-text-muted, #9ea3ab);
 }
 
 .form-actions {

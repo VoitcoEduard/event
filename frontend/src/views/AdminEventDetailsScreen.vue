@@ -157,9 +157,15 @@
                 <h2 class="card-title">{{ $t('admin.details.modules') }}</h2>
                 <p class="card-description">{{ $t('admin.details.modules_desc') }}</p>
               </div>
-              <button v-if="canManageContent" type="button" class="add-button" @click="openModuleModal">
-                {{ $t('admin.details.add_module') }}
-              </button>
+              <div v-if="canManageContent" class="modules-header-actions">
+                <button type="button" class="import-library-button" @click="openImportModal">
+                  <AppIcon name="book" :size="15" aria-hidden="true" />
+                  <span>{{ $t('library_import.import_from_library_btn') }}</span>
+                </button>
+                <button type="button" class="add-button" @click="openModuleModal">
+                  {{ $t('admin.details.add_module') }}
+                </button>
+              </div>
             </div>
 
             <div v-if="currentEvent?.modules && currentEvent.modules.length > 0" class="modules-list">
@@ -210,6 +216,16 @@
                     {{ module.isActive ? $t('admin.details.stop') : $t('admin.details.start') }}
                   </button>
                   <button
+                    v-if="canManageContent && isTemplateCapableModule(module.type)"
+                    type="button"
+                    class="module-btn save-library-btn"
+                    :disabled="Boolean(savingTemplateIds[module.id] || deletingModuleIds[module.id])"
+                    @click="saveModuleToLibrary(module)"
+                  >
+                    <AppIcon name="copy" :size="14" aria-hidden="true" />
+                    <span>{{ $t('library_import.save_to_library_btn') }}</span>
+                  </button>
+                  <button
                     v-if="canManageContent"
                     type="button"
                     class="module-btn delete-btn"
@@ -236,6 +252,14 @@
         @close="closeModuleModal"
         @created="handleModuleCreated"
       />
+
+      <ImportFromLibraryModal
+        v-if="canManageContent"
+        :visible="showImportModal"
+        :event-id="currentEvent?.id || routeEventId"
+        @close="closeImportModal"
+        @imported="handleTemplatesImported"
+      />
     </div>
   </AdminLayout>
 </template>
@@ -247,8 +271,10 @@ import { useI18n } from 'vue-i18n'
 import QRCodeVue from 'qrcode.vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import AddModuleModal from '../components/AddModuleModal.vue'
+import ImportFromLibraryModal from '../components/ImportFromLibraryModal.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { IMPORTABLE_TEMPLATE_TYPES, sanitizeTemplateQuestions } from '../utils/templateHelpers'
 import { session, isHostOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
@@ -264,17 +290,19 @@ const MODULE_ICONS = {
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const { success, error } = useToast()
-const { confirm } = useDialog()
+const { success, error, info } = useToast()
+const { confirm, prompt: promptDialog } = useDialog()
 
 const screenRef = ref(null)
 const currentEvent = ref(null)
 const isLoadingEvent = ref(false)
 const eventLoadError = ref('')
 const showModuleModal = ref(false)
+const showImportModal = ref(false)
 const shareDrawerOpen = ref(false)
 const togglingModuleIds = reactive({})
 const deletingModuleIds = reactive({})
+const savingTemplateIds = reactive({})
 
 // Hosts toggle module active state without the admin-only destructive quiz
 // resets; module configuration stays with admins and owners.
@@ -338,6 +366,8 @@ const moduleTypeLabel = (type) => {
 const isHostableModule = (type) => (
   type === 'quiz' || type === 'wrong_pictures' || type === 'simple_quiz' || type === 'teams'
 )
+
+const isTemplateCapableModule = (type) => IMPORTABLE_TEMPLATE_TYPES.has(type)
 
 const fetchEventDetails = async (targetId = routeEventId.value) => {
   const seq = ++eventFetchSeq
@@ -565,6 +595,84 @@ const deleteModule = async (module) => {
     error(t('event_details.toast_module_delete_failed'))
   } finally {
     deletingModuleIds[module.id] = false
+  }
+}
+
+const openImportModal = () => {
+  showImportModal.value = true
+}
+
+const closeImportModal = () => {
+  showImportModal.value = false
+}
+
+const handleTemplatesImported = async () => {
+  await fetchEventDetails()
+}
+
+const saveModuleToLibrary = async (module) => {
+  const eventId = currentEvent.value?.id || routeEventId.value
+  if (!eventId || !module?.id || !isTemplateCapableModule(module.type)) return
+  if (savingTemplateIds[module.id]) return
+
+  const rawName = await promptDialog({
+    title: t('quiz_config.save_template'),
+    label: t('module_editor.template_name_label'),
+    placeholder: t('library.actions.template_name_placeholder'),
+    defaultValue: (module.name || '').trim(),
+    confirmLabel: t('library.actions.save_btn'),
+    cancelLabel: t('common.cancel')
+  })
+  if (rawName === null) return
+
+  const templateName = rawName.trim()
+  if (!templateName) {
+    info(t('module_editor.template_name_required'))
+    return
+  }
+
+  savingTemplateIds[module.id] = true
+  try {
+    let sourceData = module.data && typeof module.data === 'object' ? module.data : null
+    const hasPayload = module.type === 'form'
+      ? Array.isArray(sourceData?.timeline)
+      : Array.isArray(sourceData?.questions)
+
+    if (!hasPayload) {
+      const modRes = await fetch(
+        `${API_BASE_URL}/events/${encodeURIComponent(eventId)}/modules/${encodeURIComponent(module.id)}`
+      )
+      if (!modRes.ok) {
+        error(t('quiz_config.save_failed'))
+        return
+      }
+      const fullModule = await modRes.json()
+      sourceData = fullModule?.data && typeof fullModule.data === 'object' ? fullModule.data : {}
+    }
+
+    const dataPayload = module.type === 'form'
+      ? { timeline: Array.isArray(sourceData?.timeline) ? JSON.parse(JSON.stringify(sourceData.timeline)) : [] }
+      : { questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []) }
+
+    const res = await fetch(`${API_BASE_URL}/templates`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({
+        name: templateName,
+        description: t('library_import.saved_from_event_desc', { event: currentEvent.value?.name || eventId }),
+        moduleType: module.type,
+        data: dataPayload
+      })
+    })
+    if (res.ok) {
+      success(t('quiz_config.saved_template'))
+    } else {
+      error(t('quiz_config.save_failed'))
+    }
+  } catch {
+    error(t('quiz_config.save_failed'))
+  } finally {
+    savingTemplateIds[module.id] = false
   }
 }
 
@@ -983,6 +1091,56 @@ const copyProjectorLink = () => {
 
 .modules-card .card-header {
   align-items: center;
+}
+
+.modules-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.import-library-button {
+  background-color: var(--admin-surface-subtle, #252528);
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border-strong, #4b4b50);
+  color: var(--admin-text, #FFF);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  min-block-size: 40px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.import-library-button:hover {
+  background-color: var(--admin-surface-hover, #34343a);
+  border-color: var(--admin-primary, #75b7ff);
+}
+
+.import-library-button:focus-visible {
+  outline: 2px solid var(--admin-focus, #2563eb);
+  outline-offset: 2px;
+}
+
+.save-library-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background-color: var(--admin-surface-subtle, #252528);
+  color: var(--admin-text, #FFF);
+  border: 1px solid var(--admin-border-strong, #4b4b50);
+}
+
+.save-library-btn:hover:not(:disabled) {
+  background-color: var(--admin-surface-hover, #34343a);
 }
 
 .add-button {

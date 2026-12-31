@@ -2,23 +2,73 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/user/go-expo-sample/backend/auth"
+	"github.com/user/go-expo-sample/backend/database"
 	"github.com/user/go-expo-sample/backend/models"
 	"github.com/user/go-expo-sample/backend/postgres"
+	"github.com/user/go-expo-sample/backend/services"
 	"github.com/user/go-expo-sample/backend/utils"
 )
 
+const maxTemplatesPerImport = 50
+
+func (h *Handler) resolveTemplatesForImport(r *http.Request, templateIDs []string) ([]*models.Template, int, string) {
+	if len(templateIDs) > maxTemplatesPerImport {
+		return nil, http.StatusBadRequest, fmt.Sprintf("At most %d templates can be imported at once", maxTemplatesPerImport)
+	}
+	if len(templateIDs) == 0 {
+		return nil, 0, ""
+	}
+	if h.deps.Templates == nil {
+		return nil, http.StatusInternalServerError, "Template service unavailable"
+	}
+
+	user, hasUser := h.currentUser(r)
+	resolved := make([]*models.Template, 0, len(templateIDs))
+	for _, rawID := range templateIDs {
+		id := strings.TrimSpace(rawID)
+		if id == "" {
+			return nil, http.StatusBadRequest, "Template ID cannot be empty"
+		}
+		tpl, err := h.deps.Templates.GetByID(r.Context(), id)
+		if err != nil {
+			if errors.Is(err, database.ErrNotFound) {
+				return nil, http.StatusNotFound, "Template not found"
+			}
+			return nil, http.StatusInternalServerError, "Failed to load template"
+		}
+		if hasUser && !canUserReadTemplate(user, tpl) {
+			return nil, http.StatusForbidden, "Forbidden"
+		}
+		if !services.IsImportableTemplateType(tpl.ModuleType) {
+			return nil, http.StatusBadRequest, "Template type cannot be imported into an event"
+		}
+		if err := validateQuizRangesData(tpl.Data); err != nil {
+			return nil, http.StatusBadRequest, err.Error()
+		}
+		resolved = append(resolved, tpl)
+	}
+	return resolved, 0, ""
+}
+
 func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
-	var event models.Event
-	if err := decodeJSON(w, r, &event); err != nil {
+	var req struct {
+		models.Event
+		TemplateIDs []string `json:"templateIds"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeRequestError(w, err, http.StatusBadRequest)
 		return
 	}
 
+	event := req.Event
 	var userID string
 	if user, ok := h.currentUser(r); ok {
 		event.OwnerUserID = user.ID
@@ -29,7 +79,24 @@ func (h *Handler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	event.Kind = models.EventKindEvent
 
-	if err := h.deps.Events.Create(r.Context(), &event); err != nil {
+	var templates []*models.Template
+	if len(req.TemplateIDs) > 0 {
+		var status int
+		var msg string
+		templates, status, msg = h.resolveTemplatesForImport(r, req.TemplateIDs)
+		if status != 0 {
+			http.Error(w, msg, status)
+			return
+		}
+	}
+
+	var err error
+	if len(templates) > 0 {
+		err = h.deps.Events.CreateWithTemplates(r.Context(), &event, templates)
+	} else {
+		err = h.deps.Events.Create(r.Context(), &event)
+	}
+	if err != nil {
 		writeRequestError(w, err, http.StatusInternalServerError)
 		return
 	}

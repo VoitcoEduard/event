@@ -56,6 +56,7 @@ func routeTable(h *handlers.Handler) []routeEntry {
 		{"POST /events/{eventID}/participants/join", h.JoinEvent, ""},
 		{"POST /events/{eventID}/participants/{participantID}/name", h.UpdateParticipantName, ""},
 		{"POST /events/{eventID}/modules", h.AddModule, auth.RoleAdmin},
+		{"POST /events/{eventID}/modules/import-templates", h.ImportTemplatesToEvent, auth.RoleAdmin},
 		{"GET /events/{eventID}/modules/{moduleID}", h.GetModule, ""},
 		{"PUT /events/{eventID}/modules/{moduleID}", h.UpdateModule, auth.RoleAdmin},
 		{"DELETE /events/{eventID}/modules/{moduleID}", h.DeleteModule, auth.RoleAdmin},

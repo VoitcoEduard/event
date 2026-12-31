@@ -216,6 +216,15 @@
               <div class="card-actions">
                 <button
                   type="button"
+                  class="card-action-btn add-event-btn"
+                  :aria-label="`${$t('library_import.add_to_event_btn')} ${template.name}`"
+                  @click="openAddToEventModal(template)"
+                >
+                  <AppIcon name="plus" :size="16" aria-hidden="true" />
+                  <span>{{ $t('library_import.add_to_event_btn') }}</span>
+                </button>
+                <button
+                  type="button"
                   class="card-action-btn edit-btn"
                   :aria-label="`${$t('admin.edit_btn')} ${template.name}`"
                   @click="editTemplate(template)"
@@ -247,6 +256,12 @@
         </main>
       </div>
     </div>
+
+    <AddToEventModal
+      :visible="Boolean(addToEventTemplate)"
+      :template="addToEventTemplate"
+      @close="addToEventTemplate = null"
+    />
   </AdminLayout>
 </template>
 
@@ -255,6 +270,7 @@ import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
+import AddToEventModal from '../components/AddToEventModal.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders, normalizeTemplates } from '../utils'
 import {
@@ -373,6 +389,11 @@ const loading = ref(true)
 const fileInput = ref(null)
 const screensaverInput = ref(null)
 const trackInput = ref(null)
+const addToEventTemplate = ref(null)
+
+const openAddToEventModal = (template) => {
+  addToEventTemplate.value = template
+}
 
 const filteredTemplates = computed(() => {
   const targetModuleType = activeTabConfig.value.moduleType

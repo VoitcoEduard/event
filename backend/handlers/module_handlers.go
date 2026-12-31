@@ -49,6 +49,58 @@ func (h *Handler) AddModule(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(module)
 }
 
+func (h *Handler) ImportTemplatesToEvent(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		TemplateIDs []string `json:"templateIds"`
+		Name        string   `json:"name"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeRequestError(w, err, http.StatusBadRequest)
+		return
+	}
+	if len(input.TemplateIDs) == 0 {
+		http.Error(w, "At least one templateId is required", http.StatusBadRequest)
+		return
+	}
+
+	templates, status, msg := h.resolveTemplatesForImport(r, input.TemplateIDs)
+	if status != 0 {
+		http.Error(w, msg, status)
+		return
+	}
+
+	modules := make([]models.Module, 0, len(templates))
+	for _, tpl := range templates {
+		customName := ""
+		if len(templates) == 1 {
+			customName = input.Name
+		}
+		mod, err := services.ModuleFromTemplate(tpl, customName)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		modules = append(modules, mod)
+	}
+
+	eventID := r.PathValue("eventID")
+	created, err := h.deps.Modules.AddBatch(r.Context(), eventID, modules)
+	if err != nil {
+		if errors.Is(err, database.ErrNotFound) {
+			http.Error(w, "Event not found", http.StatusNotFound)
+			return
+		}
+		writeRequestError(w, err, http.StatusInternalServerError)
+		return
+	}
+
+	invalidateEventCache(eventID)
+	eventsListCache.Delete(eventsListCacheKey)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{"modules": created})
+}
+
 func (h *Handler) UpdateModuleStatus(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		IsActive bool `json:"isActive"`
