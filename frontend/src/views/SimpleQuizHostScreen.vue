@@ -161,7 +161,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import * as vueRouter from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '../components/AppIcon.vue'
@@ -246,22 +246,49 @@ const sendAudioCommand = (action, clipIndex = 0) => {
   })
 }
 
+let lastHostAudioSync = { playing: false, clipIndex: -1, seq: false }
+
 const triggerPlayAll = () => {
   if (!currentAudioClips.value.length) return
+  lastHostAudioSync = { playing: true, clipIndex: 0, seq: true }
   audio.playAll(0)
   sendAudioCommand('play_all', 0)
 }
 
 const triggerPlayClip = (idx) => {
   if (idx < 0 || idx >= currentAudioClips.value.length) return
+  lastHostAudioSync = { playing: true, clipIndex: idx, seq: false }
   audio.playClip(idx)
   sendAudioCommand('play', idx)
 }
 
 const triggerStopAudio = () => {
+  lastHostAudioSync = { playing: false, clipIndex: -1, seq: false }
   audio.stop()
   sendAudioCommand('stop', 0)
 }
+
+// Keep admin-only projector visual indicator in sync with host sequential progress & natural end.
+watch(
+  () => [audio.isPlaying.value, audio.activeClipIndex.value, audio.sequenceMode.value, audio.isPaused.value, audio.autoplayBlocked.value],
+  ([playing, idx, seq, paused, blocked]) => {
+    if (audioOutput.value !== 'admin') {
+      lastHostAudioSync = { playing, clipIndex: idx, seq }
+      return
+    }
+    if (playing && idx >= 0 && seq && idx !== lastHostAudioSync.clipIndex) {
+      lastHostAudioSync = { playing: true, clipIndex: idx, seq }
+      sendAudioCommand('play_all', idx)
+      return
+    }
+    if (!playing && lastHostAudioSync.playing && !paused && !blocked) {
+      lastHostAudioSync = { playing: false, clipIndex: -1, seq: false }
+      sendAudioCommand('stop', 0)
+      return
+    }
+    lastHostAudioSync = { playing, clipIndex: idx, seq }
+  }
+)
 
 const onRemoteAudioCommand = (payload) => {
   if (!payload || payload.questionIndex !== currentIndex.value) return
