@@ -545,12 +545,15 @@ describe('SimpleQuizHostScreen own-event controls', () => {
     return wrapper
   }
 
-  it('shows the Event Identities card for both host (own event) and admin', async () => {
+  it('shows the Event Identities panel for both host (own event) and admin', async () => {
     for (const role of ['host', 'admin']) {
       const wrapper = await mountSimpleHost(role, questionState)
-      const headings = wrapper.findAll('.grading-card h4').map(h => h.text())
-      expect(headings).toContain('Event identities')
-      expect(wrapper.find('.grading-card select').exists()).toBe(true)
+      const toggle = wrapper.find('[data-testid="toggle-participants-drawer"]')
+      expect(toggle.exists()).toBe(true)
+      await toggle.trigger('click')
+      const headings = wrapper.findAll('[data-testid="participants-panel"] h4').map(h => h.text())
+      expect(headings.some(h => h.includes('Event identities'))).toBe(true)
+      expect(wrapper.find('[data-testid="participants-panel"] select').exists()).toBe(true)
     }
   })
 })

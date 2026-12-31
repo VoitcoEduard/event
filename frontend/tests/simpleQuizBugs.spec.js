@@ -5,7 +5,7 @@ import SimpleQuizPlayerScreen from '../src/views/SimpleQuizPlayerScreen.vue'
 import SimpleQuizHostScreen from '../src/views/SimpleQuizHostScreen.vue'
 import SimpleQuizProjector from '../src/components/SimpleQuizProjector.vue'
 
-const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess } = vi.hoisted(() => {
+const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess, mockConfirm } = vi.hoisted(() => {
   const wsHandlers = new Map()
   const mockQuizWS = {
     on: vi.fn((type, fn) => {
@@ -46,7 +46,8 @@ const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess } = vi.hoist
     linkParticipant: vi.fn(),
   }
   const mockToastSuccess = vi.fn()
-  return { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess }
+  const mockConfirm = vi.fn(() => Promise.resolve(true))
+  return { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess, mockConfirm }
 })
 
 vi.mock('vue-router', () => ({
@@ -67,6 +68,7 @@ vi.mock('../src/services/simpleQuiz', () => ({
 }))
 vi.mock('../src/services/media', () => ({ getImageUrl: id => `/media/${id}` }))
 vi.mock('../src/composables/useToast', () => ({ useToast: () => ({ success: mockToastSuccess }) }))
+vi.mock('../src/composables/useDialog', () => ({ useDialog: () => ({ confirm: mockConfirm }) }))
 vi.mock('../src/utils', () => ({
   API_BASE_URL: '',
   getAuthHeaders: () => ({}),
@@ -92,6 +94,8 @@ beforeEach(() => {
   mockQuizWS.connect.mockClear()
   mockQuizWS.disconnect.mockClear()
   mockQuizWS.clearHandlers.mockClear()
+  mockConfirm.mockReset()
+  mockConfirm.mockResolvedValue(true)
   localStorage.clear()
 })
 
@@ -232,6 +236,222 @@ describe('SimpleQuiz bug and race fixes', () => {
     expect(mockSimpleQuizApi.open).toHaveBeenCalledTimes(1)
     resolveOpen({})
     await flushPromises()
+  })
+
+  it('SimpleQuizHostScreen shows one phase-aware primary step and opens next question in one click', async () => {
+    vi.stubGlobal('fetch', vi.fn((url) => {
+      if (url === '/events/e1') return Promise.resolve({ ok: true, json: async () => ({ pin: '9988' }) })
+      if (url === '/events/e1/participants') return Promise.resolve({ ok: true, json: async () => ([]) })
+      if (url === '/events/e1/modules/m1') return Promise.resolve({ ok: true, json: async () => ({ data: { judgeToken: 'jt-1' } }) })
+      return Promise.resolve({ ok: false })
+    }))
+
+    // 1. question_open -> primary button locks answers, no secondary reveal button
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'question_open',
+      currentIndex: 0,
+      total: 3,
+      players: 10,
+      answeredCount: 8,
+      playerList: [],
+      allowReveal: true,
+      questions: [
+        { text: 'Q1', hasCorrectAnswer: true },
+        { text: 'Q2', hasCorrectAnswer: false },
+        { text: 'Q3', hasCorrectAnswer: false },
+      ],
+      progress: [{ questionIndex: 0, received: 8, graded: 0, ungraded: 8, reviewLater: 0 }],
+      gradingComplete: false,
+    })
+
+    wrapper = mount(SimpleQuizHostScreen, mountOpts)
+    await flushPromises()
+
+    const primary = wrapper.find('[data-testid="primary-step-btn"]')
+    expect(primary.text()).toContain('simple_quiz.host.lock')
+    expect(wrapper.find('[data-testid="secondary-step-btn"]').exists()).toBe(false)
+
+    await primary.trigger('click')
+    expect(mockSimpleQuizApi.lock).toHaveBeenCalledWith('e1', 'm1')
+
+    // 2. answers_locked (not last) -> primary button opens Q2 directly, secondary reveals answer
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'answers_locked',
+      currentIndex: 0,
+      total: 3,
+      players: 10,
+      answeredCount: 10,
+      playerList: [],
+      allowReveal: true,
+      revealed: {},
+      questions: [
+        { text: 'Q1', hasCorrectAnswer: true },
+        { text: 'Q2', hasCorrectAnswer: false },
+        { text: 'Q3', hasCorrectAnswer: false },
+      ],
+      progress: [{ questionIndex: 0, received: 10, graded: 4, ungraded: 6, reviewLater: 0 }],
+      gradingComplete: false,
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="primary-step-btn"]').text()).toContain('simple_quiz.host.open_next_question')
+    expect(wrapper.find('[data-testid="secondary-step-btn"]').text()).toContain('simple_quiz.host.reveal')
+
+    await wrapper.find('[data-testid="primary-step-btn"]').trigger('click')
+    expect(mockSimpleQuizApi.open).toHaveBeenCalledWith('e1', 'm1', 1)
+
+    // 3. waiting_grading -> publish disabled until gradingComplete is true
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'waiting_grading',
+      currentIndex: 2,
+      total: 3,
+      players: 10,
+      answeredCount: 10,
+      playerList: [],
+      questions: [{ text: 'Q1' }, { text: 'Q2' }, { text: 'Q3' }],
+      progress: [{ questionIndex: 2, received: 10, graded: 7, ungraded: 3, reviewLater: 1 }],
+      gradingComplete: false,
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    const publishBtn = wrapper.find('[data-testid="primary-step-btn"]')
+    expect(publishBtn.text()).toContain('simple_quiz.host.publish')
+    expect(publishBtn.attributes('disabled')).toBeDefined()
+
+    // 4. gradingComplete -> publish unlocks
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'waiting_grading',
+      currentIndex: 2,
+      total: 3,
+      players: 10,
+      answeredCount: 10,
+      playerList: [],
+      questions: [{ text: 'Q1' }, { text: 'Q2' }, { text: 'Q3' }],
+      progress: [{ questionIndex: 2, received: 10, graded: 10, ungraded: 0, reviewLater: 0 }],
+      gradingComplete: true,
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="primary-step-btn"]').attributes('disabled')).toBeUndefined()
+
+    // 5. results_published with post-publish judge edit -> highlights update_published
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'results_published',
+      currentIndex: 2,
+      total: 3,
+      players: 1,
+      answeredCount: 1,
+      playerList: [],
+      questions: [{ text: 'Q1' }, { text: 'Q2' }, { text: 'Q3' }],
+      progress: [{ questionIndex: 2, received: 1, graded: 1, ungraded: 0, reviewLater: 0 }],
+      gradingComplete: true,
+      publishedVersion: 1,
+      published: { version: 1, players: [{ playerId: 'p1', nickname: 'Ada', totalScore: 10 }] },
+      working: [{ playerId: 'p1', nickname: 'Ada', totalScore: 20 }],
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="primary-step-btn"]').text()).toContain('simple_quiz.host.complete')
+    const updateBtn = wrapper.find('[data-testid="secondary-step-btn"]')
+    expect(updateBtn.text()).toContain('simple_quiz.host.update_published')
+    expect(updateBtn.classes()).toContain('is-alert')
+    // Act 3 leaderboard displays the published score (10) and marks the changed working score (20)
+    const lbText = wrapper.find('[data-testid="results-leaderboard"]').text()
+    expect(lbText).toContain('10')
+    expect(wrapper.find('.sqh-lb-row.is-changed').exists()).toBe(true)
+  })
+
+  it('SimpleQuizHostScreen guards confirm double-clicks, closes overflow menu on phase change & Escape, and handles paused/between/last-question states', async () => {
+    vi.stubGlobal('fetch', vi.fn((url) => {
+      if (url === '/events/e1') return Promise.resolve({ ok: true, json: async () => ({ pin: '9988' }) })
+      if (url === '/events/e1/participants') return Promise.resolve({ ok: true, json: async () => ([]) })
+      if (url === '/events/e1/modules/m1') return Promise.resolve({ ok: true, json: async () => ({ data: { judgeToken: 'jt-1' } }) })
+      return Promise.resolve({ ok: false })
+    }))
+
+    // 1. 1-question quiz in answers_locked with allowReveal=false -> primary ends answering, no reveal button, confirm guards double-click
+    let resolveConfirm
+    mockConfirm.mockReturnValueOnce(new Promise(resolve => { resolveConfirm = resolve }))
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'answers_locked',
+      currentIndex: 0,
+      total: 1,
+      players: 5,
+      answeredCount: 5,
+      playerList: [],
+      allowReveal: false,
+      questions: [{ text: 'Only Q', hasCorrectAnswer: true }],
+      progress: [{ questionIndex: 0, received: 5, graded: 5, ungraded: 0, reviewLater: 0 }],
+      gradingComplete: true,
+    })
+
+    wrapper = mount(SimpleQuizHostScreen, { ...mountOpts, attachTo: document.body })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="secondary-step-btn"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="primary-step-btn"]').text()).toContain('simple_quiz.host.to_grading')
+
+    await wrapper.find('[data-testid="primary-step-btn"]').trigger('click')
+    await wrapper.find('[data-testid="primary-step-btn"]').trigger('click')
+    expect(mockConfirm).toHaveBeenCalledTimes(1)
+    resolveConfirm(false)
+    await flushPromises()
+    expect(mockSimpleQuizApi.endAnswering).not.toHaveBeenCalled()
+
+    // 2. Overflow menu closes on Escape and returns focus to trigger, and closes on WS phase change
+    const moreBtn = wrapper.find('[data-testid="more-actions-btn"]')
+    await moreBtn.trigger('click')
+    expect(wrapper.find('[data-testid="more-actions-menu"]').exists()).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(wrapper.find('[data-testid="more-actions-menu"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(moreBtn.element)
+
+    await moreBtn.trigger('click')
+    expect(wrapper.find('[data-testid="more-actions-menu"]').exists()).toBe(true)
+
+    // 3. Transition to paused -> menu closes automatically, primary calls resume
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'paused',
+      currentIndex: 0,
+      total: 2,
+      players: 5,
+      answeredCount: 2,
+      playerList: [],
+      questions: [{ text: 'Q1' }, { text: 'Q2' }],
+      progress: [],
+      gradingComplete: true,
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="more-actions-menu"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="primary-step-btn"]').text()).toContain('simple_quiz.host.resume')
+    await wrapper.find('[data-testid="primary-step-btn"]').trigger('click')
+    expect(mockSimpleQuizApi.resume).toHaveBeenCalledWith('e1', 'm1')
+
+    // 4. Transition to between_questions -> primary calls open() with no index
+    mockSimpleQuizApi.state.mockResolvedValue({
+      status: 'between_questions',
+      currentIndex: 1,
+      total: 2,
+      players: 5,
+      answeredCount: 0,
+      playerList: [],
+      questions: [{ text: 'Q1' }, { text: 'Q2' }],
+      progress: [],
+      gradingComplete: true,
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    expect(wrapper.find('.sqh-cue-cell.is-next-hold').exists()).toBe(true)
+    await wrapper.find('[data-testid="primary-step-btn"]').trigger('click')
+    expect(mockSimpleQuizApi.open).toHaveBeenCalledWith('e1', 'm1')
   })
 
   it('SimpleQuizProjector unregisters WS listener on unmount, ignores stale responses, and renders paused state', async () => {
