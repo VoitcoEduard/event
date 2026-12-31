@@ -321,12 +321,14 @@ const breadcrumbs = computed(() => {
 })
 
 const newTemplateLabel = computed(() => {
+  if (activeTab.value === 'simple-quiz') return t('library.new_simple_quiz')
   if (activeTab.value === 'forms') return t('library.new_form')
   if (activeTab.value === 'wrong-pictures') return t('library.new_wrong_pictures')
   return t('library.new_quiz')
 })
 
 const emptyTemplateHintKey = computed(() => {
+  if (activeTab.value === 'simple-quiz') return 'library.empty.simple_quiz_hint'
   if (activeTab.value === 'forms') return 'library.empty.forms_hint'
   if (activeTab.value === 'wrong-pictures') return 'library.empty.wrong_pictures_hint'
   return 'library.empty.quizzes_hint'
@@ -649,7 +651,7 @@ const handleFileUpload = (event) => {
   reader.onload = async (e) => {
     try {
       const content = JSON.parse(e.target.result)
-      const validTypes = new Set(['quiz', 'form', 'wrong_pictures'])
+      const validTypes = new Set(['quiz', 'simple_quiz', 'form', 'wrong_pictures'])
       if (!content?.name || !validTypes.has(content.moduleType)) {
         error(t('library.toast.invalid_template_file'))
         return
@@ -664,7 +666,7 @@ const handleFileUpload = (event) => {
       if (!confirmed) return
 
       const rawData = content.data && typeof content.data === 'object' ? { ...content.data } : {}
-      if ((content.moduleType === 'quiz' || content.moduleType === 'wrong_pictures') && Array.isArray(rawData.questions)) {
+      if ((content.moduleType === 'quiz' || content.moduleType === 'simple_quiz' || content.moduleType === 'wrong_pictures') && Array.isArray(rawData.questions)) {
         rawData.questions = sanitizeTemplateQuestions(content.moduleType, rawData.questions)
       }
 

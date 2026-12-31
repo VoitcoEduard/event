@@ -8,7 +8,7 @@ const trueFalseAnswers = () => [
   ''
 ]
 
-export const IMPORTABLE_TEMPLATE_TYPES = new Set(['quiz', 'wrong_pictures', 'form'])
+export const IMPORTABLE_TEMPLATE_TYPES = new Set(['quiz', 'simple_quiz', 'wrong_pictures', 'form'])
 
 export function resolveTemplateModuleType(tpl) {
   if (!tpl || typeof tpl !== 'object') return ''
@@ -23,6 +23,7 @@ export function isImportableTemplate(tpl) {
 }
 
 export function getTemplateTypeIcon(moduleType) {
+  if (moduleType === 'simple_quiz') return 'message'
   if (moduleType === 'wrong_pictures') return 'image'
   if (moduleType === 'form') return 'form'
   return 'quiz'
@@ -82,6 +83,46 @@ export function sanitizeTemplateQuestions(moduleType, rawQuestions = []) {
 
   if (moduleType === 'wrong_pictures') {
     return list.map(item => normalizeWrongPictureRound(item))
+  }
+
+  if (moduleType === 'simple_quiz') {
+    return list.map((q) => {
+      const { points: legacyPoints, ...rest } = q && typeof q === 'object' ? q : {}
+      const rawTimeLimit = rest.timeLimit
+      const parsedTimeLimit = rawTimeLimit === '' || rawTimeLimit === null || rawTimeLimit === undefined
+        ? 0
+        : Number(rawTimeLimit)
+      const audioClips = Array.isArray(rest.audioClips)
+        ? rest.audioClips
+          .filter(clip => clip && typeof clip === 'object' && String(clip.mediaId || '').trim())
+          .map(clip => ({
+            id: clip.id || newUUID(),
+            mediaId: String(clip.mediaId).trim(),
+            label: typeof clip.label === 'string' ? clip.label : ''
+          }))
+        : []
+      const rawPoints = rest.scoringConfig?.maxPoints !== undefined
+        ? rest.scoringConfig.maxPoints
+        : (legacyPoints !== undefined ? legacyPoints : 50)
+      const points = Number(rawPoints)
+      return {
+        ...rest,
+        id: rest.id || newUUID(),
+        type: 'simple_text',
+        text: rest.text || '',
+        answers: [],
+        timeLimit: Number.isInteger(parsedTimeLimit) && parsedTimeLimit >= 0 ? parsedTimeLimit : 0,
+        judgeNotes: typeof rest.judgeNotes === 'string' ? rest.judgeNotes : '',
+        correctAnswerText: typeof rest.correctAnswerText === 'string' ? rest.correctAnswerText : '',
+        audioClips,
+        scoringConfig: {
+          mode: 'symmetric',
+          maxPoints: Number.isFinite(points) ? points : 50,
+          tolerance: 0,
+          partialPercent: 0
+        }
+      }
+    })
   }
 
   return list.map((q) => {

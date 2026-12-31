@@ -189,7 +189,7 @@ const MODULE_TYPES = [
   { type: 'teams', icon: 'teams' }
 ]
 
-const TEMPLATE_CAPABLE_TYPES = new Set(['quiz', 'form', 'wrong_pictures'])
+const TEMPLATE_CAPABLE_TYPES = new Set(['quiz', 'simple_quiz', 'form', 'wrong_pictures'])
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -236,6 +236,9 @@ const matchingTemplates = computed(() => {
   return templates.value.filter((tpl) => {
     if (type === 'quiz') {
       return tpl.moduleType === 'quiz' || (!tpl.moduleType && Array.isArray(tpl.data?.questions))
+    }
+    if (type === 'simple_quiz') {
+      return tpl.moduleType === 'simple_quiz'
     }
     if (type === 'form') {
       return tpl.moduleType === 'form' || (!tpl.moduleType && Array.isArray(tpl.data?.timeline))
@@ -406,6 +409,20 @@ function cloneAndNormalizeTemplateData(type, rawData) {
       }
       return next
     })
+    return cloned
+  }
+
+  if (type === 'simple_quiz') {
+    const rawQuestions = Array.isArray(cloned.questions) ? cloned.questions : []
+    cloned.questions = rawQuestions.map((q) => ({
+      ...q,
+      id: newUUID(),
+      type: 'simple_text',
+      answers: [],
+      audioClips: Array.isArray(q?.audioClips)
+        ? q.audioClips.map((clip) => (clip && typeof clip === 'object' ? { ...clip, id: newUUID() } : clip))
+        : []
+    }))
     return cloned
   }
 

@@ -14,7 +14,7 @@ var ErrUnsupportedTemplateType = errors.New("template type cannot be imported in
 // instantiated as an event module.
 func IsImportableTemplateType(moduleType models.ModuleType) bool {
 	switch moduleType {
-	case models.ModuleTypeQuiz, models.ModuleTypeWrongPictures, models.ModuleTypeForm:
+	case models.ModuleTypeQuiz, models.ModuleTypeSimpleQuiz, models.ModuleTypeWrongPictures, models.ModuleTypeForm:
 		return true
 	default:
 		return false
@@ -58,7 +58,7 @@ func regenerateTemplateItemIDs(moduleType models.ModuleType, data map[string]any
 	}
 
 	switch moduleType {
-	case models.ModuleTypeQuiz, models.ModuleTypeWrongPictures:
+	case models.ModuleTypeQuiz, models.ModuleTypeSimpleQuiz, models.ModuleTypeWrongPictures:
 		rawQuestions, ok := data["questions"].([]any)
 		if !ok {
 			return
@@ -69,6 +69,34 @@ func regenerateTemplateItemIDs(moduleType models.ModuleType, data map[string]any
 				continue
 			}
 			q["id"] = utils.NewID()
+			if moduleType == models.ModuleTypeSimpleQuiz {
+				q["type"] = models.QuestionTypeSimpleText
+				q["answers"] = []any{}
+				if legacyPoints, hasPoints := q["points"]; hasPoints {
+					sc, _ := q["scoringConfig"].(map[string]any)
+					if sc == nil {
+						sc = map[string]any{
+							"mode":           "symmetric",
+							"maxPoints":      legacyPoints,
+							"tolerance":      0,
+							"partialPercent": 0,
+						}
+						q["scoringConfig"] = sc
+					} else if _, hasMax := sc["maxPoints"]; !hasMax {
+						sc["maxPoints"] = legacyPoints
+					}
+					delete(q, "points")
+				}
+				if clips, ok := q["audioClips"].([]any); ok {
+					for _, rawClip := range clips {
+						clip, ok := rawClip.(map[string]any)
+						if !ok {
+							continue
+						}
+						clip["id"] = utils.NewID()
+					}
+				}
+			}
 			if moduleType == models.ModuleTypeWrongPictures {
 				q["type"] = string(models.ModuleTypeWrongPictures)
 				if wpCfg, ok := q["wrongPictureConfig"].(map[string]any); ok {

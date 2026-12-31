@@ -216,7 +216,7 @@
                     {{ module.isActive ? $t('admin.details.stop') : $t('admin.details.start') }}
                   </button>
                   <button
-                    v-if="canManageContent && isTemplateCapableModule(module.type)"
+                    v-if="canManageContent && canSaveTemplateType(module.type)"
                     type="button"
                     class="module-btn save-library-btn"
                     :disabled="Boolean(savingTemplateIds[module.id] || deletingModuleIds[module.id])"
@@ -275,7 +275,7 @@ import ImportFromLibraryModal from '../components/ImportFromLibraryModal.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
 import { IMPORTABLE_TEMPLATE_TYPES, sanitizeTemplateQuestions } from '../utils/templateHelpers'
-import { session, isHostOrAbove } from '../session'
+import { session, isHostOrAbove, isAdminOrAbove } from '../session'
 import { useToast } from '../composables/useToast'
 import { useDialog } from '../composables/useDialog'
 
@@ -368,6 +368,9 @@ const isHostableModule = (type) => (
 )
 
 const isTemplateCapableModule = (type) => IMPORTABLE_TEMPLATE_TYPES.has(type)
+const canSaveTemplateType = (type) => (
+  isTemplateCapableModule(type) && (type !== 'simple_quiz' || isAdminOrAbove(session.user))
+)
 
 const fetchEventDetails = async (targetId = routeEventId.value) => {
   const seq = ++eventFetchSeq
@@ -652,7 +655,13 @@ const saveModuleToLibrary = async (module) => {
 
     const dataPayload = module.type === 'form'
       ? { timeline: Array.isArray(sourceData?.timeline) ? JSON.parse(JSON.stringify(sourceData.timeline)) : [] }
-      : { questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []) }
+      : module.type === 'simple_quiz'
+        ? {
+            questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []),
+            allowReveal: Boolean(sourceData?.allowReveal),
+            audioOutput: sourceData?.audioOutput || 'projector'
+          }
+        : { questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []) }
 
     const res = await fetch(`${API_BASE_URL}/templates`, {
       method: 'POST',

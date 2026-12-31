@@ -102,6 +102,59 @@ func TestModuleFromTemplateDeepCopiesAndRegeneratesIDs(t *testing.T) {
 		t.Fatalf("expected regenerated form step id, got %v", step["id"])
 	}
 
+	simpleTpl := &models.Template{
+		ID:         "tpl-simple",
+		Name:       "Audio Riddles",
+		ModuleType: models.ModuleTypeSimpleQuiz,
+		Data: map[string]any{
+			"allowReveal": true,
+			"audioOutput": "projector",
+			"questions": []any{
+				map[string]any{
+					"id":                "orig-sq1",
+					"text":              "Guess the song",
+					"points":            75,
+					"answers":           []any{"stale"},
+					"correctAnswerText": "Melody",
+					"audioClips": []any{
+						map[string]any{"id": "orig-clip-1", "mediaId": "m-1", "label": "Intro"},
+						map[string]any{"mediaId": "m-2", "label": "Chorus"},
+					},
+				},
+			},
+		},
+	}
+	simpleMod, err := ModuleFromTemplate(simpleTpl, "")
+	if err != nil {
+		t.Fatalf("unexpected simple_quiz error: %v", err)
+	}
+	if simpleMod.Type != models.ModuleTypeSimpleQuiz {
+		t.Fatalf("simple type = %q, want simple_quiz", simpleMod.Type)
+	}
+	sq := simpleMod.Data["questions"].([]any)[0].(map[string]any)
+	if sq["id"] == "orig-sq1" || sq["type"] != models.QuestionTypeSimpleText {
+		t.Fatalf("unexpected simple_quiz question: %+v", sq)
+	}
+	if answers, ok := sq["answers"].([]any); !ok || len(answers) != 0 {
+		t.Fatalf("expected cleared answers, got %#v", sq["answers"])
+	}
+	if _, hasLegacy := sq["points"]; hasLegacy {
+		t.Fatalf("expected legacy points field to be removed, got %+v", sq)
+	}
+	sc, ok := sq["scoringConfig"].(map[string]any)
+	if !ok || (sc["maxPoints"] != 75 && sc["maxPoints"] != float64(75)) {
+		t.Fatalf("expected scoringConfig.maxPoints=75, got %#v", sq["scoringConfig"])
+	}
+	clips := sq["audioClips"].([]any)
+	sqClip := clips[0].(map[string]any)
+	if sqClip["id"] == "orig-clip-1" || sqClip["id"] == "" || sqClip["mediaId"] != "m-1" {
+		t.Fatalf("unexpected simple_quiz clip: %+v", sqClip)
+	}
+	sqClip2 := clips[1].(map[string]any)
+	if sqClip2["id"] == "" || sqClip2["id"] == nil || sqClip2["mediaId"] != "m-2" {
+		t.Fatalf("expected generated id for clip without id, got %+v", sqClip2)
+	}
+
 	unsupported := &models.Template{
 		ID:         "tpl-teams",
 		Name:       "Teams",

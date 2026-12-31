@@ -13,6 +13,7 @@ export {
 
 export const LIBRARY_TABS = [
   { id: 'quizzes', moduleType: 'quiz', labelKey: 'library.tabs.quizzes', icon: 'quiz', kind: 'template' },
+  { id: 'simple-quiz', moduleType: 'simple_quiz', labelKey: 'library.tabs.simple_quiz', icon: 'message', kind: 'template' },
   { id: 'forms', moduleType: 'form', labelKey: 'library.tabs.forms', icon: 'form', kind: 'template' },
   { id: 'wrong-pictures', moduleType: 'wrong_pictures', labelKey: 'library.tabs.wrong_pictures', icon: 'search', kind: 'template' },
   { id: 'screensavers', moduleType: 'screensaver', labelKey: 'library.tabs.screensavers', icon: 'image', kind: 'media' },
@@ -22,6 +23,8 @@ export const LIBRARY_TABS = [
 const TAB_ALIASES = {
   quizzes: 'quizzes',
   quiz: 'quizzes',
+  'simple-quiz': 'simple-quiz',
+  simple_quiz: 'simple-quiz',
   forms: 'forms',
   form: 'forms',
   'wrong-pictures': 'wrong-pictures',

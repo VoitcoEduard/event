@@ -146,7 +146,7 @@ const importableTemplates = computed(() => (
 ))
 
 const countByType = computed(() => {
-  const counts = { all: importableTemplates.value.length, quiz: 0, wrong_pictures: 0, form: 0 }
+  const counts = { all: importableTemplates.value.length, quiz: 0, simple_quiz: 0, wrong_pictures: 0, form: 0 }
   for (const tpl of importableTemplates.value) {
     const type = resolveTemplateModuleType(tpl)
     if (type in counts) counts[type]++
@@ -157,6 +157,7 @@ const countByType = computed(() => {
 const filterPills = computed(() => [
   { id: 'all', label: t('library_import.filter_all'), count: countByType.value.all },
   { id: 'quiz', label: t('library_import.filter_quiz'), count: countByType.value.quiz },
+  { id: 'simple_quiz', label: t('library_import.filter_simple_quiz'), count: countByType.value.simple_quiz },
   { id: 'wrong_pictures', label: t('library_import.filter_wrong_pictures'), count: countByType.value.wrong_pictures },
   { id: 'form', label: t('library_import.filter_form'), count: countByType.value.form }
 ])
@@ -182,6 +183,7 @@ const selectedTemplates = computed(() => {
 })
 
 function typeLabel(type) {
+  if (type === 'simple_quiz') return t('library_import.filter_simple_quiz')
   if (type === 'wrong_pictures') return t('library_import.filter_wrong_pictures')
   if (type === 'form') return t('library_import.filter_form')
   return t('library_import.filter_quiz')

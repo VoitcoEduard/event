@@ -142,7 +142,7 @@ describe('i18n parity & coverage (Phase 6)', () => {
       ...['classic', 'multiple_choice', 'single_select', 'multi_select', 'true_false', 'range', 'number', 'correct_picture', 'wrong_pictures', 'simple_text'].map(
         (type) => `quiz_config.question_editor.types.${type}`,
       ),
-      ...['quizzes', 'forms', 'wrong_pictures', 'screensavers', 'music'].map((tab) => `library.tabs.${tab}`),
+      ...['quizzes', 'simple_quiz', 'forms', 'wrong_pictures', 'screensavers', 'music'].map((tab) => `library.tabs.${tab}`),
     ]
 
     const validationSrc = readFileSync(path.join(srcDir, 'utils/quizValidation.js'), 'utf8')

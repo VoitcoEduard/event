@@ -185,6 +185,7 @@
     "heading_media": "Fișiere media",
     "new_form": "+ Șablon Formular Nou",
     "new_quiz": "+ Șablon Quiz Nou",
+    "new_simple_quiz": "+ Șablon Quiz Text Nou",
     "new_wrong_pictures": "+ Șablon Picturi Greșite",
     "upload_screensaver": "+ Încarcă Screensaver",
     "upload_music": "+ Încarcă Muzică",
@@ -192,6 +193,7 @@
     "tabs": {
       "forms": "Formulare",
       "quizzes": "Quiz-uri",
+      "simple_quiz": "Quiz text",
       "wrong_pictures": "Imagini greșite",
       "screensavers": "Screensavere",
       "music": "Muzică"
@@ -203,6 +205,7 @@
       "music_hint": "Încarcă fișiere audio pentru a le reda în timpul quiz-urilor.",
       "no_templates": "Nu au fost găsite șabloane {type}.",
       "quizzes_hint": "Creează șabloane de quiz reutilizabile pentru orice eveniment.",
+      "simple_quiz_hint": "Creează șabloane reutilizabile de quiz text și audio cu jurizare.",
       "forms_hint": "Creează șabloane reutilizabile pentru formulare de înregistrare sau feedback.",
       "wrong_pictures_hint": "Creează provocări vizuale de găsire a greșelilor în imagini."
     },
@@ -256,6 +259,7 @@
   "template_editor": {
     "new_breadcrumb": "Șablon nou",
     "new_quiz_title": "Șablon nou de quiz",
+    "new_simple_quiz_title": "Șablon nou de quiz text",
     "new_form_title": "Șablon nou de formular",
     "new_wrong_pictures_title": "Șablon nou de picturi greșite",
     "edit_title": "Editare șablon",
@@ -1746,6 +1750,7 @@
     "filter_label": "Filtrează șabloanele după tip",
     "filter_all": "Toate",
     "filter_quiz": "Quiz-uri",
+    "filter_simple_quiz": "Quiz text",
     "filter_wrong_pictures": "Imagini greșite",
     "filter_form": "Formulare",
     "remove_selected": "Elimină",

@@ -41,7 +41,7 @@ describe('QuestionTypeSelector', () => {
     }))
 
     const cards = wrapper.findAll('button.type-card')
-    expect(cards.length).toBe(8)
+    expect(cards.length).toBe(7)
     for (const card of cards) {
       const desc = card.find('.type-desc')
       expect(desc.exists()).toBe(true)
@@ -66,7 +66,7 @@ describe('QuizEditor', () => {
     expect(wrapper.find('.modal-container').exists()).toBe(false)
 
     await wrapper.find('.add-other-btn').trigger('click')
-    expect(wrapper.findAll('.type-card').length).toBe(8)
+    expect(wrapper.findAll('.type-card').length).toBe(7)
   })
 
   it('supports lockedType for direct add and non-clickable type badge', async () => {

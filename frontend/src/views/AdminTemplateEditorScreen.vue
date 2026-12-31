@@ -197,6 +197,40 @@
               @move-question="handleMoveQuestion"
             />
 
+            <template v-else-if="effectiveModuleType === 'simple_quiz'">
+              <QuizEditor
+                :questions="form.questions"
+                v-model:active-index="activeIndex"
+                locked-type="simple_text"
+                :errors-by-index="errorsByIndex"
+                :show-outline="true"
+                :page-flow="true"
+                event-id=""
+                module-id=""
+                @update-question="handleUpdateQuestion"
+                @remove-question="handleRemoveQuestion"
+                @add-question="handleAddQuestion"
+                @move-question="handleMoveQuestion"
+              />
+
+              <section class="template-meta-card simple-quiz-settings">
+                <label class="solo-toggle-label">
+                  <input v-model="form.allowReveal" type="checkbox" class="solo-checkbox" />
+                  <span>{{ $t('simple_quiz.config.allow_reveal') }}</span>
+                </label>
+                <p class="field-help">{{ $t('simple_quiz.config.allow_reveal_hint') }}</p>
+
+                <div class="field-group simple-quiz-audio-output">
+                  <label for="template-sq-audio-output" class="field-label">{{ $t('quiz_config.settings.audio_output') }}</label>
+                  <select id="template-sq-audio-output" v-model="form.audioOutput" class="field-input">
+                    <option value="projector">{{ $t('quiz_config.settings.projector_only') }}</option>
+                    <option value="admin">{{ $t('quiz_config.settings.admin_only') }}</option>
+                    <option value="both">{{ $t('quiz_config.settings.both') }}</option>
+                  </select>
+                </div>
+              </section>
+            </template>
+
             <FormEditor
               v-else-if="effectiveModuleType === 'form'"
               :timeline="form.timeline"
@@ -315,6 +349,8 @@ const form = reactive({
   visibility: isAdmin.value ? 'public' : 'private',
   questions: [],
   timeline: [],
+  allowReveal: false,
+  audioOutput: 'projector',
   soloConfig: defaultSoloConfig()
 })
 
@@ -325,6 +361,7 @@ const isPlayableGameType = computed(() => (
 
 const pageTitle = computed(() => {
   if (isEditMode.value) return t('template_editor.edit_title')
+  if (effectiveModuleType.value === 'simple_quiz') return t('template_editor.new_simple_quiz_title')
   if (effectiveModuleType.value === 'form') return t('template_editor.new_form_title')
   if (effectiveModuleType.value === 'wrong_pictures') return t('template_editor.new_wrong_pictures_title')
   return t('template_editor.new_quiz_title')
@@ -354,6 +391,8 @@ const currentSnapshot = computed(() => JSON.stringify({
   visibility: form.visibility,
   questions: form.questions,
   timeline: form.timeline,
+  allowReveal: effectiveModuleType.value === 'simple_quiz' ? form.allowReveal : undefined,
+  audioOutput: effectiveModuleType.value === 'simple_quiz' ? form.audioOutput : undefined,
   soloConfig: (isAdmin.value && isPlayableGameType.value)
     ? form.soloConfig
     : null
@@ -377,6 +416,9 @@ const activeValidationErrors = computed(() => {
   if (type === 'quiz' && form.questions.length > 0) {
     return validateQuizQuestions(form.questions, { mode: 'quiz' })
   }
+  if (type === 'simple_quiz' && form.questions.length > 0) {
+    return validateQuizQuestions(form.questions, { mode: 'simple_quiz' })
+  }
   if (type === 'wrong_pictures' && form.questions.length > 0) {
     return validateWrongPicturesRounds(form.questions)
   }
@@ -399,6 +441,8 @@ const resetBlankForm = () => {
   form.visibility = isAdmin.value && !isGamesContext.value ? 'public' : 'private'
   form.questions = []
   form.timeline = []
+  form.allowReveal = false
+  form.audioOutput = 'projector'
   form.soloConfig = defaultSoloConfig()
   nameError.value = ''
   loadError.value = ''
@@ -448,12 +492,14 @@ const loadTemplate = async () => {
     form.description = match.description || ''
     form.moduleType = inferredType
     form.visibility = match.visibility || (isAdmin.value ? 'public' : 'private')
-    form.questions = (inferredType === 'quiz' || inferredType === 'wrong_pictures')
+    form.questions = (inferredType === 'quiz' || inferredType === 'simple_quiz' || inferredType === 'wrong_pictures')
       ? sanitizeTemplateQuestions(inferredType, match.data?.questions || [])
       : []
     form.timeline = inferredType === 'form'
       ? JSON.parse(JSON.stringify(match.data?.timeline || []))
       : []
+    form.allowReveal = inferredType === 'simple_quiz' ? Boolean(match.data?.allowReveal) : false
+    form.audioOutput = inferredType === 'simple_quiz' ? (match.data?.audioOutput || 'projector') : 'projector'
     form.soloConfig = (inferredType === 'quiz' || inferredType === 'wrong_pictures')
       ? normalizeSoloConfig(match.soloConfig)
       : defaultSoloConfig()
@@ -492,7 +538,8 @@ const handleRemoveQuestion = async (index) => {
 
 const handleAddQuestion = (type = 'classic') => {
   const isWrongPictures = effectiveModuleType.value === 'wrong_pictures'
-  const finalType = isWrongPictures ? 'wrong_pictures' : type
+  const isSimpleQuiz = effectiveModuleType.value === 'simple_quiz'
+  const finalType = isWrongPictures ? 'wrong_pictures' : (isSimpleQuiz ? 'simple_text' : type)
 
   const newQuestion = {
     id: newUUID(),
@@ -503,7 +550,7 @@ const handleAddQuestion = (type = 'classic') => {
       : ['', '', '', ''],
     correctIndex: 0,
     timeLimit: finalType === 'wrong_pictures' ? 45 : (finalType === 'simple_text' ? 0 : 20),
-    explainTime: 5
+    explainTime: finalType === 'simple_text' ? 0 : 5
   }
 
   if (finalType === 'range') {
@@ -528,6 +575,7 @@ const handleAddQuestion = (type = 'classic') => {
     newQuestion.scoringConfig = { mode: 'symmetric', maxPoints: 50, tolerance: 0, partialPercent: 0 }
     newQuestion.judgeNotes = ''
     newQuestion.correctAnswerText = ''
+    newQuestion.audioClips = []
   } else {
     newQuestion.scoringConfig = { mode: 'symmetric', maxPoints: 50, tolerance: 0, partialPercent: 0 }
   }
@@ -564,6 +612,7 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
 
   const type = effectiveModuleType.value
   const isQuizOrWrongPictures = type === 'quiz' || type === 'wrong_pictures'
+  const hasQuestionsType = isQuizOrWrongPictures || type === 'simple_quiz'
 
   if (isQuizOrWrongPictures && form.soloConfig.enabled && form.questions.length === 0) {
     error(t('template_editor.solo_requires_questions'))
@@ -575,7 +624,7 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
     return
   }
 
-  if (isQuizOrWrongPictures && form.questions.length === 0) {
+  if (hasQuestionsType && form.questions.length === 0) {
     const confirmed = await confirmDialog({
       title: t('template_editor.save_empty_title'),
       message: t('library.actions.save_empty_confirm'),
@@ -593,7 +642,7 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
     if (!confirmed) return
   }
 
-  if (isQuizOrWrongPictures && form.questions.length > 0) {
+  if (hasQuestionsType && form.questions.length > 0) {
     hasAttemptedValidation.value = true
     const errors = activeValidationErrors.value
     if (errors.length > 0) {
@@ -630,9 +679,15 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
       description: form.description,
       moduleType: type,
       visibility: isAdmin.value ? form.visibility : 'private',
-      data: isQuizOrWrongPictures
-        ? { questions: form.questions }
-        : { timeline: form.timeline },
+      data: type === 'simple_quiz'
+        ? {
+            questions: form.questions,
+            allowReveal: Boolean(form.allowReveal),
+            audioOutput: form.audioOutput || 'projector'
+          }
+        : isQuizOrWrongPictures
+          ? { questions: form.questions }
+          : { timeline: form.timeline },
       ...(isAdmin.value && isQuizOrWrongPictures ? { soloConfig: { ...form.soloConfig } } : {})
     }
 
@@ -1077,6 +1132,22 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
   .field-input {
     font-size: 16px;
   }
+}
+
+.simple-quiz-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.simple-quiz-audio-output {
+  max-width: 320px;
+}
+
+.field-help {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--admin-text-muted, #475467);
 }
 
 @media (pointer: coarse) {

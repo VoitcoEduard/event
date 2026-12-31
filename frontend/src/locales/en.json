@@ -185,6 +185,7 @@
     "heading_media": "Media Assets",
     "new_form": "+ New Form Template",
     "new_quiz": "+ New Quiz Template",
+    "new_simple_quiz": "+ New Text Quiz Template",
     "new_wrong_pictures": "+ New Wrong Pictures Template",
     "upload_screensaver": "+ Upload Screensaver",
     "upload_music": "+ Upload Music",
@@ -192,6 +193,7 @@
     "tabs": {
       "forms": "Forms",
       "quizzes": "Quizzes",
+      "simple_quiz": "Text Quiz",
       "wrong_pictures": "Wrong Pictures",
       "screensavers": "Screensavers",
       "music": "Music"
@@ -203,6 +205,7 @@
       "music_hint": "Upload audio files to play during quiz sessions.",
       "no_templates": "No {type} templates found.",
       "quizzes_hint": "Create reusable quiz templates to add to any event.",
+      "simple_quiz_hint": "Create reusable judge-graded text and audio quiz templates.",
       "forms_hint": "Build reusable registration, feedback, or check-in forms.",
       "wrong_pictures_hint": "Design visual spot-the-mistake challenges for your events."
     },
@@ -256,6 +259,7 @@
   "template_editor": {
     "new_breadcrumb": "New Template",
     "new_quiz_title": "New Quiz Template",
+    "new_simple_quiz_title": "New Text Quiz Template",
     "new_form_title": "New Form Template",
     "new_wrong_pictures_title": "New Wrong Pictures Template",
     "edit_title": "Edit Template",
@@ -1746,6 +1750,7 @@
     "filter_label": "Filter templates by type",
     "filter_all": "All",
     "filter_quiz": "Quizzes",
+    "filter_simple_quiz": "Text Quiz",
     "filter_wrong_pictures": "Wrong Pictures",
     "filter_form": "Forms",
     "remove_selected": "Remove",

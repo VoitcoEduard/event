@@ -59,8 +59,7 @@ const questionTypes = computed(() => [
   { id: 'range', icon: 'sliders', label: t('quiz_config.question_editor.types.range'), hint: t('quiz_editor.type_hints.range') },
   { id: 'number', icon: 'hash', label: t('quiz_config.question_editor.types.number'), hint: t('quiz_editor.type_hints.number') },
   { id: 'correct_picture', icon: 'image', label: t('quiz_config.question_editor.types.correct_picture'), hint: t('quiz_editor.type_hints.correct_picture') },
-  { id: 'wrong_pictures', icon: 'search', label: t('quiz_config.question_editor.types.wrong_pictures'), hint: t('quiz_editor.type_hints.wrong_pictures') },
-  { id: 'simple_text', icon: 'form', label: t('quiz_config.question_editor.types.simple_text'), hint: t('quiz_editor.type_hints.simple_text') }
+  { id: 'wrong_pictures', icon: 'search', label: t('quiz_config.question_editor.types.wrong_pictures'), hint: t('quiz_editor.type_hints.wrong_pictures') }
 ])
 
 const handleClose = () => emit('close')
