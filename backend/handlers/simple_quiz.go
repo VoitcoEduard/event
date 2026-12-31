@@ -651,6 +651,42 @@ func (h *Handler) LinkSimpleQuizParticipant(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, map[string]string{"playerId": playerID, "participantId": body.ParticipantID})
 }
 
+func clampSimpleQuizNickname(name string) string {
+	nick := strings.TrimSpace(name)
+	if runes := []rune(nick); len(runes) > 40 {
+		nick = strings.TrimSpace(string(runes[:40]))
+	}
+	return nick
+}
+
+func (h *Handler) resolveSimpleQuizParticipantNickname(ctx context.Context, eventID, teamSourceModuleID, participantID string) string {
+	if participantID == "" {
+		return ""
+	}
+	if h.lookupParticipantName != nil {
+		return clampSimpleQuizNickname(h.lookupParticipantName(ctx, eventID, teamSourceModuleID, participantID))
+	}
+	if h.deps.DB == nil {
+		return ""
+	}
+	if teamSourceModuleID != "" {
+		if activity, err := database.NewTeamsActivityRepository(h.deps.DB).Get(ctx, eventID, teamSourceModuleID); err == nil && activity != nil {
+			for _, entrant := range activity.Entrants {
+				if entrant.ParticipantID == participantID {
+					if nick := clampSimpleQuizNickname(entrant.Name); nick != "" {
+						return nick
+					}
+					break
+				}
+			}
+		}
+	}
+	if participant, err := h.deps.DB.Participant(ctx, eventID, participantID); err == nil && participant != nil {
+		return clampSimpleQuizNickname(participant.DisplayName)
+	}
+	return ""
+}
+
 func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	qh := h.simpleQuizHub()
 	if qh == nil {
@@ -669,7 +705,7 @@ func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	nick := strings.TrimSpace(body.Nickname)
-	if nick == "" || len([]rune(nick)) > 40 {
+	if len([]rune(nick)) > 40 {
 		http.Error(w, "Nickname required (max 40 chars)", http.StatusBadRequest)
 		return
 	}
@@ -692,6 +728,26 @@ func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if nick == "" {
+		if body.ParticipantID == "" && body.Secret == "" {
+			http.Error(w, "Nickname required (max 40 chars)", http.StatusBadRequest)
+			return
+		}
+		if body.ParticipantID != "" {
+			if sess := qh.GetSimpleQuiz(moduleID); sess != nil {
+				alreadyLinked := false
+				for _, p := range sess.Players {
+					if p != nil && p.ParticipantID == body.ParticipantID {
+						alreadyLinked = true
+						break
+					}
+				}
+				if !alreadyLinked {
+					nick = h.resolveSimpleQuizParticipantNickname(r.Context(), eventID, sess.TeamSourceModuleID, body.ParticipantID)
+				}
+			}
+		}
+	}
 	id := "sq_" + randHex(8)
 	secret := randHex(16)
 	player, reconnected, code := qh.JoinSimpleQuizWithParticipant(moduleID, nick, body.Secret, id, secret, time.Now(), body.ParticipantID)
@@ -707,6 +763,9 @@ func (h *Handler) JoinSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	case hub.SimpleQuizJoinParticipantTaken:
 		http.Error(w, "Participant already linked to another quiz player", http.StatusConflict)
+		return
+	case hub.SimpleQuizJoinNicknameRequired:
+		http.Error(w, "Nickname required (max 40 chars)", http.StatusBadRequest)
 		return
 	case hub.SimpleQuizJoinStorageError:
 		http.Error(w, "Quiz storage unavailable", http.StatusServiceUnavailable)

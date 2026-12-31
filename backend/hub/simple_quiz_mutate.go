@@ -248,6 +248,7 @@ const (
 	SimpleQuizJoinClosed           = "closed"
 	SimpleQuizJoinTaken            = "taken"
 	SimpleQuizJoinParticipantTaken = "participant_taken"
+	SimpleQuizJoinNicknameRequired = "nickname_required"
 	SimpleQuizJoinStorageError     = "storage_error"
 )
 
@@ -267,13 +268,23 @@ func (h *QuizHub) JoinSimpleQuizWithParticipant(moduleID, nick, providedSecret, 
 	var reconnected bool
 	code := SimpleQuizJoinOK
 	_, err := h.tryUpdateSimpleLocked(ctx, moduleID, func(s *models.SimpleQuizSession) error {
-		if s.Status != models.SimpleQuizStateLobby && s.Status != models.SimpleQuizStateQuestionOpen && s.Status != models.SimpleQuizStateAnswersLocked && s.Status != models.SimpleQuizStateBetweenQuestions {
-			code = SimpleQuizJoinClosed
-			return errNoSimpleChange
-		}
+		// Existing players can always reconnect with their secret or verified participant ID,
+		// even while paused, grading, or viewing published results.
 		if providedSecret != "" {
 			for _, p := range s.Players {
-				if p.Secret != "" && subtle.ConstantTimeCompare([]byte(p.Secret), []byte(providedSecret)) == 1 && strings.EqualFold(p.Nickname, nick) {
+				if p.Secret != "" && subtle.ConstantTimeCompare([]byte(p.Secret), []byte(providedSecret)) == 1 && (nick == "" || strings.EqualFold(p.Nickname, nick)) {
+					if p.ParticipantID == "" && participantID != "" {
+						taken := false
+						for _, other := range s.Players {
+							if other.ID != p.ID && other.ParticipantID == participantID {
+								taken = true
+								break
+							}
+						}
+						if !taken {
+							p.ParticipantID = participantID
+						}
+					}
 					p.Connected = true
 					out = *p
 					reconnected = true
@@ -281,11 +292,19 @@ func (h *QuizHub) JoinSimpleQuizWithParticipant(moduleID, nick, providedSecret, 
 				}
 			}
 		}
-		for _, p := range s.Players {
-			if strings.EqualFold(p.Nickname, nick) {
-				code = SimpleQuizJoinTaken
-				return errNoSimpleChange
+		if participantID != "" {
+			for _, p := range s.Players {
+				if p.ParticipantID == participantID && (nick == "" || strings.EqualFold(p.Nickname, nick)) {
+					p.Connected = true
+					out = *p
+					reconnected = true
+					return nil
+				}
 			}
+		}
+		if s.Status != models.SimpleQuizStateLobby && s.Status != models.SimpleQuizStateQuestionOpen && s.Status != models.SimpleQuizStateAnswersLocked && s.Status != models.SimpleQuizStateBetweenQuestions {
+			code = SimpleQuizJoinClosed
+			return errNoSimpleChange
 		}
 		if participantID != "" {
 			for _, p := range s.Players {
@@ -293,6 +312,16 @@ func (h *QuizHub) JoinSimpleQuizWithParticipant(moduleID, nick, providedSecret, 
 					code = SimpleQuizJoinParticipantTaken
 					return errNoSimpleChange
 				}
+			}
+		}
+		if nick == "" {
+			code = SimpleQuizJoinNicknameRequired
+			return errNoSimpleChange
+		}
+		for _, p := range s.Players {
+			if strings.EqualFold(p.Nickname, nick) {
+				code = SimpleQuizJoinTaken
+				return errNoSimpleChange
 			}
 		}
 		if s.Players == nil {

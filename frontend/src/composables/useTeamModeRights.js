@@ -25,6 +25,7 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
   let timer = null
   let stopped = false
   let inFlight = false
+  let inFlightPromise = null
   let consecutiveFailures = 0
   let seq = 0
 
@@ -80,25 +81,32 @@ export function useTeamModeRights(eventId, sourceModuleId, roleId, targetModuleI
 
   async function refresh() {
     const source = unref(sourceModuleId)
-    if (stopped || !source || inFlight) return
+    if (stopped || !source) return
+    if (inFlight && inFlightPromise) return inFlightPromise
+    if (inFlight) return
     clearTimer()
     const role = unref(roleId)
     const target = !role ? unref(targetModuleId) : ''
     const mySeq = ++seq
     inFlight = true
-    try {
-      const state = target
-        ? await teamsActivity.state(eventId, source, target, { lite: true })
-        : await teamsActivity.state(eventId, source, '', { lite: true })
-      if (stopped || mySeq !== seq) return
-      consecutiveFailures = 0
-      applyState(state)
-    } catch {
-      consecutiveFailures = Math.min(consecutiveFailures + 1, 4)
-    } finally {
-      inFlight = false
-      scheduleNext()
-    }
+    const req = (async () => {
+      try {
+        const state = target
+          ? await teamsActivity.state(eventId, source, target, { lite: true })
+          : await teamsActivity.state(eventId, source, '', { lite: true })
+        if (stopped || mySeq !== seq) return
+        consecutiveFailures = 0
+        applyState(state)
+      } catch {
+        consecutiveFailures = Math.min(consecutiveFailures + 1, 4)
+      } finally {
+        inFlight = false
+        if (inFlightPromise === req) inFlightPromise = null
+        scheduleNext()
+      }
+    })()
+    inFlightPromise = req
+    return req
   }
 
   async function claim() {

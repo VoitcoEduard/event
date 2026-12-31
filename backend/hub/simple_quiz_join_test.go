@@ -175,3 +175,60 @@ func TestJoinSimpleQuiz_ConcurrentSameParticipant(t *testing.T) {
 		t.Fatalf("players = %d, want 2", got)
 	}
 }
+
+func TestJoinSimpleQuiz_VerifiedParticipantReconnectAndClosedStates(t *testing.T) {
+	h := NewQuizHub(Dependencies{})
+	seedSimpleQuizSession(h, "join-recon", models.SimpleQuizStateLobby, 0)
+
+	p, reconnected, code := h.JoinSimpleQuizWithParticipant("join-recon", "Alice", "", "sq_alice", "sec-alice", time.Now(), "part-1")
+	if code != SimpleQuizJoinOK || reconnected || p.ID != "sq_alice" {
+		t.Fatalf("initial join = %+v/%v/%q", p, reconnected, code)
+	}
+
+	// Same verified participant without localStorage secret reconnects by matching nickname or empty nickname.
+	rp1, reconnected1, code1 := h.JoinSimpleQuizWithParticipant("join-recon", "alice", "", "sq_new1", "sec-new1", time.Now(), "part-1")
+	if code1 != SimpleQuizJoinOK || !reconnected1 || rp1.ID != "sq_alice" || rp1.Secret != "sec-alice" {
+		t.Fatalf("reconnect by participantID+nick = %+v/%v/%q", rp1, reconnected1, code1)
+	}
+	rp2, reconnected2, code2 := h.JoinSimpleQuizWithParticipant("join-recon", "", "", "sq_new2", "sec-new2", time.Now(), "part-1")
+	if code2 != SimpleQuizJoinOK || !reconnected2 || rp2.ID != "sq_alice" || rp2.Nickname != "Alice" {
+		t.Fatalf("reconnect by participantID+empty nick = %+v/%v/%q", rp2, reconnected2, code2)
+	}
+
+	// Different nickname for the same participant is still rejected.
+	if _, _, code := h.JoinSimpleQuizWithParticipant("join-recon", "AliceClone", "", "sq_new3", "sec-new3", time.Now(), "part-1"); code != SimpleQuizJoinParticipantTaken {
+		t.Fatalf("different nickname code = %q, want %q", code, SimpleQuizJoinParticipantTaken)
+	}
+
+	// Empty nickname for a brand new participant returns nickname_required.
+	if _, _, code := h.JoinSimpleQuizWithParticipant("join-recon", "", "", "sq_new4", "sec-new4", time.Now(), "part-new"); code != SimpleQuizJoinNicknameRequired {
+		t.Fatalf("empty nick code = %q, want %q", code, SimpleQuizJoinNicknameRequired)
+	}
+
+	// Reconnecting by secret attaches verified participantID if previously unset.
+	pAnon, _, code := h.JoinSimpleQuizWithParticipant("join-recon", "Anon", "", "sq_anon", "sec-anon", time.Now(), "")
+	if code != SimpleQuizJoinOK || pAnon.ParticipantID != "" {
+		t.Fatalf("anon join = %+v/%q", pAnon, code)
+	}
+	rpAnon, reconnectedAnon, codeAnon := h.JoinSimpleQuizWithParticipant("join-recon", "Anon", "sec-anon", "sq_ignored", "sec-ignored", time.Now(), "part-anon")
+	if codeAnon != SimpleQuizJoinOK || !reconnectedAnon || rpAnon.ParticipantID != "part-anon" {
+		t.Fatalf("anon secret reconnect = %+v/%v/%q", rpAnon, reconnectedAnon, codeAnon)
+	}
+
+	// Existing players can still reconnect after joining closes (e.g. results_published), while new players are rejected.
+	h.mu.Lock()
+	h.simpleQuizSessions["join-recon"].Status = models.SimpleQuizStateResultsPublished
+	h.mu.Unlock()
+
+	if _, _, code := h.JoinSimpleQuizWithParticipant("join-recon", "Latecomer", "", "sq_late", "sec-late", time.Now(), "part-late"); code != SimpleQuizJoinClosed {
+		t.Fatalf("new player while closed code = %q, want %q", code, SimpleQuizJoinClosed)
+	}
+	rpClosed1, reconnectedClosed1, codeClosed1 := h.JoinSimpleQuizWithParticipant("join-recon", "Alice", "sec-alice", "sq_x", "sec-x", time.Now(), "")
+	if codeClosed1 != SimpleQuizJoinOK || !reconnectedClosed1 || rpClosed1.ID != "sq_alice" {
+		t.Fatalf("secret reconnect while closed = %+v/%v/%q", rpClosed1, reconnectedClosed1, codeClosed1)
+	}
+	rpClosed2, reconnectedClosed2, codeClosed2 := h.JoinSimpleQuizWithParticipant("join-recon", "", "", "sq_y", "sec-y", time.Now(), "part-1")
+	if codeClosed2 != SimpleQuizJoinOK || !reconnectedClosed2 || rpClosed2.ID != "sq_alice" {
+		t.Fatalf("participantID reconnect while closed = %+v/%v/%q", rpClosed2, reconnectedClosed2, codeClosed2)
+	}
+}

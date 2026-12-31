@@ -9,7 +9,11 @@
       </select>
     </div>
 
-    <div v-if="!identity" class="state-container name-entry-container">
+    <div v-if="bootstrapping" class="state-container lobby-container">
+      <div class="lobby-content"><div class="loader"></div></div>
+    </div>
+
+    <div v-else-if="!identity" class="state-container name-entry-container">
       <h1 class="logo">{{ $t('simple_quiz.player.logo') }}</h1>
       <div class="card">
         <input
@@ -17,9 +21,9 @@
           :placeholder="$t('simple_quiz.player.nickname_placeholder')"
           class="nickname-input"
           maxlength="40"
-          @keyup.enter="join"
+          @keyup.enter="() => join()"
         />
-        <button class="join-btn" @click="join" :disabled="!nickname.trim() || joining">
+        <button class="join-btn" @click="() => join()" :disabled="!nickname.trim() || joining">
           {{ $t('simple_quiz.player.join_btn') }}
         </button>
         <p v-if="error" class="error-text">{{ error }}</p>
@@ -141,7 +145,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '../locale.js'
@@ -151,7 +155,7 @@ import { getImageUrl } from '../services/media'
 import AppIcon from '../components/AppIcon.vue'
 import TeamModeBanner from '../components/TeamModeBanner.vue'
 import { useTeamModeRights } from '../composables/useTeamModeRights.js'
-import { getUserId, getParticipantSecret } from '../utils'
+import { getUserId, getUserName, setUserName, getParticipantSecret } from '../utils'
 
 const { locale, t } = useI18n()
 const route = useRoute()
@@ -162,7 +166,10 @@ const changeLanguage = (event) => {
   setLocale(event?.target?.value || locale.value)
 }
 
-const nickname = ref('')
+const clampNickname = (value) => Array.from(String(value || '').trim()).slice(0, 40).join('').trim()
+
+const nickname = ref(clampNickname(getUserName()))
+const bootstrapping = ref(true)
 const joining = ref(false)
 const submitting = ref(false)
 const error = ref('')
@@ -178,7 +185,7 @@ const draft = ref('')
 const me = ref(null)
 const teamSourceModuleId = ref('')
 const teamRoleId = ref('')
-const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
+const { hasTeam: tmHasTeam, teamName: tmTeamName, teamColor: tmTeamColor, myName: tmMyName, isResponder: tmIsResponder, responderName: tmResponderName, claiming: tmClaiming, claim: tmClaim, refresh: tmRefresh } = useTeamModeRights(eventId, teamSourceModuleId, teamRoleId, moduleId)
 const leaderboard = ref([])
 const revealedAnswers = ref([])
 
@@ -202,6 +209,12 @@ let refreshSeq = 0
 let submitSeq = 0
 let submittedQuestionIndex = -1
 let hasLoadedState = false
+let autoJoinAttempted = false
+
+const participantPayload = () => {
+  const participantSecret = getParticipantSecret(eventId)
+  return participantSecret ? { participantId: getUserId(), participantSecret } : {}
+}
 
 const clearIdentity = () => {
   identity.value = null
@@ -235,23 +248,28 @@ const onDraftInput = () => {
   saveDraft(eventId, moduleId, currentIndex.value, draft.value)
 }
 
-const join = async () => {
-  const nick = nickname.value.trim()
-  if (!nick || joining.value) return
+const join = async ({ allowEmptyNickname = false, silentOnEmpty = false } = {}) => {
+  const nick = clampNickname(nickname.value)
+  if ((!nick && !allowEmptyNickname) || joining.value) return false
   joining.value = true
   error.value = ''
   try {
-    const participantSecret = getParticipantSecret(eventId)
-    const res = await simpleQuizApi.join(eventId, moduleId, nick, '', participantSecret ? { participantId: getUserId(), participantSecret } : {})
-    if (stopped) return
+    const res = await simpleQuizApi.join(eventId, moduleId, nick, '', participantPayload())
+    if (stopped) return false
     hasLoadedState = false
     identity.value = { playerId: res.playerId, secret: res.secret, nickname: res.nickname }
+    nickname.value = res.nickname
+    if (res.nickname) setUserName(res.nickname)
     try { localStorage.setItem(storageKey.value, JSON.stringify(identity.value)) } catch {  }
     await refresh()
-    if (stopped || !identity.value) return
-    quizWS.connect(moduleId, nick, false, false, eventId, { type: 'simple:player_join', payload: { moduleId, playerId: res.playerId, secret: res.secret } })
+    if (stopped || !identity.value) return false
+    quizWS.connect(moduleId, res.nickname, false, false, eventId, { type: 'simple:player_join', payload: { moduleId, playerId: res.playerId, secret: res.secret } })
+    return true
   } catch (e) {
-    error.value = e.message
+    if (!(silentOnEmpty && e.status === 400)) {
+      error.value = e.message
+    }
+    return false
   } finally {
     joining.value = false
   }
@@ -260,20 +278,38 @@ const join = async () => {
 const tryReconnect = async () => {
   let saved = null
   try { saved = JSON.parse(localStorage.getItem(storageKey.value) || 'null') } catch { saved = null }
-  if (!saved?.playerId || !saved?.secret) return false
+  if (!saved?.playerId || !saved?.secret) return 'none'
   try {
-    const res = await simpleQuizApi.join(eventId, moduleId, saved.nickname, saved.secret)
-    if (stopped) return false
+    const res = await simpleQuizApi.join(eventId, moduleId, saved.nickname, saved.secret, participantPayload())
+    if (stopped) return 'none'
     identity.value = { playerId: res.playerId, secret: res.secret, nickname: res.nickname }
     nickname.value = res.nickname
-    return true
+    if (res.nickname) setUserName(res.nickname)
+    try { localStorage.setItem(storageKey.value, JSON.stringify(identity.value)) } catch {  }
+    return 'ok'
   } catch (e) {
     if (e.status === 403 || e.status === 404) {
       try { localStorage.removeItem(storageKey.value) } catch {  }
-    } else {
-      error.value = e.message
+      if (e.status === 404) {
+        error.value = e.message
+        return 'error'
+      }
+      return 'cleared'
     }
-    return false
+    error.value = e.message
+    return 'error'
+  }
+}
+
+const fetchQuizMeta = async () => {
+  try {
+    const s = await simpleQuizApi.state(eventId, moduleId, { view: 'player' })
+    if (stopped || !s) return null
+    if (typeof s.teamSourceModuleId === 'string') teamSourceModuleId.value = s.teamSourceModuleId
+    if (typeof s.teamRoleId === 'string') teamRoleId.value = s.teamRoleId
+    return s
+  } catch {
+    return null
   }
 }
 
@@ -385,15 +421,59 @@ const submit = async () => {
   }
 }
 
+watch(tmMyName, (name) => {
+  const trimmed = clampNickname(name)
+  if (trimmed && !identity.value && !joining.value && !autoJoinAttempted && !bootstrapping.value) {
+    if (!nickname.value.trim()) {
+      nickname.value = trimmed
+    }
+    autoJoinAttempted = true
+    void join()
+  }
+})
+
 let stopped = false
 onMounted(async () => {
-  const ok = await tryReconnect()
-  if (stopped) return
-  if (ok) {
-    await refresh()
+  try {
+    const reconnectResult = await tryReconnect()
     if (stopped) return
-    quizWS.connect(moduleId, identity.value.nickname, false, false, eventId, { type: 'simple:player_join', payload: { moduleId, playerId: identity.value.playerId, secret: identity.value.secret } })
+    if (reconnectResult === 'ok') {
+      autoJoinAttempted = true
+      await refresh()
+      if (stopped || !identity.value) return
+      quizWS.connect(moduleId, identity.value.nickname, false, false, eventId, { type: 'simple:player_join', payload: { moduleId, playerId: identity.value.playerId, secret: identity.value.secret } })
+    } else if (reconnectResult !== 'error') {
+      let joined = false
+      const knownNick = clampNickname(nickname.value)
+      if (knownNick) {
+        nickname.value = knownNick
+        autoJoinAttempted = true
+        joined = await join()
+      } else if (getParticipantSecret(eventId)) {
+        joined = await join({ allowEmptyNickname: true, silentOnEmpty: true })
+        if (joined) autoJoinAttempted = true
+      }
+      if (stopped) return
+      if (!joined && !identity.value && !error.value) {
+        const meta = await fetchQuizMeta()
+        if (stopped) return
+        if (meta?.teamSourceModuleId) {
+          await nextTick()
+          await tmRefresh()
+          if (stopped) return
+          const teamNick = clampNickname(tmMyName.value)
+          if (teamNick && !identity.value) {
+            nickname.value = teamNick
+            autoJoinAttempted = true
+            await join()
+          }
+        }
+      }
+    }
+  } finally {
+    if (!stopped) bootstrapping.value = false
   }
+  if (stopped) return
   quizWS.on('simple:state', refresh)
   pollTimer = setInterval(refresh, 4000)
   deadlineTimer = setInterval(tickDeadline, 1000)

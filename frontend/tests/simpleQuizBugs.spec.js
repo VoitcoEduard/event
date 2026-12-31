@@ -5,7 +5,7 @@ import SimpleQuizPlayerScreen from '../src/views/SimpleQuizPlayerScreen.vue'
 import SimpleQuizHostScreen from '../src/views/SimpleQuizHostScreen.vue'
 import SimpleQuizProjector from '../src/components/SimpleQuizProjector.vue'
 
-const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess, mockConfirm } = vi.hoisted(() => {
+const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockTeamsActivity, mockUtils, mockToastSuccess, mockConfirm } = vi.hoisted(() => {
   const wsHandlers = new Map()
   const mockQuizWS = {
     on: vi.fn((type, fn) => {
@@ -46,9 +46,22 @@ const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess, mockConfirm
     launch: vi.fn(),
     linkParticipant: vi.fn(),
   }
+  const mockTeamsActivity = {
+    state: vi.fn(),
+    claimRole: vi.fn(),
+    releaseRole: vi.fn(),
+    claimModuleResponder: vi.fn(),
+    releaseModuleResponder: vi.fn(),
+  }
+  const mockUtils = {
+    userId: 'u1',
+    userName: '',
+    participantSecret: '',
+    setUserName: vi.fn((name) => { mockUtils.userName = name }),
+  }
   const mockToastSuccess = vi.fn()
   const mockConfirm = vi.fn(() => Promise.resolve(true))
-  return { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess, mockConfirm }
+  return { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockTeamsActivity, mockUtils, mockToastSuccess, mockConfirm }
 })
 
 vi.mock('vue-router', () => ({
@@ -68,13 +81,16 @@ vi.mock('../src/services/simpleQuiz', () => ({
   newAnswerId: () => '11111111-1111-4111-8111-111111111111',
 }))
 vi.mock('../src/services/media', () => ({ getImageUrl: id => `/media/${id}`, getMediaUrl: id => `/media/${id}/file` }))
+vi.mock('../src/services/teamsActivity', () => ({ teamsActivity: mockTeamsActivity }))
 vi.mock('../src/composables/useToast', () => ({ useToast: () => ({ success: mockToastSuccess }) }))
 vi.mock('../src/composables/useDialog', () => ({ useDialog: () => ({ confirm: mockConfirm }) }))
 vi.mock('../src/utils', () => ({
   API_BASE_URL: '',
   getAuthHeaders: () => ({}),
-  getUserId: () => 'u1',
-  getParticipantSecret: () => '',
+  getUserId: () => mockUtils.userId,
+  getUserName: () => mockUtils.userName,
+  setUserName: (name) => mockUtils.setUserName(name),
+  getParticipantSecret: () => mockUtils.participantSecret,
   newUUID: () => 'judge-1',
 }))
 
@@ -90,6 +106,11 @@ beforeEach(() => {
   vi.useFakeTimers()
   wsHandlers.clear()
   Object.values(mockSimpleQuizApi).forEach(fn => fn.mockReset())
+  Object.values(mockTeamsActivity).forEach(fn => fn.mockReset())
+  mockUtils.userId = 'u1'
+  mockUtils.userName = ''
+  mockUtils.participantSecret = ''
+  mockUtils.setUserName.mockClear()
   mockQuizWS.on.mockClear()
   mockQuizWS.off.mockClear()
   mockQuizWS.connect.mockClear()
@@ -645,5 +666,102 @@ describe('SimpleQuiz bug and race fixes', () => {
     mockQuizWS.emit('simple:state', {})
     await flushPromises()
     expect(mockQuizWS.send).toHaveBeenCalledTimes(1)
+  })
+
+  it('SimpleQuizPlayerScreen auto-joins immediately when userName is already stored', async () => {
+    mockUtils.userName = 'Иван'
+    mockUtils.participantSecret = 'part-sec-1'
+    mockSimpleQuizApi.join.mockResolvedValueOnce({ playerId: 'p1', secret: 'sec1', nickname: 'Иван' })
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'lobby', currentIndex: 0, total: 2 })
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+
+    expect(mockSimpleQuizApi.join).toHaveBeenCalledWith('e1', 'm1', 'Иван', '', {
+      participantId: 'u1',
+      participantSecret: 'part-sec-1',
+    })
+    expect(wrapper.find('.name-entry-container').exists()).toBe(false)
+    expect(wrapper.find('.nickname-display').text()).toBe('Иван')
+    expect(mockQuizWS.connect).toHaveBeenCalledWith(
+      'm1', 'Иван', false, false, 'e1',
+      { type: 'simple:player_join', payload: { moduleId: 'm1', playerId: 'p1', secret: 'sec1' } },
+    )
+  })
+
+  it('SimpleQuizPlayerScreen auto-joins via participant proof when userName is empty and syncs resolved nickname', async () => {
+    mockUtils.participantSecret = 'part-sec-1'
+    mockSimpleQuizApi.join.mockResolvedValueOnce({ playerId: 'p2', secret: 'sec2', nickname: 'Мария' })
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'lobby', currentIndex: 0, total: 2 })
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+
+    expect(mockSimpleQuizApi.join).toHaveBeenCalledWith('e1', 'm1', '', '', {
+      participantId: 'u1',
+      participantSecret: 'part-sec-1',
+    })
+    expect(mockUtils.setUserName).toHaveBeenCalledWith('Мария')
+    expect(wrapper.find('.name-entry-container').exists()).toBe(false)
+    expect(wrapper.find('.nickname-display').text()).toBe('Мария')
+  })
+
+  it('SimpleQuizPlayerScreen auto-joins in team mode using Teams myName when sessionStorage has no name or secret', async () => {
+    mockSimpleQuizApi.state
+      .mockResolvedValueOnce({ status: 'lobby', teamSourceModuleId: 'teams-1', teamRoleId: 'team_responder' })
+      .mockResolvedValueOnce({ status: 'lobby', currentIndex: 0, total: 2, teamSourceModuleId: 'teams-1', teamRoleId: 'team_responder' })
+    mockTeamsActivity.state.mockResolvedValue({
+      myTeamId: 'blue',
+      myName: 'Анна',
+      isDefaultResponder: true,
+      teams: [{ id: 'blue', name: 'Blue', color: '#3B82F6', roleSlots: [] }],
+    })
+    mockSimpleQuizApi.join.mockResolvedValueOnce({ playerId: 'p3', secret: 'sec3', nickname: 'Анна' })
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+
+    expect(mockTeamsActivity.state).toHaveBeenCalledWith('e1', 'teams-1', '', { lite: true })
+    expect(mockSimpleQuizApi.join).toHaveBeenCalledWith('e1', 'm1', 'Анна', '', {})
+    expect(mockUtils.setUserName).toHaveBeenCalledWith('Анна')
+    expect(wrapper.find('.name-entry-container').exists()).toBe(false)
+    expect(wrapper.find('.nickname-display').text()).toBe('Анна')
+  })
+
+  it('SimpleQuizPlayerScreen falls back to prefilled nickname form with error on 409 conflict and cleanly shows form for new users', async () => {
+    mockUtils.userName = 'Дубликат'
+    const conflictErr = new Error('Nickname is already taken')
+    conflictErr.status = 409
+    mockSimpleQuizApi.join.mockRejectedValueOnce(conflictErr)
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+
+    expect(wrapper.find('.name-entry-container').exists()).toBe(true)
+    expect(wrapper.find('.nickname-input').element.value).toBe('Дубликат')
+    expect(wrapper.find('.error-text').text()).toContain('Nickname is already taken')
+    wrapper.unmount()
+    wrapper = null
+
+    // Brand-new participant with no stored name, no secret, and no team mode sees a clean form without error.
+    mockUtils.userName = ''
+    mockSimpleQuizApi.join.mockReset()
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'lobby', teamSourceModuleId: '' })
+
+    wrapper = mount(SimpleQuizPlayerScreen, mountOpts)
+    await flushPromises()
+
+    expect(mockSimpleQuizApi.join).not.toHaveBeenCalled()
+    expect(wrapper.find('.name-entry-container').exists()).toBe(true)
+    expect(wrapper.find('.error-text').exists()).toBe(false)
+
+    mockSimpleQuizApi.join.mockResolvedValueOnce({ playerId: 'p4', secret: 'sec4', nickname: 'Новый' })
+    mockSimpleQuizApi.state.mockResolvedValueOnce({ status: 'lobby', currentIndex: 0, total: 1 })
+    await wrapper.find('.nickname-input').setValue('Новый')
+    await wrapper.find('.join-btn').trigger('click')
+    await flushPromises()
+
+    expect(mockUtils.setUserName).toHaveBeenCalledWith('Новый')
+    expect(wrapper.find('.nickname-display').text()).toBe('Новый')
   })
 })

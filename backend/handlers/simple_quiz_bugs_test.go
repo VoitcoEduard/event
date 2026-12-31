@@ -452,3 +452,100 @@ func TestSimpleQuizBodyLimitsAndDecodeErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestJoinSimpleQuizResolvesVerifiedParticipantNicknameAndTeamName(t *testing.T) {
+	h, _ := seedHandlerSimpleQuiz(models.SimpleQuizStateLobby)
+	// Simulate team mode on the active session.
+	if _, err := h.deps.QuizHub.TryUpdateSimpleQuiz("m1", func(s *models.SimpleQuizSession) {
+		s.TeamSourceModuleID = "teams-1"
+	}); err != nil {
+		t.Fatalf("enable team mode: %v", err)
+	}
+
+	h.checkParticipantProof = func(_ context.Context, eventID, participantID, secret string) (bool, bool, error) {
+		return true, eventID == "e1" && secret == "proof-"+participantID, nil
+	}
+	var gotTeamSource string
+	h.lookupParticipantName = func(_ context.Context, eventID, teamSourceModuleID, participantID string) string {
+		gotTeamSource = teamSourceModuleID
+		switch participantID {
+		case "part-team":
+			return "  Мария  "
+		case "part-long":
+			return strings.Repeat("Ж", 55)
+		default:
+			return ""
+		}
+	}
+
+	doJoin := func(payload string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/events/e1/modules/m1/simple-quiz/join", strings.NewReader(payload))
+		req.SetPathValue("eventID", "e1")
+		req.SetPathValue("moduleID", "m1")
+		rec := httptest.NewRecorder()
+		h.JoinSimpleQuiz(rec, req)
+		return rec
+	}
+
+	// Unauthenticated empty nickname is rejected.
+	if rec := doJoin(`{"nickname":""}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("unauthenticated empty nickname status = %d, want 400", rec.Code)
+	}
+
+	// Verified participant with empty nickname resolves from team/event name.
+	recTeam := doJoin(`{"nickname":"","participantId":"part-team","participantSecret":"proof-part-team"}`)
+	if recTeam.Code != http.StatusOK {
+		t.Fatalf("team participant auto-join status = %d body=%q, want 200", recTeam.Code, recTeam.Body.String())
+	}
+	if gotTeamSource != "teams-1" {
+		t.Fatalf("teamSourceModuleID passed to lookup = %q, want teams-1", gotTeamSource)
+	}
+	var joined struct {
+		PlayerID string `json:"playerId"`
+		Secret   string `json:"secret"`
+		Nickname string `json:"nickname"`
+	}
+	if err := json.Unmarshal(recTeam.Body.Bytes(), &joined); err != nil {
+		t.Fatalf("decode team join: %v", err)
+	}
+	if joined.Nickname != "Мария" || joined.PlayerID == "" || joined.Secret == "" {
+		t.Fatalf("unexpected resolved join: %+v", joined)
+	}
+
+	// Same verified participant reconnects seamlessly even without saved secret (both empty and matching nickname).
+	recRecon := doJoin(`{"nickname":"","participantId":"part-team","participantSecret":"proof-part-team"}`)
+	if recRecon.Code != http.StatusOK {
+		t.Fatalf("empty-nick reconnect status = %d body=%q, want 200", recRecon.Code, recRecon.Body.String())
+	}
+	var recon struct {
+		PlayerID    string `json:"playerId"`
+		Nickname    string `json:"nickname"`
+		Reconnected bool   `json:"reconnected"`
+	}
+	if err := json.Unmarshal(recRecon.Body.Bytes(), &recon); err != nil {
+		t.Fatalf("decode recon: %v", err)
+	}
+	if !recon.Reconnected || recon.PlayerID != joined.PlayerID || recon.Nickname != "Мария" {
+		t.Fatalf("unexpected recon: %+v", recon)
+	}
+
+	// Long stored name is truncated to 40 runes rather than failing with 400.
+	recLong := doJoin(`{"nickname":"","participantId":"part-long","participantSecret":"proof-part-long"}`)
+	if recLong.Code != http.StatusOK {
+		t.Fatalf("long name auto-join status = %d body=%q, want 200", recLong.Code, recLong.Body.String())
+	}
+	var longJoined struct {
+		Nickname string `json:"nickname"`
+	}
+	if err := json.Unmarshal(recLong.Body.Bytes(), &longJoined); err != nil {
+		t.Fatalf("decode long join: %v", err)
+	}
+	if len([]rune(longJoined.Nickname)) != 40 {
+		t.Fatalf("truncated rune length = %d, want 40", len([]rune(longJoined.Nickname)))
+	}
+
+	// Verified participant with no stored name on server gets 400 so client falls back to nickname form.
+	if rec := doJoin(`{"nickname":"","participantId":"part-unnamed","participantSecret":"proof-part-unnamed"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("unnamed participant status = %d body=%q, want 400", rec.Code, rec.Body.String())
+	}
+}
