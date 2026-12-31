@@ -76,15 +76,17 @@
       </div>
     </div>
 
-    <div v-else-if="status === 'answers_locked' || status === 'between_questions'" class="state-container answered-container">
-      <div class="answered-content">
+    <div v-else-if="status === 'answers_locked' || status === 'between_questions'" class="state-container answered-container" :class="{ 'has-reveal': question?.revealed && question?.correctAnswer }">
+      <div class="answered-content" :class="{ 'has-reveal': question?.revealed && question?.correctAnswer }">
         <div v-if="question?.revealed && question?.correctAnswer" class="sq-reveal">
-          <h3>{{ $t('simple_quiz.player.revealed_answer') }}</h3>
-          <p class="sq-reveal-text">{{ question.correctAnswer }}</p>
+          <h3 class="sq-reveal-label">{{ $t('simple_quiz.player.revealed_answer') }}</h3>
+          <p class="sq-reveal-text" :style="{ fontSize: revealedAnswerFontSize }">{{ question.correctAnswer }}</p>
         </div>
         <div v-else class="spinner"></div>
-        <h2>{{ submitted ? $t('simple_quiz.player.submitted') : $t('simple_quiz.player.waiting_next') }}</h2>
-        <p>{{ $t('simple_quiz.player.waiting_others') }}</p>
+        <div class="sq-answered-meta">
+          <h2>{{ submitted ? $t('simple_quiz.player.submitted') : $t('simple_quiz.player.waiting_next') }}</h2>
+          <p>{{ $t('simple_quiz.player.waiting_others') }}</p>
+        </div>
       </div>
     </div>
 
@@ -181,6 +183,15 @@ const leaderboard = ref([])
 const revealedAnswers = ref([])
 
 const questionImage = computed(() => question.value?.imageId ? getImageUrl(question.value.imageId) : null)
+
+const revealedAnswerFontSize = computed(() => {
+  const len = (question.value?.correctAnswer || '').length
+  if (len > 140) return 'clamp(1.5rem, 3.6vw, 3.2rem)'
+  if (len > 90) return 'clamp(1.8rem, 4.4vw, 4rem)'
+  if (len > 55) return 'clamp(2.1rem, 5.2vw, 4.8rem)'
+  if (len > 30) return 'clamp(2.4rem, 6vw, 5.6rem)'
+  return 'clamp(2.8rem, 7vw, 6.4rem)'
+})
 
 const storageKey = computed(() => `sq-identity:${eventId}:${moduleId}`)
 
@@ -432,8 +443,16 @@ onUnmounted(() => {
 .sq-locked { text-align: center; background: var(--app-card); border: 1px solid var(--app-border); border-radius: var(--app-radius-md); padding: 24px; box-shadow: var(--app-shadow-soft); }
 .sq-check { font-size: 3rem; color: var(--app-mint-ink); }
 .answered-container { justify-content: center; text-align: center; }
-.sq-reveal { background: var(--app-card); border: 1px solid var(--app-border); padding: 16px; border-radius: var(--app-radius-md); margin-bottom: 12px; }
-.sq-reveal-text { font-size: 1.2rem; font-weight: 800; color: var(--app-ink); }
+.answered-container.has-reveal { padding: 56px clamp(16px, 3vw, 48px) 28px; }
+.answered-content { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.answered-content.has-reveal { max-width: 1440px; flex: 1; justify-content: center; gap: clamp(16px, 3vh, 32px); }
+.sq-reveal { background: var(--app-card); border: 1px solid var(--app-border); padding: 16px; border-radius: var(--app-radius-md); margin-bottom: 12px; width: 100%; box-sizing: border-box; }
+.answered-content.has-reveal .sq-reveal { flex: 1; min-height: min(56vh, 520px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 2.5vh, 28px); padding: clamp(28px, 6vh, 72px) clamp(24px, 5vw, 68px); border-radius: clamp(20px, 2.5vw, 36px); border: 2px solid var(--app-border-strong); box-shadow: var(--app-shadow-lift); margin-bottom: 0; }
+.sq-reveal-label { margin: 0; font-size: clamp(1rem, 2.2vw, 1.9rem); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--app-muted); }
+.sq-reveal-text { margin: 0; font-size: 1.2rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: var(--app-ink); text-wrap: balance; overflow-wrap: break-word; max-width: 100%; }
+.sq-answered-meta { display: flex; flex-direction: column; gap: 4px; color: var(--app-muted); }
+.sq-answered-meta h2 { margin: 0; font-size: clamp(1.1rem, 2vw, 1.6rem); font-weight: 700; color: var(--app-ink); }
+.sq-answered-meta p { margin: 0; font-size: clamp(0.95rem, 1.4vw, 1.2rem); }
 .sq-results { align-items: stretch; }
 .sq-results-card { background: var(--app-card); border: 1px solid var(--app-border); border-radius: var(--app-radius-md); padding: 20px; max-width: 640px; width: 100%; margin: 0 auto; box-shadow: var(--app-shadow-soft); }
 .sq-me { display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 800; margin: 12px 0; }

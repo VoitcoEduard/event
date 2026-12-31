@@ -79,7 +79,21 @@
         </div>
       </header>
 
-      <div class="sq-main-grid">
+      <!-- FULL-STAGE REVEALED ANSWER -->
+      <div v-if="revealedAnswer" class="sq-reveal-stage">
+        <div class="sq-reveal-card sq-reveal-card-full">
+          <div class="sq-reveal-header">
+            <span class="sq-reveal-icon"><AppIcon name="check" :size="28" /></span>
+            <span class="sq-reveal-label">{{ $t('simple_quiz.player.revealed_answer') }}</span>
+          </div>
+          <div class="sq-reveal-text" :style="{ fontSize: revealedAnswerFontSize }">
+            {{ revealedAnswer }}
+          </div>
+          <p v-if="question?.text" class="sq-reveal-question">{{ question.text }}</p>
+        </div>
+      </div>
+
+      <div v-else class="sq-main-grid">
         <div class="sq-content-col">
           <!-- QUESTION SLIDE CARD -->
           <div class="sq-question-card" :class="{ 'has-image': !!image, 'has-audio': audioClips.length > 0 }">
@@ -161,13 +175,6 @@
                 </div>
               </div>
             </div>
-          </div>
-
-          <!-- REVEALED ANSWER -->
-          <div v-if="revealedAnswer" class="sq-reveal-card">
-            <span class="sq-reveal-icon"><AppIcon name="check" :size="20" /></span>
-            <span class="sq-reveal-label">{{ $t('simple_quiz.player.revealed_answer') }}:</span>
-            <span class="sq-reveal-text">{{ revealedAnswer }}</span>
           </div>
         </div>
 
@@ -442,6 +449,15 @@ const questionFontSize = computed(() => {
   if (len > 100) return 'clamp(2rem, 3vw, 3.4rem)'
   if (len > 50) return 'clamp(2.4rem, 3.8vw, 4.2rem)'
   return 'clamp(2.8rem, 4.4vw, 4.8rem)'
+})
+
+const revealedAnswerFontSize = computed(() => {
+  const len = (revealedAnswer.value || '').length
+  if (len > 140) return 'clamp(2.1rem, 3.4vw, 4.2rem)'
+  if (len > 90) return 'clamp(2.6rem, 4.3vw, 5.2rem)'
+  if (len > 55) return 'clamp(3.2rem, 5.2vw, 6.2rem)'
+  if (len > 30) return 'clamp(3.8rem, 6.2vw, 7.2rem)'
+  return 'clamp(4.6rem, 7.4vw, 8.6rem)'
 })
 
 const clipsGridStyle = computed(() => {
@@ -1359,22 +1375,43 @@ onUnmounted(() => {
 }
 
 /* REVEAL CARD */
-.sq-reveal-card {
-  flex-shrink: 0;
+.sq-reveal-stage {
+  flex: 1;
+  min-height: 0;
   display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+.sq-reveal-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 20px 28px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
-  border: 2px solid #86efac;
-  box-shadow: 0 12px 36px rgba(22, 163, 74, 0.42), 0 0 0 4px rgba(134, 239, 172, 0.22);
+  text-align: center;
+  gap: clamp(18px, 3.2vh, 36px);
+  padding: clamp(32px, 6vh, 80px) clamp(28px, 5vw, 84px);
+  border-radius: 30px;
+  background: linear-gradient(145deg, #14532d 0%, #15803d 48%, #16a34a 100%);
+  border: 3px solid #86efac;
+  box-shadow: 0 24px 64px rgba(22, 163, 74, 0.42), 0 0 0 6px rgba(134, 239, 172, 0.22);
   color: #ffffff;
-  font-size: clamp(1.2rem, 1.7vw, 2.1rem);
   font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
   animation: sqRevealPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.sq-reveal-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(220, 252, 231, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1396,11 +1433,29 @@ onUnmounted(() => {
 
 .sq-reveal-label {
   color: #dcfce7;
-  font-weight: 700;
+  font-size: clamp(1.1rem, 1.8vw, 2rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .sq-reveal-text {
   color: #ffffff;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.sq-reveal-question {
+  margin: 0;
+  color: rgba(220, 252, 231, 0.85);
+  font-size: clamp(1.1rem, 1.6vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 82%;
+  text-wrap: balance;
 }
 
 /* SIDEBAR */
