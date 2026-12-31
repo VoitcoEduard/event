@@ -1553,7 +1553,7 @@ onUnmounted(() => {
     transition: background-color 0.14s, color 0.14s;
 }
 
-.color-0 .shape-icon { background: var(--app-violet-bg); color: var(--app-violet-ink); }
+.color-0 .shape-icon { background: var(--app-brick-bg); color: var(--app-brick-ink); }
 .color-1 .shape-icon { background: var(--app-accent-soft); color: var(--app-accent-deep); }
 .color-2 .shape-icon { background: var(--app-amber-bg); color: var(--app-amber-ink); }
 .color-3 .shape-icon { background: var(--app-mint-bg); color: var(--app-mint-ink); }

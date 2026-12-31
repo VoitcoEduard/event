@@ -38,6 +38,8 @@
 
   --app-violet-bg: #ede9fe;
   --app-violet-ink: #6d28d9;
+  --app-brick-bg: #f6e1dd;
+  --app-brick-ink: #9e3b33;
   --app-peach-bg: #ffeadb;
   --app-peach-ink: #c2410c;
   --app-mint-bg: #dcfce7;
@@ -125,6 +127,8 @@ html[data-app-theme="dark"] {
 
   --app-violet-bg: #312b3d;
   --app-violet-ink: #cab8eb;
+  --app-brick-bg: #3a2a26;
+  --app-brick-ink: #e5a293;
   --app-peach-bg: #3a2f24;
   --app-peach-ink: #ebb98a;
   --app-mint-bg: #233229;

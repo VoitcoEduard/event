@@ -871,14 +871,14 @@
   font-weight: 700;
 }
 
-.color-0 .answer-shape-chip { background: #312b3d; color: #cab8eb; }
+.color-0 .answer-shape-chip { background: #3a2a26; color: #e5a293; }
 .color-1 .answer-shape-chip { background: #26334c; color: #9db9fb; }
 .color-2 .answer-shape-chip { background: #3a3122; color: #f0c980; }
 .color-3 .answer-shape-chip { background: #233229; color: #92cfa8; }
 .color-true .answer-shape-chip { background: #233229; color: #92cfa8; }
 .color-false .answer-shape-chip { background: #3b2629; color: #eea3ab; }
 
-.dist-bar-fill.color-0 { background-color: #cab8eb; }
+.dist-bar-fill.color-0 { background-color: #e5a293; }
 .dist-bar-fill.color-1 { background-color: #4c7cf0; }
 .dist-bar-fill.color-2 { background-color: #f0c980; }
 .dist-bar-fill.color-3 { background-color: #92cfa8; }
@@ -2459,21 +2459,21 @@
   box-shadow: 0 4px 14px -8px rgba(20, 33, 61, 0.14);
 }
 
-.projector-view[data-projector-theme="light"] .answer-card-stacked.color-0 { background: #f3effe; border-color: rgba(109, 40, 217, 0.28); }
+.projector-view[data-projector-theme="light"] .answer-card-stacked.color-0 { background: #fbf1ee; border-color: rgba(158, 59, 51, 0.28); }
 .projector-view[data-projector-theme="light"] .answer-card-stacked.color-1 { background: #eef4ff; border-color: rgba(37, 99, 235, 0.3); }
 .projector-view[data-projector-theme="light"] .answer-card-stacked.color-2 { background: #fef7e6; border-color: rgba(180, 83, 9, 0.28); }
 .projector-view[data-projector-theme="light"] .answer-card-stacked.color-3 { background: #ecfdf3; border-color: rgba(21, 128, 61, 0.28); }
 .projector-view[data-projector-theme="light"] .answer-card-stacked.color-true { background: #ecfdf3; border-color: rgba(21, 128, 61, 0.28); }
 .projector-view[data-projector-theme="light"] .answer-card-stacked.color-false { background: #fff0f0; border-color: rgba(185, 28, 28, 0.28); }
 
-.projector-view[data-projector-theme="light"] .color-0 .answer-shape-chip { background: #ede9fe; color: #6d28d9; }
+.projector-view[data-projector-theme="light"] .color-0 .answer-shape-chip { background: #f6e1dd; color: #9e3b33; }
 .projector-view[data-projector-theme="light"] .color-1 .answer-shape-chip { background: #dbeafe; color: #1d4ed8; }
 .projector-view[data-projector-theme="light"] .color-2 .answer-shape-chip { background: #fef3c7; color: #b45309; }
 .projector-view[data-projector-theme="light"] .color-3 .answer-shape-chip { background: #dcfce7; color: #15803d; }
 .projector-view[data-projector-theme="light"] .color-true .answer-shape-chip { background: #dcfce7; color: #15803d; }
 .projector-view[data-projector-theme="light"] .color-false .answer-shape-chip { background: #fee2e2; color: #b91c1c; }
 
-.projector-view[data-projector-theme="light"] .dist-bar-fill.color-0 { background-color: #7c3aed; }
+.projector-view[data-projector-theme="light"] .dist-bar-fill.color-0 { background-color: #9e3b33; }
 .projector-view[data-projector-theme="light"] .dist-bar-fill.color-1 { background-color: #2563eb; }
 .projector-view[data-projector-theme="light"] .dist-bar-fill.color-2 { background-color: #d97706; }
 .projector-view[data-projector-theme="light"] .dist-bar-fill.color-3 { background-color: #16a34a; }

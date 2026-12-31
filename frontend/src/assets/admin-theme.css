@@ -1360,8 +1360,8 @@ html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked {
   box-shadow: var(--admin-shadow) !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-0 .answer-shape-chip {
-  background: var(--app-violet-bg) !important;
-  color: var(--app-violet-ink) !important;
+  background: var(--app-brick-bg) !important;
+  color: var(--app-brick-ink) !important;
 }
 html[data-admin-appearance="true"] .quiz-host-screen .answer-card-stacked.color-1 .answer-shape-chip {
   background: var(--app-accent-soft) !important;

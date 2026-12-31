@@ -853,7 +853,7 @@ onBeforeUnmount(() => {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.solo-choice-card.tone-0 .solo-choice-card__icon { background: var(--app-violet-bg); color: var(--app-violet-ink); }
+.solo-choice-card.tone-0 .solo-choice-card__icon { background: var(--app-brick-bg); color: var(--app-brick-ink); }
 .solo-choice-card.tone-1 .solo-choice-card__icon { background: var(--app-accent-soft); color: var(--app-accent-deep); }
 .solo-choice-card.tone-2 .solo-choice-card__icon { background: var(--app-amber-bg); color: var(--app-amber-ink); }
 .solo-choice-card.tone-3 .solo-choice-card__icon { background: var(--app-peach-bg); color: var(--app-peach-ink); }

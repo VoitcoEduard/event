@@ -771,14 +771,14 @@
 .color-true { background: #2b2e34; border-color: #454b57; }
 .color-false { background: #2b2e34; border-color: #454b57; }
 
-.color-0 .answer-shape-chip { background: var(--app-violet-bg, #312b3d); color: var(--app-violet-ink, #cab8eb); }
+.color-0 .answer-shape-chip { background: var(--app-brick-bg, #3a2a26); color: var(--app-brick-ink, #e5a293); }
 .color-1 .answer-shape-chip { background: var(--app-accent-soft, #26334c); color: var(--app-accent-deep, #9db9fb); }
 .color-2 .answer-shape-chip { background: var(--app-amber-bg, #3a3122); color: var(--app-amber-ink, #f0c980); }
 .color-3 .answer-shape-chip { background: var(--app-mint-bg, #233229); color: var(--app-mint-ink, #92cfa8); }
 .color-true .answer-shape-chip { background: var(--app-mint-bg, #233229); color: var(--app-mint-ink, #92cfa8); }
 .color-false .answer-shape-chip { background: var(--app-rose-bg, #3b2629); color: var(--app-rose-ink, #eea3ab); }
 
-.dist-bar-fill.color-0 { background: var(--app-violet-ink, #cab8eb); }
+.dist-bar-fill.color-0 { background: var(--app-brick-ink, #e5a293); }
 .dist-bar-fill.color-1 { background: var(--app-accent, #4c7cf0); }
 .dist-bar-fill.color-2 { background: var(--app-amber-ink, #f0c980); }
 .dist-bar-fill.color-3 { background: var(--app-mint-ink, #92cfa8); }
