@@ -88,9 +88,9 @@ func TestJoinToStalledClientDoesNotHoldHubLock(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		h.mu.Lock()
 		defer h.mu.Unlock()
-		defer close(done)
 		h.processHostJoin(victim, ClientMessage{Payload: map[string]any{"moduleId": "module-1"}})
 	}()
 	select {
