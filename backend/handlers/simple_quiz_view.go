@@ -109,6 +109,8 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 		base["playerList"] = names
 		base["gradingComplete"] = s.GradingComplete()
 		base["working"] = s.ComputeWorkingResults()
+		base["aiJudgeEnabled"] = s.AIJudgeEnabled
+		base["aiJudgeMode"] = s.AIJudgeMode
 		return base
 	case "player":
 		if cur := simpleQuizCurrentPublicQuestion(s, false); cur != nil {

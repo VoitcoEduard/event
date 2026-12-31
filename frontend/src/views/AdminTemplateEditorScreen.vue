@@ -240,6 +240,36 @@
                   <span>{{ $t('simple_quiz.config.auto_advance') }}</span>
                 </label>
                 <p class="field-help">{{ $t('simple_quiz.config.auto_advance_hint') }}</p>
+
+                <label class="solo-toggle-label">
+                  <input v-model="form.aiJudgeEnabled" type="checkbox" class="solo-checkbox" />
+                  <span>{{ $t('simple_quiz.config.ai_judge') }}</span>
+                </label>
+                <p class="field-help">{{ $t('simple_quiz.config.ai_judge_hint') }}</p>
+
+                <div v-if="form.aiJudgeEnabled" class="ai-judge-models">
+                  <label class="solo-toggle-label">
+                    <input
+                      type="checkbox"
+                      class="solo-checkbox"
+                      :checked="form.aiJudgeMode === 'decision'"
+                      @change="selectTemplateAiJudgeMode('decision', $event)"
+                    />
+                    <span>{{ $t('simple_quiz.config.ai_judge_mode_decision') }}</span>
+                  </label>
+                  <p class="field-help ai-judge-model-help">{{ $t('simple_quiz.config.ai_judge_mode_decision_hint') }}</p>
+
+                  <label class="solo-toggle-label">
+                    <input
+                      type="checkbox"
+                      class="solo-checkbox"
+                      :checked="form.aiJudgeMode === 'gemini'"
+                      @change="selectTemplateAiJudgeMode('gemini', $event)"
+                    />
+                    <span>{{ $t('simple_quiz.config.ai_judge_mode_gemini') }}</span>
+                  </label>
+                  <p class="field-help ai-judge-model-help">{{ $t('simple_quiz.config.ai_judge_mode_gemini_hint') }}</p>
+                </div>
               </section>
             </template>
 
@@ -365,8 +395,15 @@ const form = reactive({
   audioOutput: 'projector',
   autoPlayAudio: false,
   autoAdvance: false,
+  aiJudgeEnabled: false,
+  aiJudgeMode: 'decision',
   soloConfig: defaultSoloConfig()
 })
+
+const selectTemplateAiJudgeMode = (mode, event) => {
+  form.aiJudgeMode = mode === 'gemini' ? 'gemini' : 'decision'
+  if (event?.target) event.target.checked = true
+}
 
 const effectiveModuleType = computed(() => form.moduleType || tabConfig.value.moduleType)
 const isPlayableGameType = computed(() => (
@@ -409,6 +446,8 @@ const currentSnapshot = computed(() => JSON.stringify({
   audioOutput: effectiveModuleType.value === 'simple_quiz' ? form.audioOutput : undefined,
   autoPlayAudio: effectiveModuleType.value === 'simple_quiz' ? form.autoPlayAudio : undefined,
   autoAdvance: effectiveModuleType.value === 'simple_quiz' ? form.autoAdvance : undefined,
+  aiJudgeEnabled: effectiveModuleType.value === 'simple_quiz' ? form.aiJudgeEnabled : undefined,
+  aiJudgeMode: effectiveModuleType.value === 'simple_quiz' ? form.aiJudgeMode : undefined,
   soloConfig: (isAdmin.value && isPlayableGameType.value)
     ? form.soloConfig
     : null
@@ -461,6 +500,8 @@ const resetBlankForm = () => {
   form.audioOutput = 'projector'
   form.autoPlayAudio = false
   form.autoAdvance = false
+  form.aiJudgeEnabled = false
+  form.aiJudgeMode = 'decision'
   form.soloConfig = defaultSoloConfig()
   nameError.value = ''
   loadError.value = ''
@@ -520,6 +561,8 @@ const loadTemplate = async () => {
     form.audioOutput = inferredType === 'simple_quiz' ? (match.data?.audioOutput || 'projector') : 'projector'
     form.autoPlayAudio = inferredType === 'simple_quiz' ? Boolean(match.data?.autoPlayAudio) : false
     form.autoAdvance = inferredType === 'simple_quiz' ? Boolean(match.data?.autoAdvance) : false
+    form.aiJudgeEnabled = inferredType === 'simple_quiz' ? Boolean(match.data?.aiJudgeEnabled) : false
+    form.aiJudgeMode = inferredType === 'simple_quiz' && match.data?.aiJudgeMode === 'gemini' ? 'gemini' : 'decision'
     form.soloConfig = (inferredType === 'quiz' || inferredType === 'wrong_pictures')
       ? normalizeSoloConfig(match.soloConfig)
       : defaultSoloConfig()
@@ -705,7 +748,9 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
             allowReveal: Boolean(form.allowReveal),
             audioOutput: form.audioOutput || 'projector',
             autoPlayAudio: Boolean(form.autoPlayAudio),
-            autoAdvance: Boolean(form.autoAdvance)
+            autoAdvance: Boolean(form.autoAdvance),
+            aiJudgeEnabled: Boolean(form.aiJudgeEnabled),
+            aiJudgeMode: form.aiJudgeMode === 'gemini' ? 'gemini' : 'decision'
           }
         : isQuizOrWrongPictures
           ? { questions: form.questions }
@@ -1170,6 +1215,19 @@ const saveTemplate = async ({ launchAfterSave = false } = {}) => {
   margin: 0;
   font-size: 0.875rem;
   color: var(--admin-text-muted, #475467);
+}
+
+.ai-judge-models {
+  margin: 2px 0 6px 24px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--admin-border-strong, #cbd5e1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-judge-model-help {
+  margin-left: 24px;
 }
 
 @media (pointer: coarse) {

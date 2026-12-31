@@ -795,6 +795,12 @@
       "allow_reveal_hint": "Если выкл, нет публичного ответа и кнопки.",
       "auto_play_audio": "Автовоспроизведение аудио",
       "auto_play_audio_hint": "Автоматически запускать аудиоклипы при открытии вопроса.",
+      "ai_judge": "ИИ-судья (LLM)",
+      "ai_judge_hint": "Автоматически проверяет уверенные ответы в фоне, а спорные отправляет в «Позже» для живого судьи.",
+      "ai_judge_mode_decision": "Быстрая Decision-модель (gemini-decision-1)",
+      "ai_judge_mode_decision_hint": "Быстрая и экономичная проверка для простых ответов.",
+      "ai_judge_mode_gemini": "Более медленная Gemini (gemini-4-hydrogen)",
+      "ai_judge_mode_gemini_hint": "Более глубокий разбор сложных и развёрнутых ответов.",
       "judge_link": "Ссылка судьи (секретная)",
       "copy": "Копировать",
       "copied": "Ссылка скопирована"
@@ -935,7 +941,16 @@
       "missing_token": "Отсутствует токен судьи.",
       "notes": "Заметки судьи",
       "question_all": "Все вопросы ({total})",
-      "points_short": "{points} б."
+      "points_short": "{points} б.",
+      "ai_badge_decision": "ИИ · Decision",
+      "ai_badge_gemini": "ИИ · Gemini",
+      "remaining": "Осталось проверить:",
+      "with_answers": "с ответами",
+      "of_questions": "из {total} вопросов",
+      "progress_title": "По вопросам",
+      "progress_hint": "клик по чипу — перейти к вопросу",
+      "details_toggle": "Подробно: получено / оценено",
+      "ungraded_short": "не провер."
     },
     "projector": {
       "join_title": "Присоединяйтесь!",

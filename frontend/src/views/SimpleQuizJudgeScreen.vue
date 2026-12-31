@@ -21,13 +21,9 @@
     <p v-if="error" class="judge-error" role="alert">{{ error }}</p>
     <p v-if="!token" class="judge-error" role="alert">{{ $t('simple_quiz.judge.missing_token') }}</p>
 
-    <div class="judge-progress">
-      <div v-for="p in progress" :key="p.questionIndex" class="prog-card" :class="{ active: p.questionIndex === currentIdx }">
-        <strong>Q{{ p.questionIndex + 1 }}</strong>
-        <span>{{ p.received }} {{ $t('simple_quiz.judge.received') }} · {{ p.graded }} {{ $t('simple_quiz.judge.graded') }} · {{ p.ungraded }} {{ $t('simple_quiz.judge.ungraded') }} · {{ p.reviewLater }} {{ $t('simple_quiz.judge.review') }}</span>
-        <button type="button" class="link-btn" @click="questionFilter = p.questionIndex">{{ $t('common.open') }}</button>
-      </div>
-    </div>
+    <p v-if="progress.length" class="judge-summary">
+      {{ $t('simple_quiz.judge.remaining') }} <b>{{ totals.ungraded }}</b> · {{ $t('simple_quiz.judge.with_answers') }} <b>{{ totals.withAnswers }}</b> {{ $t('simple_quiz.judge.of_questions', { total: totalsTextTotal }) }}<template v-if="totals.reviewLater"> · <span class="summary-later"><b>{{ totals.reviewLater }}</b> {{ $t('simple_quiz.judge.review') }}</span></template>
+    </p>
 
     <div v-if="queue.length === 0" class="judge-empty">{{ $t('simple_quiz.judge.empty') }}</div>
 
@@ -46,6 +42,13 @@
         <strong>{{ $t('simple_quiz.player.revealed_answer') }}:</strong> {{ questionCorrectAnswer(current.questionIndex) }}
       </div>
       <div class="judge-points">{{ $t('simple_quiz.judge.points_short', { points: questionPoints(current.questionIndex) }) }}</div>
+      <div v-if="isAIGrade(current)" class="judge-ai-note" data-testid="judge-ai-note">
+        <span class="ai-badge">
+          {{ current.aiModel === 'gemini' ? $t('simple_quiz.judge.ai_badge_gemini') : $t('simple_quiz.judge.ai_badge_decision') }}
+          <template v-if="typeof current.aiConfidence === 'number' && current.aiConfidence > 0"> · {{ Math.round(current.aiConfidence * 100) }}%</template>
+        </span>
+        <span v-if="current.aiReason" class="ai-reason">{{ current.aiReason }}</span>
+      </div>
       <p class="judge-answer">{{ current.text }}</p>
       <div class="judge-actions">
         <button type="button" class="grade-right" @click="grade('right')" :disabled="gradingBusy">{{ $t('simple_quiz.judge.right') }}</button>
@@ -59,6 +62,52 @@
       </div>
       <p class="judge-hint">{{ $t('simple_quiz.judge.next_pending') }}</p>
     </div>
+
+    <section v-if="progress.length" class="judge-progress" :aria-label="$t('simple_quiz.judge.progress_title')">
+      <div class="progress-head">
+        <h2>{{ $t('simple_quiz.judge.progress_title') }}</h2>
+        <span class="progress-hint">{{ $t('simple_quiz.judge.progress_hint') }}</span>
+        <button type="button" class="progress-toggle" @click="detailsOpen = !detailsOpen" :aria-expanded="detailsOpen">{{ $t('simple_quiz.judge.details_toggle') }}</button>
+      </div>
+      <div class="prog-chips">
+        <button
+          v-for="p in progress"
+          :key="p.questionIndex"
+          type="button"
+          class="prog-chip"
+          :class="{ active: p.questionIndex === currentIdx, has: p.ungraded > 0, zero: p.received === 0 }"
+          :aria-label="`Q${p.questionIndex + 1}: ${p.received} ${$t('simple_quiz.judge.received')}, ${p.graded} ${$t('simple_quiz.judge.graded')}, ${p.ungraded} ${$t('simple_quiz.judge.ungraded')}, ${p.reviewLater} ${$t('simple_quiz.judge.review')}`"
+          @click="questionFilter = p.questionIndex"
+        >
+          <b>Q{{ p.questionIndex + 1 }}</b>
+          <span v-if="p.ungraded > 0" class="chip-dot" aria-hidden="true"></span>
+          <span v-if="p.ungraded > 0" class="chip-pend">{{ p.ungraded }} {{ $t('simple_quiz.judge.ungraded_short') }}</span>
+          <span v-else>{{ p.received }}</span>
+        </button>
+      </div>
+      <div v-show="detailsOpen" class="prog-details">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Q</th>
+              <th scope="col">{{ $t('simple_quiz.judge.received') }}</th>
+              <th scope="col">{{ $t('simple_quiz.judge.graded') }}</th>
+              <th scope="col">{{ $t('simple_quiz.judge.ungraded') }}</th>
+              <th scope="col">{{ $t('simple_quiz.judge.review') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in progress" :key="`row-${p.questionIndex}`" :class="{ active: p.questionIndex === currentIdx }">
+              <td><b>Q{{ p.questionIndex + 1 }}</b></td>
+              <td>{{ p.received }}</td>
+              <td>{{ p.graded }}</td>
+              <td>{{ p.ungraded }}</td>
+              <td>{{ p.reviewLater }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <p class="publish-hint">{{ $t('simple_quiz.judge.publish_hint') }} <AppIcon v-if="gradingComplete" name="check" :size="16" aria-hidden="true" /></p>
   </div>
@@ -94,10 +143,19 @@ let judgeKey = ''
 const current = computed(() => queue.value[queueIndex.value] || null)
 const currentIdx = computed(() => current.value?.questionIndex ?? questionFilter.value)
 
+const detailsOpen = ref(false)
+const totals = computed(() => ({
+  ungraded: progress.value.reduce((sum, p) => sum + (p.ungraded || 0), 0),
+  reviewLater: progress.value.reduce((sum, p) => sum + (p.reviewLater || 0), 0),
+  withAnswers: progress.value.filter((p) => (p.received || 0) > 0).length
+}))
+const totalsTextTotal = computed(() => total.value || progress.value.length)
+
 const questionText = (qi) => questions.value[qi]?.text || ''
 const questionNotes = (qi) => questions.value[qi]?.judgeNotes || ''
 const questionCorrectAnswer = (qi) => questions.value[qi]?.correctAnswerText || ''
 const questionPoints = (qi) => questions.value[qi]?.points || 0
+const isAIGrade = (row) => Boolean(row && typeof row.updatedBy === 'string' && row.updatedBy.startsWith('ai:') && (row.aiModel || row.aiReason))
 const questionImage = (qi) => {
   const id = questions.value[qi]?.imageId
   return id ? getImageUrl(id) : ''
@@ -263,11 +321,30 @@ onUnmounted(() => {
 .judge-select { background: var(--admin-surface-subtle, var(--app-surface)); color: var(--admin-text, var(--app-ink)); border: 1px solid var(--admin-border-strong, var(--app-border-strong)); border-radius: var(--admin-radius-sm, 8px); padding: 8px 10px; font-weight: 600; }
 .judge-btn { background: var(--admin-surface, var(--app-card)); color: var(--admin-text, var(--app-ink)); border: 1px solid var(--admin-border-strong, var(--app-border-strong)); border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
 .judge-error { margin: 12px 0 0; color: var(--admin-danger, var(--app-rose-ink)); background: var(--admin-danger-soft, var(--app-rose-bg)); border: 1px solid color-mix(in srgb, var(--admin-danger, #b91c1c) 30%, transparent); padding: 10px 14px; border-radius: var(--admin-radius-sm, 8px); font-weight: 600; }
-.judge-progress { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
-.prog-card { background: var(--admin-surface, var(--app-card)); border: 1px solid var(--admin-border, var(--app-border)); border-radius: var(--admin-radius-md, 10px); padding: 10px 14px; display: flex; gap: 10px; align-items: center; font-size: 13px; box-shadow: var(--admin-shadow, var(--app-shadow-soft)); }
-.prog-card.active { border-color: var(--admin-primary-solid, var(--app-accent)); background: var(--admin-primary-soft, var(--app-accent-soft)); }
-.link-btn { margin-left: auto; background: var(--admin-primary-soft, var(--app-accent-soft)); border: 1px solid var(--admin-primary-border, var(--app-accent-border)); color: var(--admin-primary, var(--app-accent-deep)); border-radius: 999px; padding: 6px 14px; min-height: 36px; font-weight: 700; cursor: pointer; }
-.judge-empty { color: var(--admin-text-muted, var(--app-muted)); text-align: center; padding: 36px 20px; background: var(--admin-surface, var(--app-card)); border: 1px dashed var(--admin-border-strong, var(--app-border-strong)); border-radius: var(--admin-radius-lg, 12px); }
+.judge-summary { margin: 12px 2px 0; font-size: 13.5px; color: var(--admin-text-muted, var(--app-muted)); }
+.judge-summary b { color: var(--admin-text, var(--app-ink)); }
+.judge-summary .summary-later { color: var(--admin-warning, var(--app-amber-ink)); font-weight: 700; }
+.judge-summary .summary-later b { color: inherit; }
+.judge-progress { margin-top: 22px; }
+.progress-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 2px 8px; }
+.progress-head h2 { font-size: 14px; margin: 0; color: var(--admin-text-muted, var(--app-muted)); }
+.progress-hint { font-size: 12px; color: var(--admin-text-muted, var(--app-muted)); }
+.progress-toggle { margin-left: auto; background: var(--admin-primary-soft, var(--app-accent-soft)); border: 1px solid var(--admin-primary-border, var(--app-accent-border)); color: var(--admin-primary, var(--app-accent-deep)); border-radius: 999px; padding: 6px 14px; min-height: 36px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.prog-chips { display: flex; flex-wrap: wrap; gap: 6px; background: var(--admin-surface, var(--app-card)); border: 1px solid var(--admin-border, var(--app-border)); border-radius: var(--admin-radius-md, 10px); padding: 10px; box-shadow: var(--admin-shadow, var(--app-shadow-soft)); }
+.prog-chip { display: flex; gap: 6px; align-items: center; background: var(--admin-surface, var(--app-card)); border: 1px solid var(--admin-border, var(--app-border)); border-radius: 999px; padding: 6px 12px; min-height: 36px; font-size: 13px; color: var(--admin-text-muted, var(--app-muted)); cursor: pointer; }
+.prog-chip b { color: var(--admin-text, var(--app-ink)); font-size: 13px; }
+.prog-chip .chip-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--admin-warning, var(--app-amber-ink)); }
+.prog-chip.has { border-color: color-mix(in srgb, var(--admin-warning, var(--app-amber-ink)) 40%, transparent); background: var(--admin-warning-soft, var(--app-amber-bg)); }
+.prog-chip.has .chip-pend { color: var(--admin-warning, var(--app-amber-ink)); font-weight: 800; }
+.prog-chip.active { border-color: var(--admin-primary-solid, var(--app-accent-solid)); background: var(--admin-primary-soft, var(--app-accent-soft)); }
+.prog-chip.zero { opacity: 0.62; }
+.prog-details { margin-top: 8px; background: var(--admin-surface, var(--app-card)); border: 1px solid var(--admin-border, var(--app-border)); border-radius: var(--admin-radius-md, 10px); overflow: hidden; box-shadow: var(--admin-shadow, var(--app-shadow-soft)); }
+.prog-details table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.prog-details th, .prog-details td { padding: 7px 12px; text-align: left; border-bottom: 1px solid var(--admin-border, var(--app-border)); color: var(--admin-text, var(--app-ink)); }
+.prog-details th { color: var(--admin-text-muted, var(--app-muted)); font-size: 12px; }
+.prog-details tr:last-child td { border-bottom: none; }
+.prog-details tbody tr.active { background: var(--admin-primary-soft, var(--app-accent-soft)); }
+.judge-empty { color: var(--admin-text-muted, var(--app-muted)); text-align: center; padding: 24px 16px; background: var(--admin-surface, var(--app-card)); border: 1px dashed var(--admin-border-strong, var(--app-border-strong)); border-radius: var(--admin-radius-lg, 12px); }
 .judge-card { background: var(--admin-surface, var(--app-card)); border: 1.5px solid var(--admin-primary-border, var(--app-accent-border)); border-radius: var(--admin-radius-lg, 12px); padding: 18px; box-shadow: var(--admin-shadow, var(--app-shadow-soft)); }
 .judge-qmeta { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 .q-badge { background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb)); color: #fff; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 800; flex-shrink: 0; }
@@ -276,6 +353,29 @@ onUnmounted(() => {
 .judge-img { max-width: 100%; max-height: 220px; border-radius: var(--admin-radius-sm, 8px); border: 1px solid var(--admin-border, var(--app-border)); }
 .judge-notes { background: var(--admin-surface-subtle, var(--app-surface)); border: 1px solid var(--admin-border, var(--app-border)); border-radius: var(--admin-radius-sm, 8px); padding: 10px 12px; font-size: 13px; margin: 8px 0; color: var(--admin-text, var(--app-ink)); }
 .judge-points { font-size: 12px; font-weight: 700; color: var(--admin-text-dim, var(--app-dim)); margin: 6px 0; }
+.judge-ai-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--admin-primary-soft, var(--app-accent-soft, #eef2ff));
+  border: 1px solid var(--admin-primary-border, var(--app-accent-border, #c7d2fe));
+  border-radius: var(--admin-radius-sm, 8px);
+  padding: 8px 12px;
+  font-size: 13px;
+  margin: 8px 0;
+  color: var(--admin-text, var(--app-ink));
+}
+.ai-badge {
+  background: var(--admin-primary-solid, var(--app-accent-solid, #2563eb));
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ai-reason { flex: 1; min-width: 160px; line-height: 1.4; }
 .judge-answer { font-size: 16px; font-weight: 600; line-height: 1.5; background: var(--admin-surface-subtle, var(--app-surface)); border: 1px solid var(--admin-border, var(--app-border)); border-left: 3px solid var(--admin-primary-solid, var(--app-accent)); border-radius: var(--admin-radius-sm, 8px); padding: 14px; white-space: pre-wrap; word-break: break-word; color: var(--admin-text, var(--app-ink)); margin: 10px 0; }
 .judge-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .grade-right,
@@ -309,14 +409,25 @@ onUnmounted(() => {
 .judge-hint { color: var(--admin-text-dim, var(--app-dim)); font-size: 12px; margin-top: 8px; }
 .publish-hint { color: var(--admin-text-muted, var(--app-muted)); font-size: 13px; margin-top: 16px; display: flex; align-items: center; gap: 6px; }
 
-:global(html[data-admin-appearance="true"] .judge-screen .prog-card) {
+:global(html[data-admin-appearance="true"] .judge-screen .prog-chips),
+:global(html[data-admin-appearance="true"] .judge-screen .prog-details) {
   background: var(--admin-surface) !important;
   border: 1px solid var(--admin-border) !important;
-  color: var(--admin-text) !important;
   box-shadow: var(--admin-shadow) !important;
 }
 
-:global(html[data-admin-appearance="true"] .judge-screen .prog-card.active) {
+:global(html[data-admin-appearance="true"] .judge-screen .prog-chip) {
+  background: var(--admin-surface) !important;
+  border: 1px solid var(--admin-border) !important;
+  color: var(--admin-text-muted) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .prog-chip.has) {
+  border-color: color-mix(in srgb, var(--admin-warning) 40%, transparent) !important;
+  background: var(--admin-warning-soft) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .prog-chip.active) {
   border-color: var(--admin-primary-solid) !important;
   background: var(--admin-primary-soft) !important;
 }
@@ -361,11 +472,29 @@ onUnmounted(() => {
 :global(html[data-admin-appearance="true"] .judge-screen .judge-hint),
 :global(html[data-admin-appearance="true"] .judge-screen .publish-hint),
 :global(html[data-admin-appearance="true"] .judge-screen .judge-empty),
-:global(html[data-admin-appearance="true"] .judge-screen .prog-card span) {
+:global(html[data-admin-appearance="true"] .judge-screen .judge-summary),
+:global(html[data-admin-appearance="true"] .judge-screen .progress-head h2),
+:global(html[data-admin-appearance="true"] .judge-screen .progress-hint) {
   color: var(--admin-text-muted) !important;
 }
 
-:global(html[data-admin-appearance="true"] .judge-screen .link-btn) {
+:global(html[data-admin-appearance="true"] .judge-screen .judge-summary b),
+:global(html[data-admin-appearance="true"] .judge-screen .prog-chip b),
+:global(html[data-admin-appearance="true"] .judge-screen .prog-details td) {
+  color: var(--admin-text) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .judge-summary .summary-later),
+:global(html[data-admin-appearance="true"] .judge-screen .judge-summary .summary-later b),
+:global(html[data-admin-appearance="true"] .judge-screen .prog-chip.has .chip-pend) {
+  color: var(--admin-warning) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .prog-details th) {
+  color: var(--admin-text-muted) !important;
+}
+
+:global(html[data-admin-appearance="true"] .judge-screen .progress-toggle) {
   background: var(--admin-primary-soft) !important;
   border-color: color-mix(in srgb, var(--admin-primary) 35%, var(--admin-border)) !important;
   color: var(--admin-primary) !important;
@@ -413,16 +542,6 @@ onUnmounted(() => {
     font-size: 16px;
   }
 
-  .prog-card {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .prog-card span {
-    order: 3;
-    flex: 1 0 100%;
-  }
-
   .judge-actions {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -445,7 +564,8 @@ onUnmounted(() => {
 @media (max-width: 768px), (pointer: coarse) {
   .judge-select,
   .judge-btn,
-  .link-btn,
+  .prog-chip,
+  .progress-toggle,
   .judge-actions button,
   .judge-nav button,
   .judge-utility-strip :deep(.admin-theme-option) {

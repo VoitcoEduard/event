@@ -795,6 +795,12 @@
       "allow_reveal_hint": "Dacă e oprit, fără răspuns public și fără buton.",
       "auto_play_audio": "Redare automată audio",
       "auto_play_audio_hint": "Redă automat clipurile audio la deschiderea întrebării.",
+      "ai_judge": "Arbitru AI (LLM)",
+      "ai_judge_hint": "Notează automat în fundal răspunsurile sigure și trimite cazurile neclare la «Mai târziu» pentru arbitrul uman.",
+      "ai_judge_mode_decision": "Model rapid Decision (gemini-decision-1)",
+      "ai_judge_mode_decision_hint": "Clasificare rapidă și ușoară pentru răspunsuri directe.",
+      "ai_judge_mode_gemini": "Model Gemini mai lent (gemini-4-hydrogen)",
+      "ai_judge_mode_gemini_hint": "Analiză mai profundă pentru răspunsuri complexe sau deschise.",
       "judge_link": "Link arbitru (secret)",
       "copy": "Copiază",
       "copied": "Link copiat"
@@ -935,7 +941,16 @@
       "missing_token": "Lipsește tokenul arbitrului.",
       "notes": "Notele arbitrului",
       "question_all": "Toate ({total})",
-      "points_short": "{points} pct"
+      "points_short": "{points} pct",
+      "ai_badge_decision": "AI · Decision",
+      "ai_badge_gemini": "AI · Gemini",
+      "remaining": "Au mai rămas de notat:",
+      "with_answers": "cu răspunsuri",
+      "of_questions": "din {total} întrebări",
+      "progress_title": "Pe întrebări",
+      "progress_hint": "clic pe un chip pentru a merge la întrebare",
+      "details_toggle": "Detalii: primite / notate",
+      "ungraded_short": "de notat"
     },
     "projector": {
       "join_title": "Alătură-te!",

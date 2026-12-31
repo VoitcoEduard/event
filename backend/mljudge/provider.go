@@ -147,6 +147,22 @@ func NewGeminiProvider(cfg GeminiConfig) *GeminiProvider {
 
 func (p *GeminiProvider) Name() string { return "gemini" }
 
+// DecisionModelName returns the configured Decisions API model identifier.
+func (p *GeminiProvider) DecisionModelName() string {
+	if p == nil {
+		return ""
+	}
+	return p.config.DecisionModel
+}
+
+// EscalationModelName returns the configured Interactions API model identifier.
+func (p *GeminiProvider) EscalationModelName() string {
+	if p == nil {
+		return ""
+	}
+	return p.config.EscalationModel
+}
+
 func (p *GeminiProvider) Enabled() bool {
 	return p != nil && strings.TrimSpace(p.config.APIKey) != ""
 }

@@ -98,15 +98,17 @@ func run() error {
 		Teams:       teams,
 		TeamResults: database.NewTeamResultRepository(db),
 	}
+	mlProvider := mljudge.NewProviderFromEnv()
+	mlCache := mljudge.NewTieredCache(db)
 	quizHub := hub.NewQuizHub(hub.Dependencies{
 		DB:          db,
 		AuthService: authService,
 		Events:      events,
 		Teams:       teams,
 		QuizResults: quizResults,
+		MLProvider:  mlProvider,
+		MLCache:     mlCache,
 	})
-	mlProvider := mljudge.NewProviderFromEnv()
-	mlCache := mljudge.NewTieredCache(db)
 
 	oddOneOutService, err := oddoneout.NewServiceWithML(mlProvider, mlCache)
 	if err != nil {

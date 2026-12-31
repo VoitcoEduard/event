@@ -164,6 +164,10 @@ func (h *QuizHub) SubmitSimpleQuizAnswerTeam(moduleID, playerID, secret, answerI
 	lock.Lock()
 	code := SimpleQuizSubmitOK
 	id := answerID
+	var aiEnabled bool
+	var aiMode string
+	var aiSessionCreatedAt time.Time
+	var aiQuestion models.SimpleQuizQuestionSnapshot
 	_, err := h.tryUpdateSimpleLocked(ctx, moduleID, func(s *models.SimpleQuizSession) error {
 		p, ok := s.Players[playerID]
 		if !ok || p.Secret == "" || subtle.ConstantTimeCompare([]byte(p.Secret), []byte(secret)) != 1 {
@@ -211,6 +215,12 @@ func (h *QuizHub) SubmitSimpleQuizAnswerTeam(moduleID, playerID, secret, answerI
 			answer.TeamRecipients = append([]string(nil), teamRecipients...)
 		}
 		s.Answers = append(s.Answers, answer)
+		if s.AIJudgeEnabled {
+			aiEnabled = true
+			aiMode = s.AIJudgeMode
+			aiSessionCreatedAt = s.CreatedAt
+			aiQuestion = s.Questions[questionIndex]
+		}
 		return nil
 	})
 	lock.Unlock()
@@ -222,6 +232,9 @@ func (h *QuizHub) SubmitSimpleQuizAnswerTeam(moduleID, playerID, secret, answerI
 	}
 	if code == SimpleQuizSubmitOK {
 		h.BroadcastSimpleQuiz(moduleID)
+		if aiEnabled {
+			h.enqueueSimpleQuizAIJudge(moduleID, aiSessionCreatedAt, aiMode, aiQuestion, id, text)
+		}
 	}
 	if code != SimpleQuizSubmitOK && code != SimpleQuizSubmitDuplicate {
 		return "", code

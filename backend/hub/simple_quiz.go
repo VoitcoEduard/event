@@ -206,6 +206,35 @@ func (h *QuizHub) BroadcastSimpleQuiz(moduleID string) {
 	})
 }
 
+// BroadcastSimpleQuizToControl sends a state notification only to non-player
+// clients (host, judge, projector) so background grading updates never trigger
+// HTTP refetch storms across 100+ mobile players.
+func (h *QuizHub) BroadcastSimpleQuizToControl(moduleID string) {
+	s := h.GetSimpleQuiz(moduleID)
+	if s == nil {
+		return
+	}
+	jsonMsg, err := json.Marshal(ServerMessage{
+		Type:    "simple:state",
+		Payload: simpleStatePayload(s),
+	})
+	if err != nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for client := range h.clients {
+		if client.ModuleID == moduleID && client.PlayerID == "" {
+			select {
+			case client.send <- jsonMsg:
+			default:
+				close(client.send)
+				delete(h.clients, client)
+			}
+		}
+	}
+}
+
 func EffectiveSimpleQuizTimeLimit(s *models.SimpleQuizSession, q models.SimpleQuizQuestionSnapshot) int64 {
 	if q.TimeLimit > 0 {
 		return int64(q.TimeLimit)
@@ -333,13 +362,25 @@ func hasValidAudioClips(clips []models.AudioClip) bool {
 	return false
 }
 
-func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, string, bool, bool, error) {
+type SimpleQuizTemplateSettings struct {
+	Questions         []models.SimpleQuizQuestionSnapshot
+	AllowAnswerReveal bool
+	JudgeToken        string
+	Title             string
+	AudioOutput       string
+	AutoPlayAudio     bool
+	AutoAdvance       bool
+	AIJudgeEnabled    bool
+	AIJudgeMode       string
+}
+
+func (h *QuizHub) SimpleQuizTemplateConfig(ctx context.Context, moduleID string) (SimpleQuizTemplateSettings, error) {
 	if h.eventByModule == nil {
-		return nil, false, "", "", "", false, false, errSimpleNoLookup()
+		return SimpleQuizTemplateSettings{}, errSimpleNoLookup()
 	}
 	event, err := h.eventByModule(ctx, moduleID)
 	if err != nil || event == nil {
-		return nil, false, "", "", "", false, false, err
+		return SimpleQuizTemplateSettings{}, err
 	}
 	for _, mod := range event.Modules {
 		if mod.ID != moduleID {
@@ -347,11 +388,11 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 		}
 		data, err := json.Marshal(mod.Data)
 		if err != nil {
-			return nil, false, "", "", "", false, false, err
+			return SimpleQuizTemplateSettings{}, err
 		}
 		var qd models.QuizModuleData
 		if err := json.Unmarshal(data, &qd); err != nil {
-			return nil, false, "", "", "", false, false, err
+			return SimpleQuizTemplateSettings{}, err
 		}
 		snaps := make([]models.SimpleQuizQuestionSnapshot, 0, len(qd.Questions))
 		for _, q := range qd.Questions {
@@ -369,9 +410,27 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 		default:
 			audioOutput = "projector"
 		}
-		return snaps, qd.AllowAnswerReveal, qd.JudgeToken, mod.Name, audioOutput, qd.AutoPlayAudio, qd.AutoAdvance, nil
+		return SimpleQuizTemplateSettings{
+			Questions:         snaps,
+			AllowAnswerReveal: qd.AllowAnswerReveal,
+			JudgeToken:        qd.JudgeToken,
+			Title:             mod.Name,
+			AudioOutput:       audioOutput,
+			AutoPlayAudio:     qd.AutoPlayAudio,
+			AutoAdvance:       qd.AutoAdvance,
+			AIJudgeEnabled:    qd.AIJudgeEnabled,
+			AIJudgeMode:       models.NormalizeSimpleQuizAIJudgeMode(qd.AIJudgeMode),
+		}, nil
 	}
-	return nil, false, "", "", "", false, false, errSimpleNotFound()
+	return SimpleQuizTemplateSettings{}, errSimpleNotFound()
+}
+
+func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, string, bool, bool, error) {
+	cfg, err := h.SimpleQuizTemplateConfig(ctx, moduleID)
+	if err != nil {
+		return nil, false, "", "", "", false, false, err
+	}
+	return cfg.Questions, cfg.AllowAnswerReveal, cfg.JudgeToken, cfg.Title, cfg.AudioOutput, cfg.AutoPlayAudio, cfg.AutoAdvance, nil
 }
 
 type simpleErr string

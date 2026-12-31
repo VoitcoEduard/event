@@ -319,6 +319,36 @@
               </label>
               <p class="setting-help">{{ $t('simple_quiz.config.auto_advance_hint') }}</p>
 
+              <label class="checkbox-setting-label">
+                <input v-model="aiJudgeEnabled" type="checkbox" data-testid="sq-ai-judge-enabled" />
+                <span>{{ $t('simple_quiz.config.ai_judge') }}</span>
+              </label>
+              <p class="setting-help">{{ $t('simple_quiz.config.ai_judge_hint') }}</p>
+
+              <div v-if="aiJudgeEnabled" class="ai-judge-models">
+                <label class="checkbox-setting-label ai-judge-model-option">
+                  <input
+                    type="checkbox"
+                    data-testid="sq-ai-judge-mode-decision"
+                    :checked="aiJudgeMode === 'decision'"
+                    @change="selectAiJudgeMode('decision', $event)"
+                  />
+                  <span>{{ $t('simple_quiz.config.ai_judge_mode_decision') }}</span>
+                </label>
+                <p class="setting-help ai-judge-model-help">{{ $t('simple_quiz.config.ai_judge_mode_decision_hint') }}</p>
+
+                <label class="checkbox-setting-label ai-judge-model-option">
+                  <input
+                    type="checkbox"
+                    data-testid="sq-ai-judge-mode-gemini"
+                    :checked="aiJudgeMode === 'gemini'"
+                    @change="selectAiJudgeMode('gemini', $event)"
+                  />
+                  <span>{{ $t('simple_quiz.config.ai_judge_mode_gemini') }}</span>
+                </label>
+                <p class="setting-help ai-judge-model-help">{{ $t('simple_quiz.config.ai_judge_mode_gemini_hint') }}</p>
+              </div>
+
               <div v-if="judgeToken" class="judge-link-bar">
                 <span class="judge-label">{{ $t('simple_quiz.config.judge_link') }}</span>
                 <code class="judge-link">{{ judgeUrl }}</code>
@@ -664,7 +694,14 @@ const autoAdvance = ref(false)
 const audioSettingsOpen = ref(false)
 const allowReveal = ref(true)
 const autoPlayAudio = ref(false)
+const aiJudgeEnabled = ref(false)
+const aiJudgeMode = ref('decision')
 const judgeToken = ref('')
+
+const selectAiJudgeMode = (mode, event) => {
+  aiJudgeMode.value = mode === 'gemini' ? 'gemini' : 'decision'
+  if (event?.target) event.target.checked = true
+}
 
 const timeline = ref([])
 const mandatoryOnEntry = ref(false)
@@ -942,6 +979,8 @@ function serializeState(nameOverride = moduleName.value) {
       audioOutput: audioOutput.value,
       autoPlayAudio: autoPlayAudio.value,
       autoAdvance: autoAdvance.value,
+      aiJudgeEnabled: aiJudgeEnabled.value,
+      aiJudgeMode: aiJudgeMode.value,
       teamMode: teamModePayload()
     })
   }
@@ -1062,6 +1101,8 @@ async function loadEditorContext() {
       audioOutput.value = rawData.audioOutput || 'projector'
       autoPlayAudio.value = Boolean(rawData.autoPlayAudio)
       autoAdvance.value = Boolean(rawData.autoAdvance)
+      aiJudgeEnabled.value = Boolean(rawData.aiJudgeEnabled)
+      aiJudgeMode.value = rawData.aiJudgeMode === 'gemini' ? 'gemini' : 'decision'
       judgeToken.value = rawData.judgeToken || ''
       activeIndex.value = questions.value.length > 0 ? 0 : -1
     } else if (moduleType.value === 'wrong_pictures') {
@@ -1311,6 +1352,8 @@ async function handleSave() {
         audioOutput: audioOutput.value,
         autoPlayAudio: autoPlayAudio.value,
         autoAdvance: autoAdvance.value,
+        aiJudgeEnabled: aiJudgeEnabled.value,
+        aiJudgeMode: aiJudgeMode.value,
         teamMode: teamModePayload()
       }
       const modRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}`, {
@@ -2646,6 +2689,19 @@ onUnmounted(() => {
   margin: 12px 0 0;
   font-size: 13.5px;
   color: var(--admin-text-muted, #5c6782);
+}
+
+.ai-judge-models {
+  margin: 2px 0 6px 24px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--admin-border-strong, #cbd5e1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-judge-model-help {
+  margin-left: 24px;
 }
 
 @media (pointer: coarse) {

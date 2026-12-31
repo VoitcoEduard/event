@@ -155,6 +155,108 @@ describe('SimpleQuiz bug and race fixes', () => {
     expect(wrapper.find('.judge-answer').text()).toBe('Second')
   })
 
+  it('SimpleQuizJudgeScreen displays AI model badge and reason when present on an answer', async () => {
+    mockSimpleQuizApi.queue.mockResolvedValueOnce({
+      answers: [{
+        answerId: 'a-ai',
+        questionIndex: 0,
+        text: 'Maybe Pariz',
+        verdict: 'review_later',
+        updatedBy: 'ai:gemini',
+        aiModel: 'gemini',
+        aiConfidence: 0.58,
+        aiReason: 'Borderline phrasing; human review needed.'
+      }],
+      nextCursor: '',
+      progress: [],
+      gradingComplete: false,
+      questions: [{ index: 0, text: 'Capital?', points: 50, correctAnswerText: 'Paris' }],
+      total: 1,
+    })
+
+    wrapper = mount(SimpleQuizJudgeScreen, mountOpts)
+    await flushPromises()
+
+    const aiNote = wrapper.find('[data-testid="judge-ai-note"]')
+    expect(aiNote.exists()).toBe(true)
+    expect(aiNote.text()).toContain('simple_quiz.judge.ai_badge_gemini')
+    expect(aiNote.text()).toContain('58%')
+    expect(aiNote.text()).toContain('Borderline phrasing; human review needed.')
+    expect(wrapper.find('.judge-summary').exists()).toBe(false)
+    expect(wrapper.find('.judge-progress').exists()).toBe(false)
+  })
+
+  it('SimpleQuizJudgeScreen hides AI badge when a human judge has overridden the grade', async () => {
+    mockSimpleQuizApi.queue.mockResolvedValueOnce({
+      answers: [{
+        answerId: 'a-override',
+        questionIndex: 0,
+        text: 'Pariz',
+        verdict: 'wrong',
+        updatedBy: 'human-judge-key',
+        aiModel: 'gemini',
+        aiConfidence: 0.91,
+        aiReason: 'Previously graded right by AI.'
+      }],
+      nextCursor: '',
+      progress: [],
+      gradingComplete: true,
+      questions: [{ index: 0, text: 'Capital?', points: 50, correctAnswerText: 'Paris' }],
+      total: 1,
+    })
+
+    wrapper = mount(SimpleQuizJudgeScreen, mountOpts)
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="judge-ai-note"]').exists()).toBe(false)
+  })
+
+  it('SimpleQuizJudgeScreen puts the answer to grade before per-question progress and totals pending from progress', async () => {
+    const progress = [
+      { questionIndex: 0, received: 0, graded: 0, ungraded: 0, reviewLater: 0 },
+      { questionIndex: 1, received: 12, graded: 3, ungraded: 9, reviewLater: 1 },
+      { questionIndex: 11, received: 2, graded: 1, ungraded: 1, reviewLater: 0 },
+    ]
+    mockSimpleQuizApi.queue.mockResolvedValue({
+      answers: [{ answerId: 'a1', questionIndex: 1, text: 'Current answer', verdict: 'pending' }],
+      nextCursor: '',
+      progress,
+      gradingComplete: false,
+      questions: [{ index: 1, text: 'Second question?', points: 10 }],
+      total: 17,
+    })
+
+    wrapper = mount(SimpleQuizJudgeScreen, mountOpts)
+    await flushPromises()
+
+    const html = wrapper.html()
+    expect(html.indexOf('judge-card')).toBeGreaterThan(-1)
+    expect(html.indexOf('judge-card')).toBeLessThan(html.indexOf('judge-progress'))
+
+    const summary = wrapper.find('.judge-summary')
+    expect(summary.exists()).toBe(true)
+    expect(summary.text()).toContain('10')
+    expect(summary.find('.summary-later').text()).toContain('1')
+
+    const chips = wrapper.findAll('.prog-chip')
+    expect(chips).toHaveLength(3)
+    expect(chips[0].classes()).toContain('zero')
+    expect(chips[1].classes()).toEqual(expect.arrayContaining(['has', 'active']))
+    expect(chips[1].text()).toContain('9')
+    expect(chips[2].classes()).toContain('has')
+
+    const details = wrapper.find('.prog-details')
+    expect(details.element.style.display).toBe('none')
+    await wrapper.find('.progress-toggle').trigger('click')
+    expect(details.element.style.display).not.toBe('none')
+    expect(details.findAll('tbody tr')).toHaveLength(3)
+    expect(details.text()).toContain('12')
+
+    await chips[2].trigger('click')
+    await flushPromises()
+    expect(mockSimpleQuizApi.queue.mock.calls.at(-1)[3]).toMatchObject({ questionIndex: 11 })
+  })
+
   it('SimpleQuizPlayerScreen preserves submitted state on currentIndex change and in-flight refresh', async () => {
     localStorage.setItem('sq-identity:e1:m1', JSON.stringify({ playerId: 'p1', secret: 'sec1', nickname: 'Ana' }))
     mockSimpleQuizApi.join.mockResolvedValue({ playerId: 'p1', secret: 'sec1', nickname: 'Ana', reconnected: true })

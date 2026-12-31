@@ -795,6 +795,12 @@
       "allow_reveal_hint": "If off, no public answer field and no reveal button.",
       "auto_play_audio": "Auto-play audio",
       "auto_play_audio_hint": "Automatically play audio clips when a question opens.",
+      "ai_judge": "AI judge (LLM)",
+      "ai_judge_hint": "Automatically grades confident answers in the background and sends uncertain ones to Review later for the human judge.",
+      "ai_judge_mode_decision": "Fast Decision model (gemini-decision-1)",
+      "ai_judge_mode_decision_hint": "Quick, lightweight classification for straightforward answers.",
+      "ai_judge_mode_gemini": "Slower Gemini model (gemini-4-hydrogen)",
+      "ai_judge_mode_gemini_hint": "Deeper reasoning for nuanced or open-ended answers.",
       "judge_link": "Judge link (secret, no login)",
       "copy": "Copy",
       "copied": "Judge link copied"
@@ -935,7 +941,16 @@
       "missing_token": "Missing judge token.",
       "notes": "Judge notes",
       "question_all": "Q: all ({total})",
-      "points_short": "{points} pts"
+      "points_short": "{points} pts",
+      "ai_badge_decision": "AI · Decision",
+      "ai_badge_gemini": "AI · Gemini",
+      "remaining": "Left to grade:",
+      "with_answers": "answered",
+      "of_questions": "of {total} questions",
+      "progress_title": "By question",
+      "progress_hint": "click a chip to jump to a question",
+      "details_toggle": "Details: received / graded",
+      "ungraded_short": "pending"
     },
     "projector": {
       "join_title": "Join the Simple Quiz!",

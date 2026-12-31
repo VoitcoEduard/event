@@ -681,7 +681,10 @@ const saveModuleToLibrary = async (module) => {
             questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []),
             allowReveal: Boolean(sourceData?.allowAnswerReveal ?? sourceData?.allowReveal),
             audioOutput: sourceData?.audioOutput || 'projector',
-            autoPlayAudio: Boolean(sourceData?.autoPlayAudio)
+            autoPlayAudio: Boolean(sourceData?.autoPlayAudio),
+            autoAdvance: Boolean(sourceData?.autoAdvance),
+            aiJudgeEnabled: Boolean(sourceData?.aiJudgeEnabled),
+            aiJudgeMode: sourceData?.aiJudgeMode === 'gemini' ? 'gemini' : 'decision'
           }
         : { questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []) }
 

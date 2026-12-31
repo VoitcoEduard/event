@@ -25,6 +25,21 @@ const (
 )
 
 const (
+	SimpleQuizAIJudgeModeDecision = "decision"
+	SimpleQuizAIJudgeModeGemini   = "gemini"
+)
+
+// NormalizeSimpleQuizAIJudgeMode returns a canonical AI judge mode ("decision" or "gemini").
+func NormalizeSimpleQuizAIJudgeMode(mode string) string {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case SimpleQuizAIJudgeModeGemini:
+		return SimpleQuizAIJudgeModeGemini
+	default:
+		return SimpleQuizAIJudgeModeDecision
+	}
+}
+
+const (
 	SimpleQuizMaxAnswerChars   = 2000
 	SimpleQuizMaxAudioClips    = 20
 	SimpleQuizMaxAudioLabelLen = 80
@@ -72,12 +87,15 @@ type SimpleQuizGradeHistoryEntry struct {
 }
 
 type SimpleQuizGrade struct {
-	AnswerID   string                        `json:"answerId"`
-	Verdict    string                        `json:"verdict"`
-	MutationID string                        `json:"mutationId,omitempty"`
-	UpdatedAt  time.Time                     `json:"updatedAt"`
-	UpdatedBy  string                        `json:"updatedBy"`
-	History    []SimpleQuizGradeHistoryEntry `json:"history"`
+	AnswerID     string                        `json:"answerId"`
+	Verdict      string                        `json:"verdict"`
+	MutationID   string                        `json:"mutationId,omitempty"`
+	UpdatedAt    time.Time                     `json:"updatedAt"`
+	UpdatedBy    string                        `json:"updatedBy"`
+	AIModel      string                        `json:"aiModel,omitempty"`
+	AIConfidence float64                       `json:"aiConfidence,omitempty"`
+	AIReason     string                        `json:"aiReason,omitempty"`
+	History      []SimpleQuizGradeHistoryEntry `json:"history"`
 }
 
 type SimpleQuizPerQuestionResult struct {
@@ -156,6 +174,8 @@ type SimpleQuizSession struct {
 	AudioOutput        string                       `json:"audioOutput,omitempty"`
 	AutoPlayAudio      bool                         `json:"autoPlayAudio,omitempty"`
 	AutoAdvance        bool                         `json:"autoAdvance,omitempty"`
+	AIJudgeEnabled     bool                         `json:"aiJudgeEnabled,omitempty"`
+	AIJudgeMode        string                       `json:"aiJudgeMode,omitempty"`
 	DeadlineUnix       int64                        `json:"deadlineUnix,omitempty"`
 	QuestionOpenedAt   time.Time                    `json:"questionOpenedAt,omitempty"`
 	PausedFrom         string                       `json:"pausedFrom,omitempty"`

@@ -85,6 +85,8 @@ type QuizModuleData struct {
 	AutoPlayAudio      bool           `json:"autoPlayAudio,omitempty"`
 	AutoAdvance        bool           `json:"autoAdvance,omitempty"`
 	AllowAnswerReveal  bool           `json:"allowAnswerReveal,omitempty"`
+	AIJudgeEnabled     bool           `json:"aiJudgeEnabled,omitempty"`
+	AIJudgeMode        string         `json:"aiJudgeMode,omitempty"`
 	JudgeToken         string         `json:"judgeToken,omitempty"`
 }
 

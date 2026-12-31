@@ -59,6 +59,13 @@ func regenerateTemplateItemIDs(moduleType models.ModuleType, data map[string]any
 
 	switch moduleType {
 	case models.ModuleTypeQuiz, models.ModuleTypeSimpleQuiz, models.ModuleTypeWrongPictures:
+		if moduleType == models.ModuleTypeSimpleQuiz {
+			if allowReveal, hasLegacy := data["allowReveal"]; hasLegacy {
+				if _, hasCanonical := data["allowAnswerReveal"]; !hasCanonical {
+					data["allowAnswerReveal"] = allowReveal
+				}
+			}
+		}
 		rawQuestions, ok := data["questions"].([]any)
 		if !ok {
 			return

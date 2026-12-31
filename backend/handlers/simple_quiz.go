@@ -90,12 +90,12 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	snaps, allowReveal, _, title, audioOutput, autoPlayAudio, autoAdvance, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)
+	tplCfg, err := h.simpleQuizHub().SimpleQuizTemplateConfig(ctx, moduleID)
 	if err != nil {
 		http.Error(w, "No simple-text questions in template", http.StatusBadRequest)
 		return
 	}
-	if len(snaps) == 0 {
+	if len(tplCfg.Questions) == 0 {
 		http.Error(w, "Add at least one text question", http.StatusBadRequest)
 		return
 	}
@@ -135,20 +135,22 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	sess := &models.SimpleQuizSession{
 		EventID:            eventID,
 		ModuleID:           moduleID,
-		Title:              title,
+		Title:              tplCfg.Title,
 		Status:             models.SimpleQuizStateLobby,
 		CurrentIndex:       0,
-		Questions:          snaps,
+		Questions:          tplCfg.Questions,
 		Players:            make(map[string]*models.SimpleQuizPlayer),
 		Answers:            []models.SimpleQuizAnswer{},
 		Grades:             make(map[string]*models.SimpleQuizGrade),
 		Revealed:           make(map[int]bool),
-		AllowReveal:        allowReveal,
+		AllowReveal:        tplCfg.AllowAnswerReveal,
 		TeamSourceModuleID: teamCfg.SourceModuleID,
 		TeamRoleID:         teamCfg.RoleID,
-		AudioOutput:        audioOutput,
-		AutoPlayAudio:      autoPlayAudio,
-		AutoAdvance:        autoAdvance,
+		AudioOutput:        tplCfg.AudioOutput,
+		AutoPlayAudio:      tplCfg.AutoPlayAudio,
+		AutoAdvance:        tplCfg.AutoAdvance,
+		AIJudgeEnabled:     tplCfg.AIJudgeEnabled,
+		AIJudgeMode:        tplCfg.AIJudgeMode,
 		CreatedAt:          now,
 		UpdatedAt:          now,
 	}
@@ -865,11 +867,15 @@ func (h *Handler) GetSimpleQuizQueue(w http.ResponseWriter, r *http.Request) {
 }
 
 type simpleQuizQueueRow struct {
-	AnswerID      string `json:"answerId"`
-	QuestionIndex int    `json:"questionIndex"`
-	Text          string `json:"text"`
-	Verdict       string `json:"verdict"`
-	CreatedAt     string `json:"createdAt"`
+	AnswerID      string  `json:"answerId"`
+	QuestionIndex int     `json:"questionIndex"`
+	Text          string  `json:"text"`
+	Verdict       string  `json:"verdict"`
+	UpdatedBy     string  `json:"updatedBy,omitempty"`
+	AIModel       string  `json:"aiModel,omitempty"`
+	AIConfidence  float64 `json:"aiConfidence,omitempty"`
+	AIReason      string  `json:"aiReason,omitempty"`
+	CreatedAt     string  `json:"createdAt"`
 }
 
 func buildSimpleQuizQueueResponse(s *models.SimpleQuizSession, qi int, filter, cursor string, limit int) map[string]any {
@@ -889,8 +895,14 @@ func buildSimpleQuizQueueResponse(s *models.SimpleQuizSession, qi int, filter, c
 		}
 		g, graded := s.Grades[a.ID]
 		verdict := ""
-		if graded {
+		var updatedBy, aiModel, aiReason string
+		var aiConfidence float64
+		if graded && g != nil {
 			verdict = g.Verdict
+			updatedBy = g.UpdatedBy
+			aiModel = g.AIModel
+			aiConfidence = g.AIConfidence
+			aiReason = g.AIReason
 		}
 		if verdict == "" {
 			graded = false
@@ -907,7 +919,9 @@ func buildSimpleQuizQueueResponse(s *models.SimpleQuizSession, qi int, filter, c
 		}
 		rows = append(rows, simpleQuizQueueRow{
 			AnswerID: a.ID, QuestionIndex: a.QuestionIndex, Text: a.Text,
-			Verdict: verdict, CreatedAt: a.CreatedAt.Format(time.RFC3339),
+			Verdict: verdict, UpdatedBy: updatedBy,
+			AIModel: aiModel, AIConfidence: aiConfidence, AIReason: aiReason,
+			CreatedAt: a.CreatedAt.Format(time.RFC3339),
 		})
 	}
 	nextCursor := ""
@@ -934,6 +948,8 @@ func buildSimpleQuizQueueResponse(s *models.SimpleQuizSession, qi int, filter, c
 		"total":           len(s.Questions),
 		"status":          s.Status,
 		"currentIndex":    s.CurrentIndex,
+		"aiJudgeEnabled":  s.AIJudgeEnabled,
+		"aiJudgeMode":     s.AIJudgeMode,
 	}
 }
 
