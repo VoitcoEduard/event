@@ -552,10 +552,30 @@ const toggleModuleStatus = async (module) => {
       })
 
       if (response.ok) {
+        let launchWarning = ''
+        if (nextActive && module.type === 'simple_quiz' && isAdminOrAbove(session.user)) {
+          try {
+            const launchRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}/simple-quiz/launch`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }
+            })
+            if (!launchRes.ok && launchRes.status !== 409) {
+              const msg = (await launchRes.text().catch(() => '')).trim()
+              launchWarning = msg || t('event_details.toast_module_status_failed')
+            }
+          } catch (err) {
+            console.warn('Auto-launch simple quiz skipped:', err)
+            launchWarning = t('event_details.toast_module_status_failed')
+          }
+        }
         if (seq === eventFetchSeq && String(currentEvent.value?.id || '') === targetEventId) {
           await fetchEventDetails()
         }
-        success(t(nextActive ? 'event_details.toast_module_started' : 'event_details.toast_module_stopped'))
+        if (launchWarning) {
+          error(launchWarning)
+        } else {
+          success(t(nextActive ? 'event_details.toast_module_started' : 'event_details.toast_module_stopped'))
+        }
       } else {
         error(t('event_details.toast_module_status_failed'))
       }
@@ -658,8 +678,9 @@ const saveModuleToLibrary = async (module) => {
       : module.type === 'simple_quiz'
         ? {
             questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []),
-            allowReveal: Boolean(sourceData?.allowReveal),
-            audioOutput: sourceData?.audioOutput || 'projector'
+            allowReveal: Boolean(sourceData?.allowAnswerReveal ?? sourceData?.allowReveal),
+            audioOutput: sourceData?.audioOutput || 'projector',
+            autoPlayAudio: Boolean(sourceData?.autoPlayAudio)
           }
         : { questions: sanitizeTemplateQuestions(module.type, sourceData?.questions || []) }
 

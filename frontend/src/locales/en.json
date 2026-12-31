@@ -789,6 +789,8 @@
     "config": {
       "allow_reveal": "Allow correct answers to be revealed",
       "allow_reveal_hint": "If off, no public answer field and no reveal button.",
+      "auto_play_audio": "Auto-play audio",
+      "auto_play_audio_hint": "Automatically play audio clips when a question opens.",
       "judge_link": "Judge link (secret, no login)",
       "copy": "Copy",
       "copied": "Judge link copied"

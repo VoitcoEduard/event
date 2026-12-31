@@ -459,6 +459,19 @@ export function useSimpleQuizAudio({
     startClip(startIndex, true)
   }
 
+  function primeAudio() {
+    if (!unref(shouldPlay)) return
+    if (isWebAudioAvailable()) {
+      const ctx = ensureAudioContext()
+      if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try {
+          const p = ctx.resume()
+          if (p && typeof p.catch === 'function') p.catch(() => {})
+        } catch { }
+      }
+    }
+  }
+
   function unlockAudio() {
     if (!unref(shouldPlay)) {
       autoplayBlocked.value = false
@@ -577,6 +590,7 @@ export function useSimpleQuizAudio({
     playAll,
     pause,
     stop,
+    primeAudio,
     unlockAudio,
     applyRemoteCommand
   }

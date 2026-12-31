@@ -316,4 +316,80 @@ describe('SimpleQuizProjector', () => {
     await flushPromises()
     expect(wrapper.find('.sq-side-audio-card').exists()).toBe(false)
   })
+
+  it('auto-plays audio once on question_open transition and skips initial load, duplicate refresh, and resume from pause', async () => {
+    const audioClips = [{ id: 'c1', mediaId: 'm1', label: 'Intro' }]
+    mockSimpleQuizApi.state.mockResolvedValue({
+      title: 'Auto Play',
+      status: 'question_open',
+      currentIndex: 0,
+      total: 2,
+      players: 3,
+      answeredCount: 0,
+      audioOutput: 'projector',
+      autoPlayAudio: true,
+      question: { text: 'Listen', points: 50, audioClips }
+    })
+
+    // Initial mid-question load must NOT auto-play
+    wrapper = mount(SimpleQuizProjector, mountOpts)
+    await flushPromises()
+    expect(globalThis.Audio).toHaveBeenCalledTimes(0)
+
+    // Transition to paused -> question_open must NOT auto-play
+    mockSimpleQuizApi.state.mockResolvedValue({
+      title: 'Auto Play',
+      status: 'paused',
+      currentIndex: 0,
+      total: 2,
+      players: 3,
+      answeredCount: 0,
+      audioOutput: 'projector',
+      autoPlayAudio: true,
+      question: null
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+
+    mockSimpleQuizApi.state.mockResolvedValue({
+      title: 'Auto Play',
+      status: 'question_open',
+      currentIndex: 0,
+      total: 2,
+      players: 3,
+      answeredCount: 0,
+      audioOutput: 'projector',
+      autoPlayAudio: true,
+      question: { text: 'Listen', points: 50, audioClips }
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+    expect(globalThis.Audio).toHaveBeenCalledTimes(0)
+
+    // Advancing to Q2 (new index) auto-plays once
+    mockSimpleQuizApi.state.mockResolvedValue({
+      title: 'Auto Play',
+      status: 'question_open',
+      currentIndex: 1,
+      total: 2,
+      players: 3,
+      answeredCount: 0,
+      audioOutput: 'projector',
+      autoPlayAudio: true,
+      question: { text: 'Listen 2', points: 50, audioClips }
+    })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+    expect(globalThis.Audio).toHaveBeenCalledTimes(1)
+
+    // Duplicate refresh on same open question must NOT re-trigger
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+    expect(globalThis.Audio).toHaveBeenCalledTimes(1)
+
+    // Matching host play_all right after self-autoplay is deduplicated (no double start or false replay)
+    mockQuizWS.emit('simple:audio', { action: 'play_all', questionIndex: 1, clipIndex: 0 })
+    await flushPromises()
+    expect(wrapper.findAll('.sq-clip-tile')[0].classes()).not.toContain('is-replay')
+  })
 })

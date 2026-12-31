@@ -23,6 +23,7 @@ func TestSimpleQuizTemplateAcceptsAudioOnlyQuestion(t *testing.T) {
 					Data: map[string]any{
 						"allowAnswerReveal": true,
 						"audioOutput":       "both",
+						"autoPlayAudio":     true,
 						"questions": []models.QuizQuestion{
 							{
 								ID:            "q1",
@@ -42,12 +43,12 @@ func TestSimpleQuizTemplateAcceptsAudioOnlyQuestion(t *testing.T) {
 		}, nil
 	}
 
-	snaps, allowReveal, _, title, audioOutput, err := h.SimpleQuizTemplate(context.Background(), "mod1")
+	snaps, allowReveal, _, title, audioOutput, autoPlayAudio, err := h.SimpleQuizTemplate(context.Background(), "mod1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !allowReveal || title != "Sound Quiz" || audioOutput != "both" {
-		t.Fatalf("unexpected metadata: allowReveal=%v title=%q audioOutput=%q", allowReveal, title, audioOutput)
+	if !allowReveal || title != "Sound Quiz" || audioOutput != "both" || !autoPlayAudio {
+		t.Fatalf("unexpected metadata: allowReveal=%v title=%q audioOutput=%q autoPlayAudio=%v", allowReveal, title, audioOutput, autoPlayAudio)
 	}
 	if len(snaps) != 1 {
 		t.Fatalf("expected 1 question snapshot, got %d", len(snaps))

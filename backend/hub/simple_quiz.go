@@ -279,13 +279,13 @@ func hasValidAudioClips(clips []models.AudioClip) bool {
 	return false
 }
 
-func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, string, error) {
+func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]models.SimpleQuizQuestionSnapshot, bool, string, string, string, bool, error) {
 	if h.eventByModule == nil {
-		return nil, false, "", "", "", errSimpleNoLookup()
+		return nil, false, "", "", "", false, errSimpleNoLookup()
 	}
 	event, err := h.eventByModule(ctx, moduleID)
 	if err != nil || event == nil {
-		return nil, false, "", "", "", err
+		return nil, false, "", "", "", false, err
 	}
 	for _, mod := range event.Modules {
 		if mod.ID != moduleID {
@@ -293,11 +293,11 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 		}
 		data, err := json.Marshal(mod.Data)
 		if err != nil {
-			return nil, false, "", "", "", err
+			return nil, false, "", "", "", false, err
 		}
 		var qd models.QuizModuleData
 		if err := json.Unmarshal(data, &qd); err != nil {
-			return nil, false, "", "", "", err
+			return nil, false, "", "", "", false, err
 		}
 		snaps := make([]models.SimpleQuizQuestionSnapshot, 0, len(qd.Questions))
 		for _, q := range qd.Questions {
@@ -315,9 +315,9 @@ func (h *QuizHub) SimpleQuizTemplate(ctx context.Context, moduleID string) ([]mo
 		default:
 			audioOutput = "projector"
 		}
-		return snaps, qd.AllowAnswerReveal, qd.JudgeToken, mod.Name, audioOutput, nil
+		return snaps, qd.AllowAnswerReveal, qd.JudgeToken, mod.Name, audioOutput, qd.AutoPlayAudio, nil
 	}
-	return nil, false, "", "", "", errSimpleNotFound()
+	return nil, false, "", "", "", false, errSimpleNotFound()
 }
 
 type simpleErr string

@@ -615,7 +615,9 @@ const deadlineUnix = ref(0)
 const deadlineLeft = ref(null)
 const allowReveal = ref(true)
 const audioOutput = ref('projector')
+const autoPlayAudio = ref(false)
 const judgeToken = ref('')
+let hasLoadedInitialState = false
 const pinCode = ref(eventId)
 const error = ref('')
 const actionBusy = ref(false)
@@ -941,6 +943,7 @@ const applyState = (s) => {
     moreOpen.value = false
     closeParticipants()
     audio.stop()
+    hasLoadedInitialState = true
     return
   }
   const prevStatus = stateStatus.value
@@ -970,6 +973,7 @@ const applyState = (s) => {
   deadlineUnix.value = s.deadlineUnix || 0
   allowReveal.value = s.allowReveal !== false
   audioOutput.value = s.audioOutput || 'projector'
+  autoPlayAudio.value = Boolean(s.autoPlayAudio)
   const isAudioPhase = (st) => st === 'question_open' || st === 'answers_locked'
   if (
     prevIdx !== currentIndex.value ||
@@ -977,6 +981,15 @@ const applyState = (s) => {
     (prevStatus === 'question_open' && stateStatus.value === 'answers_locked')
   ) {
     audio.stop()
+  }
+  const enteredQuestionOpen =
+    hasLoadedInitialState &&
+    stateStatus.value === 'question_open' &&
+    prevStatus !== 'paused' &&
+    (prevStatus !== 'question_open' || prevIdx !== currentIndex.value)
+  hasLoadedInitialState = true
+  if (enteredQuestionOpen && autoPlayAudio.value && currentAudioClips.value.length > 0) {
+    triggerPlayAll()
   }
   tick()
 }
@@ -1021,13 +1034,32 @@ const wrap = (fn, confirmOpts = null) => async () => {
   }
 }
 
+const primeAudioIfNeeded = () => {
+  if (autoPlayAudio.value && shouldPlayLocally.value && typeof audio.primeAudio === 'function') {
+    audio.primeAudio()
+  }
+}
+
 const doLaunch = wrap(async () => {
+  primeAudioIfNeeded()
   const res = await simpleQuizApi.launch(eventId, moduleId)
   if (res?.judgeToken) judgeToken.value = res.judgeToken
+  try {
+    await simpleQuizApi.open(eventId, moduleId, 0)
+  } catch (e) {
+    await refresh()
+    throw e
+  }
   return res
 })
-const doOpen = wrap(() => simpleQuizApi.open(eventId, moduleId))
-const doOpenNext = wrap(() => simpleQuizApi.open(eventId, moduleId, currentIndex.value + 1))
+const doOpen = wrap(() => {
+  primeAudioIfNeeded()
+  return simpleQuizApi.open(eventId, moduleId)
+})
+const doOpenNext = wrap(() => {
+  primeAudioIfNeeded()
+  return simpleQuizApi.open(eventId, moduleId, currentIndex.value + 1)
+})
 const doLock = wrap(() => simpleQuizApi.lock(eventId, moduleId))
 const doNext = wrap(() => simpleQuizApi.next(eventId, moduleId))
 const doReveal = wrap(() => simpleQuizApi.reveal(eventId, moduleId))

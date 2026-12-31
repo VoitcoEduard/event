@@ -23,6 +23,7 @@ const { wsHandlers, mockQuizWS, mockSimpleQuizApi, mockToastSuccess, mockConfirm
     },
     connect: vi.fn(),
     disconnect: vi.fn(),
+    send: vi.fn(),
     clearHandlers: vi.fn(() => wsHandlers.clear()),
   }
   const mockSimpleQuizApi = {
@@ -66,7 +67,7 @@ vi.mock('../src/services/simpleQuiz', () => ({
   clearDraft: vi.fn(),
   newAnswerId: () => '11111111-1111-4111-8111-111111111111',
 }))
-vi.mock('../src/services/media', () => ({ getImageUrl: id => `/media/${id}` }))
+vi.mock('../src/services/media', () => ({ getImageUrl: id => `/media/${id}`, getMediaUrl: id => `/media/${id}/file` }))
 vi.mock('../src/composables/useToast', () => ({ useToast: () => ({ success: mockToastSuccess }) }))
 vi.mock('../src/composables/useDialog', () => ({ useDialog: () => ({ confirm: mockConfirm }) }))
 vi.mock('../src/utils', () => ({
@@ -484,5 +485,63 @@ describe('SimpleQuiz bug and race fixes', () => {
     wrapper = null
     expect(mockQuizWS.off).toHaveBeenCalledWith('simple:state', expect.any(Function))
     expect(wsHandlers.get('simple:state') || []).toHaveLength(0)
+  })
+
+  it('auto-plays audio once on question_open transition and ignores duplicate refresh, initial load, and resume from pause', async () => {
+    vi.stubGlobal('fetch', vi.fn((url) => {
+      if (url === '/events/e1') return Promise.resolve({ ok: true, json: async () => ({ pin: '9988' }) })
+      if (url === '/events/e1/participants') return Promise.resolve({ ok: true, json: async () => ([]) })
+      if (url === '/events/e1/modules/m1') return Promise.resolve({ ok: true, json: async () => ({ data: { judgeToken: 'jt-1' } }) })
+      return Promise.resolve({ ok: false })
+    }))
+    mockQuizWS.send.mockClear()
+    const baseState = {
+      total: 2,
+      players: 4,
+      answeredCount: 0,
+      playerList: [],
+      audioOutput: 'projector',
+      autoPlayAudio: true,
+      questions: [
+        { text: 'Q1', audioClips: [{ id: 'c1', mediaId: 'm1', label: 'Clip 1' }] },
+        { text: 'Q2', audioClips: [{ id: 'c2', mediaId: 'm2', label: 'Clip 2' }] },
+      ],
+      progress: [],
+      gradingComplete: false,
+    }
+
+    // Initial mid-question load must NOT fire auto-play
+    mockSimpleQuizApi.state.mockResolvedValue({ ...baseState, status: 'question_open', currentIndex: 0 })
+    wrapper = mount(SimpleQuizHostScreen, {
+      global: { mocks: { $t: k => k }, stubs: { AppIcon: true, AdminThemeToggle: true } },
+    })
+    await flushPromises()
+    expect(mockQuizWS.send).not.toHaveBeenCalledWith('simple:audio', expect.anything())
+
+    // paused -> question_open must NOT replay
+    mockSimpleQuizApi.state.mockResolvedValue({ ...baseState, status: 'paused', currentIndex: 0 })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+    mockSimpleQuizApi.state.mockResolvedValue({ ...baseState, status: 'question_open', currentIndex: 0 })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+    expect(mockQuizWS.send).not.toHaveBeenCalledWith('simple:audio', expect.anything())
+
+    // Transition to Q2 fires play_all once
+    mockSimpleQuizApi.state.mockResolvedValue({ ...baseState, status: 'question_open', currentIndex: 1 })
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+    expect(mockQuizWS.send).toHaveBeenCalledTimes(1)
+    expect(mockQuizWS.send).toHaveBeenCalledWith('simple:audio', {
+      moduleId: 'm1',
+      action: 'play_all',
+      questionIndex: 1,
+      clipIndex: 0,
+    })
+
+    // Duplicate refresh on same Q2 must NOT refire
+    mockQuizWS.emit('simple:state', {})
+    await flushPromises()
+    expect(mockQuizWS.send).toHaveBeenCalledTimes(1)
   })
 })

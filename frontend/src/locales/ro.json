@@ -789,6 +789,8 @@
     "config": {
       "allow_reveal": "Permite dezvăluirea răspunsurilor",
       "allow_reveal_hint": "Dacă e oprit, fără răspuns public și fără buton.",
+      "auto_play_audio": "Redare automată audio",
+      "auto_play_audio_hint": "Redă automat clipurile audio la deschiderea întrebării.",
       "judge_link": "Link arbitru (secret)",
       "copy": "Copiază",
       "copied": "Link copiat"

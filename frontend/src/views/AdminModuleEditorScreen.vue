@@ -305,6 +305,12 @@
                 </select>
               </div>
 
+              <label class="checkbox-setting-label">
+                <input v-model="autoPlayAudio" type="checkbox" />
+                <span>{{ $t('simple_quiz.config.auto_play_audio') }}</span>
+              </label>
+              <p class="setting-help">{{ $t('simple_quiz.config.auto_play_audio_hint') }}</p>
+
               <div v-if="judgeToken" class="judge-link-bar">
                 <span class="judge-label">{{ $t('simple_quiz.config.judge_link') }}</span>
                 <code class="judge-link">{{ judgeUrl }}</code>
@@ -589,6 +595,7 @@ const audioOutput = ref('projector')
 const autoAdvance = ref(false)
 const audioSettingsOpen = ref(false)
 const allowReveal = ref(true)
+const autoPlayAudio = ref(false)
 const judgeToken = ref('')
 
 const timeline = ref([])
@@ -855,7 +862,8 @@ function serializeState(nameOverride = moduleName.value) {
       ...base,
       questions: questions.value,
       allowReveal: allowReveal.value,
-      audioOutput: audioOutput.value
+      audioOutput: audioOutput.value,
+      autoPlayAudio: autoPlayAudio.value
     })
   }
   if (moduleType.value === 'form') {
@@ -964,6 +972,7 @@ async function loadEditorContext() {
       questions.value = rawQuestions.map(q => normalizeSimpleQuizQuestion(q))
       allowReveal.value = rawData.allowAnswerReveal !== false
       audioOutput.value = rawData.audioOutput || 'projector'
+      autoPlayAudio.value = Boolean(rawData.autoPlayAudio)
       judgeToken.value = rawData.judgeToken || ''
       activeIndex.value = questions.value.length > 0 ? 0 : -1
     } else if (moduleType.value === 'wrong_pictures') {
@@ -1202,7 +1211,8 @@ async function handleSave() {
       const dataPayload = {
         questions: questions.value,
         allowAnswerReveal: allowReveal.value,
-        audioOutput: audioOutput.value
+        audioOutput: audioOutput.value,
+        autoPlayAudio: autoPlayAudio.value
       }
       const modRes = await fetch(`${API_BASE_URL}/events/${eId}/modules/${mId}`, {
         method: 'PUT',

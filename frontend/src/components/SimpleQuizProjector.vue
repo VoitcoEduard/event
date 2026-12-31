@@ -380,6 +380,9 @@ const progress = ref([])
 const deadlineUnix = ref(0)
 const deadlineLeft = ref(null)
 const audioOutput = ref('projector')
+const autoPlayAudio = ref(false)
+let hasLoadedInitialState = false
+let lastAutoPlay = { questionIndex: -1, at: 0, consumed: false }
 
 // Visual playback & replay tracking (works for both projector-audio and admin-only audio)
 const playedClips = ref(new Set())
@@ -514,6 +517,7 @@ const resetAudioVisualState = () => {
   sequenceReplay.value = false
   remoteActiveClipIndex.value = -1
   remoteIsPlaying.value = false
+  lastAutoPlay = { questionIndex: -1, at: 0, consumed: false }
 }
 
 let lastWatchedLocalClip = -1
@@ -605,11 +609,18 @@ const refresh = async () => {
     progress.value = Array.isArray(s.progress) ? s.progress : []
     deadlineUnix.value = s.deadlineUnix || 0
     audioOutput.value = s.audioOutput || 'projector'
+    autoPlayAudio.value = Boolean(s.autoPlayAudio)
     tickDeadline()
     question.value = s.question || null
     revealedAnswer.value = question.value?.correctAnswer || ''
     const isAudioPhase = (st) => st === 'question_open' || st === 'answers_locked'
     const lockedJustNow = prevStatus === 'question_open' && status.value === 'answers_locked'
+    const enteredQuestionOpen =
+      hasLoadedInitialState &&
+      status.value === 'question_open' &&
+      prevStatus !== 'paused' &&
+      (prevStatus !== 'question_open' || prevIdx !== currentIndex.value)
+    hasLoadedInitialState = true
     if (prevIdx !== currentIndex.value || (!isAudioPhase(status.value) && status.value !== 'paused')) {
       audio.stop()
       resetAudioVisualState()
@@ -620,6 +631,7 @@ const refresh = async () => {
       replayedClipIndex.value = -1
       sequenceReplay.value = false
     }
+    let handledPendingAudio = false
     if (pendingAudioCommand) {
       const expired = Date.now() - (pendingAudioCommand.receivedAt || 0) > PENDING_AUDIO_TTL_MS
       if (expired || lockedJustNow) {
@@ -631,11 +643,22 @@ const refresh = async () => {
       ) {
         const cmd = pendingAudioCommand
         pendingAudioCommand = null
+        handledPendingAudio = true
         applyAudioCommandVisuals(cmd)
         if (shouldPlayOnProjector.value) audio.applyRemoteCommand(cmd)
       } else if (pendingAudioCommand.questionIndex !== currentIndex.value && !isAudioPhase(status.value)) {
         pendingAudioCommand = null
       }
+    }
+    if (
+      !handledPendingAudio &&
+      enteredQuestionOpen &&
+      autoPlayAudio.value &&
+      shouldPlayOnProjector.value &&
+      audioClips.value.length > 0
+    ) {
+      lastAutoPlay = { questionIndex: currentIndex.value, at: Date.now(), consumed: false }
+      audio.playAll(0)
     }
     if (s.status === 'results_published' || s.status === 'completed') {
       const r = await simpleQuizApi.results(props.eventId, activeModuleId, { view: 'projector' })
@@ -667,6 +690,21 @@ const onAudioCommand = (payload) => {
     return
   }
   pendingAudioCommand = null
+  if (payload.action === 'stop' || payload.action === 'pause') {
+    lastAutoPlay = { questionIndex: -1, at: 0, consumed: false }
+  }
+  const isDuplicateAutoPlay =
+    !lastAutoPlay.consumed &&
+    payload.action === 'play_all' &&
+    (payload.clipIndex ?? 0) === 0 &&
+    payload.questionIndex === lastAutoPlay.questionIndex &&
+    Date.now() - lastAutoPlay.at < 2000 &&
+    shouldPlayOnProjector.value &&
+    audio.activeClipIndex.value === 0
+  if (isDuplicateAutoPlay) {
+    lastAutoPlay.consumed = true
+    return
+  }
   applyAudioCommandVisuals(payload)
   if (shouldPlayOnProjector.value) {
     audio.applyRemoteCommand(payload)
@@ -1326,24 +1364,43 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border-radius: 16px;
-  background: #233229;
-  border: 2px solid #92cfa8;
-  color: #f1f3f5;
-  font-size: clamp(1.1rem, 1.5vw, 1.9rem);
+  gap: 14px;
+  padding: 20px 28px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+  border: 2px solid #86efac;
+  box-shadow: 0 12px 36px rgba(22, 163, 74, 0.42), 0 0 0 4px rgba(134, 239, 172, 0.22);
+  color: #ffffff;
+  font-size: clamp(1.2rem, 1.7vw, 2.1rem);
   font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  animation: sqRevealPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-reveal-card {
+    animation: none;
+  }
+}
+
+@keyframes sqRevealPop {
+  0% { transform: scale(0.96); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .sq-reveal-icon {
-  color: #92cfa8;
+  color: #dcfce7;
   display: inline-flex;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
 }
 
 .sq-reveal-label {
-  color: #92cfa8;
+  color: #dcfce7;
   font-weight: 700;
+}
+
+.sq-reveal-text {
+  color: #ffffff;
 }
 
 /* SIDEBAR */

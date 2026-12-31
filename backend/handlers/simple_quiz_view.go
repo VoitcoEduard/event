@@ -59,6 +59,7 @@ func publicSimpleQuizState(s *models.SimpleQuizSession, view, playerID string) m
 		"deadlineUnix":     s.DeadlineUnix,
 		"allowReveal":      s.AllowReveal,
 		"audioOutput":      audioOutput,
+		"autoPlayAudio":    s.AutoPlayAudio,
 		"publishedVersion": s.PublishedVer,
 		"published":        s.Published,
 		"updatedAt":        s.UpdatedAt,

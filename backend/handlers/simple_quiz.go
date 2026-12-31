@@ -88,7 +88,7 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	snaps, allowReveal, _, title, audioOutput, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)
+	snaps, allowReveal, _, title, audioOutput, autoPlayAudio, err := h.simpleQuizHub().SimpleQuizTemplate(ctx, moduleID)
 	if err != nil {
 		http.Error(w, "No simple-text questions in template", http.StatusBadRequest)
 		return
@@ -104,20 +104,21 @@ func (h *Handler) LaunchSimpleQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now()
 	sess := &models.SimpleQuizSession{
-		EventID:      eventID,
-		ModuleID:     moduleID,
-		Title:        title,
-		Status:       models.SimpleQuizStateLobby,
-		CurrentIndex: 0,
-		Questions:    snaps,
-		Players:      make(map[string]*models.SimpleQuizPlayer),
-		Answers:      []models.SimpleQuizAnswer{},
-		Grades:       make(map[string]*models.SimpleQuizGrade),
-		Revealed:     make(map[int]bool),
-		AllowReveal:  allowReveal,
-		AudioOutput:  audioOutput,
-		CreatedAt:    now,
-		UpdatedAt:    now,
+		EventID:       eventID,
+		ModuleID:      moduleID,
+		Title:         title,
+		Status:        models.SimpleQuizStateLobby,
+		CurrentIndex:  0,
+		Questions:     snaps,
+		Players:       make(map[string]*models.SimpleQuizPlayer),
+		Answers:       []models.SimpleQuizAnswer{},
+		Grades:        make(map[string]*models.SimpleQuizGrade),
+		Revealed:      make(map[int]bool),
+		AllowReveal:   allowReveal,
+		AudioOutput:   audioOutput,
+		AutoPlayAudio: autoPlayAudio,
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 	if err := h.simpleQuizHub().TryCreateSimpleQuiz(sess); err != nil {
 		if errors.Is(err, postgres.ErrConflict) {
