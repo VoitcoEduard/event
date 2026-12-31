@@ -61,6 +61,7 @@ func decodeSupplyHuntState(module *models.Module) models.SupplyHuntState {
 	if parsed.RoleSchedule == nil {
 		parsed.RoleSchedule = supplyhunt.DefaultRoleSchedule()
 	}
+	supplyhunt.StripRemovedRoles(&parsed)
 	if parsed.Scans == nil {
 		parsed.Scans = []models.SupplyHuntScan{}
 	}
@@ -784,6 +785,7 @@ func (h *Handler) UpdateSupplyHuntSettings(w http.ResponseWriter, r *http.Reques
 		st.CustomTeams = cleanTeams
 	}
 
+	supplyhunt.StripRemovedRoles(&st)
 	patch := map[string]any{"supplyHunt": st}
 	teamCfg, _ := services.ParseTeamMode(module.Data)
 	if input.TeamMode != nil {

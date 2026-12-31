@@ -102,6 +102,32 @@ func TestSupplyHuntDistortedHardCountsAsDistorted(t *testing.T) {
 	}
 }
 
+func TestDecodeSupplyHuntStateStripsRemovedRoles(t *testing.T) {
+	legacy := models.SupplyHuntState{
+		RoleSchedule: []models.SupplyHuntRoleRule{
+			{ID: "r2", FromQuestion: 7, ToQuestion: 12, Roles: []string{"Страж", "Повар"}},
+			{ID: "r10", FromQuestion: 55, ToQuestion: 60, Roles: []string{"Писчий", "Кормчий"}},
+		},
+		RoleOverride: &models.SupplyHuntRoleOverride{Active: true, Roles: []string{"Страж"}, Label: "Страж"},
+	}
+	mod := &models.Module{Data: map[string]any{"supplyHunt": legacy}}
+	st := decodeSupplyHuntState(mod)
+	if st.RoleOverride != nil {
+		t.Fatalf("expected Страж-only override cleared on decode, got %+v", st.RoleOverride)
+	}
+	for _, rule := range st.RoleSchedule {
+		for _, role := range rule.Roles {
+			if role == "Страж" || role == "Кормчий" {
+				t.Fatalf("removed role %q survived decode in %+v", role, rule)
+			}
+		}
+	}
+	active := st.ResolveActiveRole(6)
+	if active == nil || active.Label != "Повар" {
+		t.Fatalf("expected active role Повар at Q7, got %+v", active)
+	}
+}
+
 func TestTeamPublicSupplyHuntScansIsolatesTeamAndStripsRecipients(t *testing.T) {
 	scans := []models.SupplyHuntScan{
 		{ID: "s1", TeamID: "t1", Code: "23K", Category: "true", IsValid: true, ScannedBy: "Anna", Recipients: []string{"p1", "p2"}},

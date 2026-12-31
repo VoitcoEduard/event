@@ -729,8 +729,8 @@ const summaries = ref([])
 const roleSchedule = ref([])
 const roleOverride = ref(null)
 const garrisonRoles = ref([
-  'Плотник', 'Певчий', 'Страж', 'Повар', 'Гонец',
-  'Земледелец', 'Врачеватель', 'Писчий', 'Пастырь', 'Кормчий'
+  'Плотник', 'Певчий', 'Повар', 'Гонец',
+  'Земледелец', 'Врачеватель', 'Писчий', 'Пастырь'
 ])
 const manualRoles = ref([])
 const catalog = ref(null)

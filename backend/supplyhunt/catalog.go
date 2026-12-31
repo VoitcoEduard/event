@@ -26,14 +26,86 @@ var rawDefaultQuestions []byte
 var GarrisonRoles = []string{
 	"Плотник",
 	"Певчий",
-	"Страж",
 	"Повар",
 	"Гонец",
 	"Земледелец",
 	"Врачеватель",
 	"Писчий",
 	"Пастырь",
-	"Кормчий",
+}
+
+// removedRoles are duties that no longer exist. Modules saved before their
+// removal can still carry them in the role schedule or a manual override,
+// so StripRemovedRoles cleans persisted state on read and on settings save.
+var removedRoles = map[string]bool{
+	"Страж":   true,
+	"Кормчий": true,
+}
+
+func cleanRoleLabel(label string, roles []string) string {
+	label = strings.TrimSpace(label)
+	if label == "" || label == "Все должности" {
+		return label
+	}
+	parts := strings.Split(label, " и ")
+	kept := make([]string, 0, len(parts))
+	changed := false
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if removedRoles[part] {
+			changed = true
+			continue
+		}
+		kept = append(kept, part)
+	}
+	if !changed {
+		return label
+	}
+	if len(kept) == 0 {
+		return ""
+	}
+	return strings.Join(kept, " и ")
+}
+
+func filterRemovedRoles(roles []string) []string {
+	out := make([]string, 0, len(roles))
+	for _, role := range roles {
+		if role = strings.TrimSpace(role); role != "" && !removedRoles[role] {
+			out = append(out, role)
+		}
+	}
+	return out
+}
+
+// StripRemovedRoles removes deleted duties from a state's schedule and
+// manual override, including generated labels built from those roles.
+func StripRemovedRoles(st *models.SupplyHuntState) {
+	if st == nil {
+		return
+	}
+	if st.RoleSchedule != nil {
+		clean := make([]models.SupplyHuntRoleRule, 0, len(st.RoleSchedule))
+		for _, rule := range st.RoleSchedule {
+			r := rule
+			r.Roles = filterRemovedRoles(rule.Roles)
+			r.Label = cleanRoleLabel(rule.Label, r.Roles)
+			if len(r.Roles) == 0 && r.Label == "" {
+				continue
+			}
+			clean = append(clean, r)
+		}
+		st.RoleSchedule = clean
+	}
+	if st.RoleOverride != nil && st.RoleOverride.Active {
+		roles := filterRemovedRoles(st.RoleOverride.Roles)
+		label := cleanRoleLabel(st.RoleOverride.Label, roles)
+		if len(roles) == 0 && label == "" {
+			st.RoleOverride = nil
+		} else {
+			st.RoleOverride.Roles = roles
+			st.RoleOverride.Label = label
+		}
+	}
 }
 
 type Card struct {
@@ -160,15 +232,15 @@ func DefaultQuestions(limit int) ([]models.QuizQuestion, error) {
 func DefaultRoleSchedule() []models.SupplyHuntRoleRule {
 	return []models.SupplyHuntRoleRule{
 		{ID: "r1", FromQuestion: 1, ToQuestion: 6, Roles: []string{"Плотник", "Певчий"}},
-		{ID: "r2", FromQuestion: 7, ToQuestion: 12, Roles: []string{"Страж", "Повар"}},
+		{ID: "r2", FromQuestion: 7, ToQuestion: 12, Roles: []string{"Повар"}},
 		{ID: "r3", FromQuestion: 13, ToQuestion: 18, Roles: []string{"Гонец", "Земледелец"}},
 		{ID: "r4", FromQuestion: 19, ToQuestion: 24, Roles: []string{"Врачеватель", "Писчий"}},
-		{ID: "r5", FromQuestion: 25, ToQuestion: 30, Roles: []string{"Пастырь", "Кормчий"}},
+		{ID: "r5", FromQuestion: 25, ToQuestion: 30, Roles: []string{"Пастырь"}},
 		{ID: "r6", FromQuestion: 31, ToQuestion: 36, Roles: []string{"Плотник", "Врачеватель"}},
-		{ID: "r7", FromQuestion: 37, ToQuestion: 42, Roles: []string{"Повар", "Страж"}},
+		{ID: "r7", FromQuestion: 37, ToQuestion: 42, Roles: []string{"Повар"}},
 		{ID: "r8", FromQuestion: 43, ToQuestion: 48, Roles: []string{"Певчий", "Гонец"}},
 		{ID: "r9", FromQuestion: 49, ToQuestion: 54, Roles: []string{"Земледелец", "Пастырь"}},
-		{ID: "r10", FromQuestion: 55, ToQuestion: 60, Roles: []string{"Писчий", "Кормчий"}},
+		{ID: "r10", FromQuestion: 55, ToQuestion: 60, Roles: []string{"Писчий"}},
 		{ID: "r11", FromQuestion: 61, ToQuestion: 0, Roles: []string{"Все должности"}, Label: "Все должности"},
 	}
 }
