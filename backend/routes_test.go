@@ -22,6 +22,10 @@ func TestRoutePatterns(t *testing.T) {
 		{"GET", "/ws", "GET /ws"},
 		{"POST", "/events/connect", "POST /events/connect"},
 		{"GET", "/events/e1", "GET /events/{eventID}"},
+		{"POST", "/events/e1/participants/p1/recovery", "POST /events/{eventID}/participants/{participantID}/recovery"},
+		{"POST", "/events/e1/participants/relink", "POST /events/{eventID}/participants/relink"},
+		{"POST", "/events/e1/participants/relink/claim", "POST /events/{eventID}/participants/relink/claim"},
+		{"POST", "/events/recovery/redeem", "POST /events/recovery/redeem"},
 		{"PUT", "/events/e1/modules/m1/responses/r1", "PUT /events/{eventID}/modules/{moduleID}/responses/{responseID}"},
 		{"POST", "/events/e1/modules/m1/quiz/start", "POST /events/{eventID}/modules/{moduleID}/quiz/start"},
 		{"GET", "/media/m1/file", "GET /media/{mediaID}/file"},
@@ -127,6 +131,8 @@ func TestRouteRoleMatrix(t *testing.T) {
 	hostRoutes := []string{
 		"PUT /events/{eventID}/screen-state",
 		"GET /events/{eventID}/participants",
+		"POST /events/{eventID}/participants/{participantID}/recovery",
+		"POST /events/{eventID}/participants/relink",
 		"PUT /events/{eventID}/modules/{moduleID}/status",
 		"GET /events/{eventID}/modules/{moduleID}/responses",
 		"PUT /events/{eventID}/modules/{moduleID}/responses/{responseID}",
@@ -210,6 +216,8 @@ func TestRouteRoleMatrix(t *testing.T) {
 
 	publicRoutes := []string{
 		"GET /events/{eventID}",
+		"POST /events/{eventID}/participants/relink/claim",
+		"POST /events/recovery/redeem",
 		"GET /events/{eventID}/screen-state",
 		"GET /events/{eventID}/slides",
 		"GET /events/{eventID}/modules/{moduleID}",

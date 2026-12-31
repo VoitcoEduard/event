@@ -204,6 +204,18 @@ func (h *Handler) GetEvent(w http.ResponseWriter, r *http.Request) {
 				log.Printf("GetEvent: failed to resolve team status for event %s: %v", id, teamErr)
 				cacheResponse = false
 			}
+			if h.deps.DB != nil {
+				if relink, relinkErr := h.deps.DB.GetPendingParticipantRelink(r.Context(), id, userID); relinkErr == nil && relink != nil {
+					status.Relink = &ParticipantRelinkHint{
+						RelinkID:          relink.RelinkID,
+						TargetDisplayName: relink.TargetDisplayName,
+					}
+					cacheResponse = false
+				} else if relinkErr != nil && !errors.Is(relinkErr, database.ErrNotFound) {
+					log.Printf("GetEvent: failed to check pending relink for event %s: %v", id, relinkErr)
+					cacheResponse = false
+				}
+			}
 			response.ParticipantStatus = status
 		} else {
 			cacheResponse = false

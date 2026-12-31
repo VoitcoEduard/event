@@ -37,6 +37,7 @@
         </div>
         <FormModule
           v-if="selectedModule.type === 'form'"
+          :key="`${selectedModule.id}:${userId}`"
           :module="selectedModule"
           :event-id="currentEvent.id"
           :user-id="userId"
@@ -75,8 +76,12 @@
         <p class="connection-line">
           <span class="live-dot" aria-hidden="true"></span>
           <span>{{ $t('event.connected_status') }} · <b>{{ userName || $t('event.guest') }}</b></span>
+          <button type="button" class="restore-inline-btn" @click="openRestoreSheet">
+            {{ $t('event.restore_session_btn') }}
+          </button>
         </p>
 
+        <p v-if="recoveryNotice" class="recovery-notice" role="status">{{ recoveryNotice }}</p>
         <p v-if="registrationNotice" class="registration-notice" role="status">{{ registrationNotice }}</p>
 
         <section
@@ -263,6 +268,52 @@
 
       <div
         v-if="currentEvent"
+        class="restore-scrim"
+        :class="{ 'is-open': restoreSheetOpen }"
+        :aria-hidden="restoreSheetOpen ? 'false' : 'true'"
+        @click="onRestoreScrimClick"
+      >
+        <form
+          v-if="restoreSheetOpen"
+          class="restore-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="event-restore-title"
+          @submit.prevent="submitEventRestoreCode"
+        >
+          <div class="sheet-grab" aria-hidden="true"></div>
+          <h3 id="event-restore-title">{{ $t('event.restore_sheet_title') }}</h3>
+          <p>{{ $t('event.restore_sheet_desc') }}</p>
+          <input
+            ref="restoreInputRef"
+            v-model="restoreCodeInput"
+            type="text"
+            autocomplete="one-time-code"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="12"
+            :placeholder="$t('main.restore_placeholder')"
+            class="restore-sheet-input"
+            @input="restoreCodeInput = $event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); restoreSheetError = ''"
+          />
+          <p v-if="restoreSheetError" class="restore-sheet-error" role="alert">{{ restoreSheetError }}</p>
+          <div class="sheet-actions">
+            <button type="button" class="sheet-btn-ghost" :disabled="restoreBusy" @click="closeRestoreSheet">
+              {{ $t('common.cancel') }}
+            </button>
+            <button
+              type="submit"
+              class="sheet-btn-primary"
+              :disabled="restoreBusy || restoreCodeInput.replace(/[^A-Z0-9]/gi, '').length !== 6"
+            >
+              {{ restoreBusy ? $t('main.restoring_btn') : $t('main.restore_btn') }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div
+        v-if="currentEvent"
         class="leave-scrim"
         :class="{ 'is-open': leaveSheetOpen }"
         :aria-hidden="leaveSheetOpen ? 'false' : 'true'"
@@ -300,7 +351,8 @@ import { useI18n } from 'vue-i18n'
 import { setLocale } from '../locale.js'
 import FormModule from '../components/FormModule.vue'
 import AppIcon from '../components/AppIcon.vue'
-import { API_BASE_URL, getUserId, setUserId, newUUID, getUserName, setUserName, getParticipantSecret, setParticipantSecret } from '../utils'
+import { API_BASE_URL, getUserId, setUserId, newUUID, getUserName, setUserName, getParticipantSecret, setParticipantSecret, applyRestoredIdentity } from '../utils'
+import { claimParticipantRelink, redeemParticipantRecovery } from '../services/participantRecovery'
 
 const { locale, t } = useI18n()
 const router = useRouter()
@@ -308,8 +360,14 @@ const route = useRoute()
 const userId = ref(getUserId())
 const userName = ref(getUserName())
 const registrationNotice = ref('')
+const recoveryNotice = ref('')
 const activeTab = ref('activities')
 const leaveSheetOpen = ref(false)
+const restoreSheetOpen = ref(false)
+const restoreCodeInput = ref('')
+const restoreSheetError = ref('')
+const restoreBusy = ref(false)
+const restoreInputRef = ref(null)
 const leaveBtnRef = ref(null)
 const cancelLeaveRef = ref(null)
 const confirmLeaveRef = ref(null)
@@ -329,6 +387,10 @@ const readStoredEvent = () => {
     if (value && typeof value.id === 'string' && value.id) return value
     sessionStorage.removeItem('currentEvent')
   } catch { try { sessionStorage.removeItem('currentEvent') } catch {  } }
+  try {
+    const fallback = JSON.parse(localStorage.getItem('lastEvent') || 'null')
+    if (fallback && typeof fallback.id === 'string' && fallback.id) return fallback
+  } catch { }
   return null
 }
 const currentEvent = ref(readStoredEvent())
@@ -463,8 +525,72 @@ const confirmLeave = () => {
 }
 
 const onGlobalKeydown = (event) => {
-  if (event.key === 'Escape' && leaveSheetOpen.value) {
-    closeLeaveSheet()
+  if (event.key === 'Escape') {
+    if (restoreSheetOpen.value) closeRestoreSheet()
+    else if (leaveSheetOpen.value) closeLeaveSheet()
+  }
+}
+
+const openRestoreSheet = () => {
+  restoreCodeInput.value = ''
+  restoreSheetError.value = ''
+  restoreSheetOpen.value = true
+  nextTick(() => {
+    restoreInputRef.value?.focus({ preventScroll: true })
+  })
+}
+
+const closeRestoreSheet = () => {
+  if (!restoreSheetOpen.value) return
+  restoreSheetOpen.value = false
+  restoreSheetError.value = ''
+}
+
+const onRestoreScrimClick = (event) => {
+  if (event.target === event.currentTarget) {
+    closeRestoreSheet()
+  }
+}
+
+const applyParticipantIdentityLocally = (eventId, participant) => {
+  if (!participant?.id) return
+  if (typeof applyRestoredIdentity === 'function') {
+    applyRestoredIdentity({
+      eventId,
+      userId: participant.id,
+      joinSecret: participant.joinSecret || '',
+      displayName: participant.displayName || '',
+    })
+  } else {
+    setUserId(participant.id)
+    if (participant.joinSecret) setParticipantSecret(eventId, participant.joinSecret)
+    if (participant.displayName) setUserName(participant.displayName)
+  }
+  userId.value = participant.id
+  if (participant.displayName) userName.value = participant.displayName
+  registrationNotice.value = ''
+  recoveryNotice.value = t('event.recovery_restored_notice', { name: participant.displayName || userName.value || t('event.guest') })
+}
+
+const submitEventRestoreCode = async () => {
+  if (!currentEvent.value?.id || restoreBusy.value) return
+  const cleaned = restoreCodeInput.value.replace(/[^A-Z0-9]/gi, '').toUpperCase()
+  if (cleaned.length !== 6) {
+    restoreSheetError.value = t('main.errors.restore_invalid')
+    return
+  }
+  restoreBusy.value = true
+  restoreSheetError.value = ''
+  try {
+    const result = await redeemParticipantRecovery({ code: cleaned, eventId: currentEvent.value.id })
+    if (!result?.participant?.id) throw new Error(t('main.errors.restore_failed'))
+    applyParticipantIdentityLocally(currentEvent.value.id, result.participant)
+    closeRestoreSheet()
+    await fetchEvent()
+  } catch (err) {
+    restoreSheetError.value = err?.status === 404 ? t('main.errors.restore_invalid') : t('main.errors.restore_failed')
+  } finally {
+    restoreBusy.value = false
   }
 }
 
@@ -474,6 +600,28 @@ let activeRequest = null
 let joinController = null
 let stopped = false
 let fetchGeneration = 0
+let claimingRelink = false
+const failedRelinkIds = new Set()
+
+const handlePendingRelink = async (eventId, relink) => {
+  if (claimingRelink || stopped || !relink?.relinkId) return false
+  if (failedRelinkIds.has(relink.relinkId)) return false
+  claimingRelink = true
+  try {
+    const result = await claimParticipantRelink(eventId, userId.value, getParticipantSecret(eventId), relink.relinkId)
+    if (stopped || !result?.participant?.id) return false
+    applyParticipantIdentityLocally(eventId, result.participant)
+    return true
+  } catch (err) {
+    if (err?.status === 403 || err?.status === 404) {
+      failedRelinkIds.add(relink.relinkId)
+    }
+    console.error('Relink claim failed:', err)
+    return false
+  } finally {
+    claimingRelink = false
+  }
+}
 
 const fetchEvent = async () => {
   if (stopped || !currentEvent.value?.id) return
@@ -483,6 +631,7 @@ const fetchEvent = async () => {
   activeRequest = controller
   const generation = ++fetchGeneration
   const eventId = currentEvent.value.id
+  let relinked = false
 
   try {
     const response = await fetch(`${API_BASE_URL}/events/${eventId}?userId=${userId.value}`, { signal: controller.signal })
@@ -490,8 +639,15 @@ const fetchEvent = async () => {
       const data = await response.json()
       if (stopped || generation !== fetchGeneration || currentEvent.value?.id !== eventId) return
       currentEvent.value = data
+      try { sessionStorage.setItem('currentEvent', JSON.stringify(data)) } catch { }
+      try { localStorage.setItem('lastEvent', JSON.stringify({ id: data.id, name: data.name || '' })) } catch { }
 
       participantStatus.value = data.participantStatus || null
+
+      if (participantStatus.value?.relink?.relinkId) {
+        relinked = await handlePendingRelink(eventId, participantStatus.value.relink)
+        if (relinked) return
+      }
 
       if (participantStatus.value?.displayName && participantStatus.value.displayName !== userName.value) {
         setUserName(participantStatus.value.displayName)
@@ -532,13 +688,22 @@ const fetchEvent = async () => {
   } finally {
     if (activeRequest === controller) {
       activeRequest = null
-      if (!stopped) pollingTimer = setTimeout(fetchEvent, 3000)
+      if (!stopped) {
+        if (relinked) {
+          void fetchEvent()
+        } else {
+          pollingTimer = setTimeout(fetchEvent, 3000)
+        }
+      }
     }
   }
 }
 
 onMounted(async () => {
   document.addEventListener('keydown', onGlobalKeydown)
+  if (params.get('restored') === '1' || route.query?.restored === '1') {
+    recoveryNotice.value = t('event.recovery_restored_notice', { name: userName.value || t('event.guest') })
+  }
   if (currentEvent.value?.id) {
     joinController = new AbortController()
     try {
@@ -551,7 +716,7 @@ onMounted(async () => {
       })
       let response = await join(userId.value, previousSecret)
       let replacementId = ''
-      if (response.status === 409 && !previousSecret) {
+      if (response.status === 409) {
         replacementId = newUUID()
         response = await join(replacementId, '')
       }
@@ -1677,7 +1842,8 @@ const goToMain = () => {
 }
 
 /* ───────── Leave confirmation sheet ───────── */
-.leave-scrim {
+.leave-scrim,
+.restore-scrim {
   position: fixed;
   inset: 0;
   background: var(--scrim);
@@ -1690,12 +1856,14 @@ const goToMain = () => {
   z-index: 20;
 }
 
-.leave-scrim.is-open {
+.leave-scrim.is-open,
+.restore-scrim.is-open {
   opacity: 1;
   pointer-events: auto;
 }
 
-.leave-sheet {
+.leave-sheet,
+.restore-sheet {
   width: 100%;
   max-width: 520px;
   background: var(--app-card);
@@ -1712,7 +1880,8 @@ const goToMain = () => {
   margin: 0 auto 18px;
 }
 
-.leave-sheet h3 {
+.leave-sheet h3,
+.restore-sheet h3 {
   margin: 0;
   font-size: 20px;
   font-weight: 800;
@@ -1720,7 +1889,8 @@ const goToMain = () => {
   color: var(--app-ink);
 }
 
-.leave-sheet p {
+.leave-sheet p,
+.restore-sheet p {
   margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.5;
@@ -1757,6 +1927,68 @@ const goToMain = () => {
   border: 0;
   background: var(--app-rose-ink);
   color: #ffffff;
+}
+
+.sheet-btn-primary {
+  border: 0;
+  background: var(--app-accent);
+  color: #ffffff;
+}
+
+.sheet-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.restore-inline-btn {
+  margin-left: auto;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: var(--app-accent);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.restore-inline-btn:hover {
+  background: var(--app-accent-soft);
+}
+
+.recovery-notice {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--app-radius-md);
+  background: var(--app-mint-bg, #ecfdf5);
+  color: var(--app-mint-ink, #065f46);
+  border: 1px solid color-mix(in srgb, var(--app-mint-ink, #065f46) 28%, transparent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.restore-sheet-input {
+  margin-top: 14px;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-surface);
+  color: var(--app-ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.restore-sheet-error {
+  margin: 8px 0 0;
+  color: var(--app-rose-ink);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 :global(html[data-app-theme="dark"]) .sheet-btn-danger {

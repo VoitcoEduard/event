@@ -10,17 +10,69 @@ export const normalizeTemplates = (payload) => {
   throw new TypeError('Unexpected /templates response: expected an array')
 }
 
+const isTabScopedSession = () => {
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('tabSession') === '1') {
+      return true
+    }
+    if (typeof window !== 'undefined' && window.location?.search) {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('tabSession') === '1') {
+        try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('tabSession', '1') } catch { }
+        return true
+      }
+    }
+  } catch { }
+  return false
+}
+
+const readStorageKey = (key) => {
+  const tabOnly = isTabScopedSession()
+  if (tabOnly) {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        const val = sessionStorage.getItem(key)
+        if (val) return val
+      }
+    } catch { }
+    return ''
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const val = localStorage.getItem(key)
+      if (val) return val
+    }
+  } catch { }
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const legacy = sessionStorage.getItem(key)
+      if (legacy) {
+        try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, legacy) } catch { }
+        return legacy
+      }
+    }
+  } catch { }
+  return ''
+}
+
+const writeStorageKey = (key, value) => {
+  const tabOnly = isTabScopedSession()
+  if (!tabOnly) {
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, value) } catch { }
+  }
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, value) } catch { }
+}
+
 let temporaryUserId = ''
 
 export const setUserId = (id) => {
   temporaryUserId = id
-  try { sessionStorage.setItem('userId', id) } catch {  }
+  writeStorageKey('userId', id)
 }
 
 export const getUserId = () => {
-  let userId = ''
-  try { userId = sessionStorage.getItem('userId') || '' } catch {  }
-  if (userId) return userId
+  const stored = readStorageKey('userId')
+  if (stored) return stored
   if (!temporaryUserId) setUserId(newUUID())
   return temporaryUserId
 }
@@ -39,23 +91,44 @@ const temporaryParticipantSecrets = new Map()
 
 export const setParticipantSecret = (eventId, secret) => {
   temporaryParticipantSecrets.set(eventId, secret)
-  try { sessionStorage.setItem(`participantSecret:${eventId}`, secret) } catch {  }
+  writeStorageKey(`participantSecret:${eventId}`, secret)
 }
 
 export const getParticipantSecret = (eventId) => {
-  try { return sessionStorage.getItem(`participantSecret:${eventId}`) || temporaryParticipantSecrets.get(eventId) || '' }
-  catch { return temporaryParticipantSecrets.get(eventId) || '' }
+  return readStorageKey(`participantSecret:${eventId}`) || temporaryParticipantSecrets.get(eventId) || ''
 }
 
 let temporaryUserName = ''
 
 export const getUserName = () => {
-  try { return sessionStorage.getItem('userName') || temporaryUserName } catch { return temporaryUserName }
+  return readStorageKey('userName') || temporaryUserName
 }
 
 export const setUserName = (name) => {
   temporaryUserName = name
-  try { sessionStorage.setItem('userName', name) } catch {  }
+  writeStorageKey('userName', name)
+}
+
+export const applyRestoredIdentity = ({ eventId, userId, joinSecret, displayName }) => {
+  const previousUserId = readStorageKey('userId') || temporaryUserId
+  if (userId) setUserId(userId)
+  if (eventId && joinSecret) setParticipantSecret(eventId, joinSecret)
+  if (displayName !== undefined && displayName !== null && String(displayName).trim() !== '') {
+    setUserName(String(displayName).trim())
+  }
+  if (eventId && userId && previousUserId && previousUserId !== userId && !isTabScopedSession()) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const prefix = `sq-identity:${eventId}:`
+        const toRemove = []
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i)
+          if (k && k.startsWith(prefix)) toRemove.push(k)
+        }
+        toRemove.forEach((k) => localStorage.removeItem(k))
+      }
+    } catch { }
+  }
 }
 
 export const getAuthHeaders = () => {

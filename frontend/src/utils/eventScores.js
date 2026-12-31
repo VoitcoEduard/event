@@ -6,15 +6,49 @@ export const manualID = (eventId, moduleId, target, id) => `manual:${JSON.string
 
 export function scoreRows(event, participants, teams, scores, target, moduleId = 'unified') {
   const activityTeams = (scores.teams || []).filter(team => moduleId === 'unified' || team.moduleId === moduleId)
-  const people = [...(scores.participants || []), ...participants]
-  const rows = new Map((target === 'players' ? people : [...teams, ...activityTeams]).map(item => [item.id, {
-    id: item.id, name: item.displayName || item.name || item.id, registered: true, game: {}, manual: {}, awards: {}, total: 0
+  const teamById = new Map((teams || []).map(team => [team.id, team]))
+  const peopleMeta = new Map()
+  for (const item of scores.participants || []) {
+    const prev = peopleMeta.get(item.id) || {}
+    peopleMeta.set(item.id, {
+      ...prev,
+      ...item,
+      teamId: item.teamId || prev.teamId || '',
+      teamName: item.teamName || prev.teamName || '',
+      teamColor: item.teamColor || prev.teamColor || '',
+    })
+  }
+  for (const item of participants || []) {
+    const prev = peopleMeta.get(item.id) || {}
+    const fallbackTeam = item.teamId ? teamById.get(item.teamId) : null
+    peopleMeta.set(item.id, {
+      ...prev,
+      ...item,
+      displayName: item.displayName || prev.displayName || '',
+      status: item.status || prev.status || 'joined',
+      teamId: prev.teamId || item.teamId || '',
+      teamName: prev.teamName || fallbackTeam?.name || '',
+      teamColor: prev.teamColor || fallbackTeam?.color || '',
+    })
+  }
+  const rows = new Map((target === 'players' ? [...peopleMeta.values()] : [...teams, ...activityTeams]).map(item => [item.id, {
+    id: item.id,
+    name: item.displayName || item.name || item.id,
+    registered: true,
+    status: item.status || 'joined',
+    teamId: item.teamId || '',
+    teamName: item.teamName || '',
+    teamColor: item.teamColor || '',
+    game: {},
+    manual: {},
+    awards: {},
+    total: 0
   }]))
   const modules = new Set((event.modules || []).filter(m => moduleId === 'unified' || m.id === moduleId).map(m => m.id))
   if (target === 'players') for (const game of scores.games || []) {
     if (!modules.has(game.moduleId)) continue
     for (const player of game.players || []) {
-      if (!rows.has(player.id)) rows.set(player.id, { id: player.id, name: player.nickname || player.id, registered: false, game: {}, manual: {}, awards: {}, total: 0 })
+      if (!rows.has(player.id)) rows.set(player.id, { id: player.id, name: player.nickname || player.id, registered: false, status: 'joined', teamId: '', teamName: '', teamColor: '', game: {}, manual: {}, awards: {}, total: 0 })
       rows.get(player.id).game[game.moduleId] = player.score
       rows.get(player.id).total += player.score
     }

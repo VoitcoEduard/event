@@ -588,6 +588,20 @@ onMounted(async () => {
   }
   if (stopped) return
   quizWS.on('simple:state', refresh)
+  quizWS.on('participant:relinked', async (payload) => {
+    if (stopped) return
+    identity.value = null
+    if (teamSourceModuleId.value) await tmRefresh()
+    if (stopped) return
+    // First try participant reconnect with empty nickname so the hub matches
+    // the migrated/existing SimpleQuiz player even if nicknames differed.
+    nickname.value = ''
+    const reconnected = await join({ allowEmptyNickname: true, silentOnEmpty: true })
+    if (!stopped && !reconnected && !identity.value && payload?.displayName) {
+      nickname.value = clampNickname(payload.displayName)
+      await join()
+    }
+  })
   pollTimer = setInterval(refresh, 4000)
   deadlineTimer = setInterval(tickDeadline, 1000)
 })

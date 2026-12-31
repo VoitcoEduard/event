@@ -23,6 +23,9 @@ type EventScoreTeam struct {
 type EventScoreParticipant struct {
 	ID          string `json:"id"`
 	DisplayName string `json:"displayName"`
+	TeamID      string `json:"teamId,omitempty"`
+	TeamName    string `json:"teamName,omitempty"`
+	TeamColor   string `json:"teamColor,omitempty"`
 }
 
 func LoadEventScores(ctx context.Context, db *postgres.Store, eventID string) (*EventScores, error) {
@@ -58,17 +61,30 @@ func LoadEventScores(ctx context.Context, db *postgres.Store, eventID string) (*
 		}
 	}
 	seenTeams := map[string]bool{}
+	activityByModule := make(map[string]models.TeamsActivity, len(activities))
 	for _, a := range activities {
-		if !modules[a.ModuleID] {
+		activityByModule[a.ModuleID] = a
+	}
+	for _, m := range event.Modules {
+		a, ok := activityByModule[m.ID]
+		if !ok {
 			continue
 		}
 		out.Entries = append(out.Entries, a.ScoreEntries()...)
+		teamInfo := make(map[string]models.ActivityTeam, len(a.Teams))
 		for _, team := range a.Teams {
+			teamInfo[team.ID] = team
 			seenTeams[team.ID] = true
 			out.Teams = append(out.Teams, EventScoreTeam{team.ID, team.Name, a.ModuleID})
 		}
 		for _, person := range a.Entrants {
-			out.Participants = append(out.Participants, EventScoreParticipant{person.ParticipantID, person.Name})
+			ep := EventScoreParticipant{ID: person.ParticipantID, DisplayName: person.Name}
+			if team, ok := teamInfo[person.TeamID]; ok && !team.Disabled {
+				ep.TeamID = team.ID
+				ep.TeamName = team.Name
+				ep.TeamColor = team.Color
+			}
+			out.Participants = append(out.Participants, ep)
 		}
 	}
 	for _, m := range event.Modules {

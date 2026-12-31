@@ -1,4 +1,5 @@
-import { API_BASE_URL, getUserId, getParticipantSecret } from '../utils'
+import { API_BASE_URL, getUserId, getParticipantSecret, applyRestoredIdentity } from '../utils'
+import { claimParticipantRelink } from './participantRecovery'
 import { signalQueue } from '../utils/signalQueue'
 
 class QuizWebSocket {
@@ -16,6 +17,8 @@ class QuizWebSocket {
         this.eventId = null
         this.joinDescriptor = null
         this.intentionalDisconnect = false
+        this.claimingRelink = false
+        this.failedRelinkIds = new Set()
 		if (typeof window !== 'undefined' && window.addEventListener) {
 			window.addEventListener('online', () => {
 				if (this.intentionalDisconnect || this.isConnected || !this.moduleId) return
@@ -99,6 +102,18 @@ class QuizWebSocket {
 					if (message.type === 'answer:ack' && message.payload?.submissionId) {
 						signalQueue.settle(message.payload.submissionId)
 					}
+					if (
+						message.type === 'participant:relink' &&
+						!this.isHost &&
+						!this.isProjector &&
+						this.eventId &&
+						message.payload?.fromUserId === this.userId &&
+						message.payload?.relinkId &&
+						!this.claimingRelink &&
+						!this.failedRelinkIds.has(message.payload.relinkId)
+					) {
+						void this.handleParticipantRelink(message.payload)
+					}
                     this.dispatch(message.type, message.payload)
                 } catch (e) {
                     console.error('Error parsing WS message:', e, 'Raw:', messageStr)
@@ -134,6 +149,52 @@ class QuizWebSocket {
         socket.onerror = (error) => {
             if (this.socket !== socket) return
             console.error('WebSocket Error:', error)
+        }
+    }
+
+    async handleParticipantRelink(payload) {
+        if (this.claimingRelink || !this.eventId || !this.userId || !payload?.relinkId) return
+        if (this.failedRelinkIds.has(payload.relinkId)) return
+        this.claimingRelink = true
+        const fromId = this.userId
+        const fromSecret = getParticipantSecret(this.eventId)
+        try {
+            const result = await claimParticipantRelink(this.eventId, fromId, fromSecret, payload.relinkId)
+            const participant = result?.participant
+            if (!participant?.id || !participant?.joinSecret) return
+            applyRestoredIdentity({
+                eventId: this.eventId,
+                userId: participant.id,
+                joinSecret: participant.joinSecret,
+                displayName: participant.displayName,
+            })
+            const nextNickname = participant.displayName || this.nickname
+            const isSimpleQuiz = this.joinDescriptor?.type === 'simple:player_join'
+            if (isSimpleQuiz) {
+                this.joinDescriptor = null
+                this.disconnect()
+                this.dispatch('participant:relinked', {
+                    eventId: this.eventId,
+                    participantId: participant.id,
+                    displayName: nextNickname,
+                })
+                return
+            }
+            this.dispatch('participant:relinked', {
+                eventId: this.eventId,
+                participantId: participant.id,
+                displayName: nextNickname,
+            })
+            if (!this.intentionalDisconnect && this.moduleId) {
+                this.connect(this.moduleId, nextNickname, false, false, this.eventId, this.joinDescriptor)
+            }
+        } catch (err) {
+            if (err?.status === 403 || err?.status === 404) {
+                this.failedRelinkIds.add(payload.relinkId)
+            }
+            console.error('Participant relink claim failed:', err)
+        } finally {
+            this.claimingRelink = false
         }
     }
 

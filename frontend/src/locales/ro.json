@@ -44,13 +44,20 @@
       "not_found": "Evenimentul nu a fost găsit. Verifică codul PIN.",
       "not_active": "Evenimentul nu a început încă, spune-i administratorului să îl pornească.",
       "failed": "Conectarea la eveniment a eșuat.",
-      "network": "Eroare de rețea. Te rugăm să încerci din nou."
+      "network": "Eroare de rețea. Te rugăm să încerci din nou.",
+      "restore_invalid": "Codul de recuperare este invalid sau expirat. Cere unul nou de la gazdă.",
+      "restore_failed": "Nu am putut restabili sesiunea. Încearcă din nou."
     },
     "host_cta": "Găzduiește un Quiz Live",
     "host_desc": "Lansează un joc gata pregătit sau creează unul pentru grupul tău",
     "solo_cta": "Joacă Jocuri Solo",
     "solo_desc": "Joacă quiz-uri și provocări vizuale oricând, fără cod PIN",
-    "admin_link_short": "Admin"
+    "admin_link_short": "Admin",
+    "restore_toggle": "Ai pierdut echipa? Restabilește profilul cu un cod",
+    "restore_desc": "Introdu codul de recuperare de 6 caractere de la gazdă pentru a reveni la profilul, echipa și punctele tale anterioare.",
+    "restore_placeholder": "ABC-123",
+    "restore_btn": "Restabilește",
+    "restoring_btn": "Se restabilește..."
   },
   "login": {
     "title": "Acces Administrator",
@@ -351,7 +358,39 @@
       "manual_target_saved": "Setarea pentru introducerea manuală a fost salvată. Punctele existente sunt păstrate.",
       "response_saved": "Răspuns salvat."
     },
-    "back_to_event": "Înapoi la eveniment"
+    "back_to_event": "Înapoi la eveniment",
+    "recovery": {
+      "search_placeholder": "Caută după nume sau echipă...",
+      "show_merged": "Arată duplicatele asociate ({count})",
+      "merged_badge": "Asociat",
+      "restore_btn": "QR / Cod",
+      "restore_btn_title": "Generează un cod QR sau cod de recuperare de unică folosință pentru acest participant",
+      "relink_btn": "Asociază",
+      "relink_btn_title": "Comută acest dispozitiv nou înapoi la un participant existent",
+      "restore_modal_title": "Restabilire autentificare participant",
+      "restore_modal_desc": "Roagă jucătorul să scaneze acest cod QR sau să introducă codul de 6 caractere pentru a reveni direct la acest profil, echipă și scor.",
+      "generating": "Se generează codul de recuperare...",
+      "generate_failed": "Nu s-a putut genera codul de recuperare.",
+      "code_label": "Cod de recuperare de unică folosință",
+      "expiry_hint": "Valabil 15 minute · de unică folosință",
+      "copy_code": "Copiază codul",
+      "copy_link": "Copiază linkul",
+      "copied_code": "Cod copiat",
+      "copied_link": "Linkul de recuperare a fost copiat",
+      "copy_failed": "Nu s-a putut copia",
+      "regenerate_btn": "Cod nou",
+      "pts_short": "pct",
+      "relink_modal_title": "Returnează dispozitivul la profilul anterior",
+      "relink_source_label": "Dispozitiv nou: {name}",
+      "relink_modal_desc": "Alege participantul original din modulele anterioare. Acest dispozitiv va comuta automat la acel profil și va recupera echipa și punctele.",
+      "relink_nonzero_warning": "Acest dispozitiv are deja {points} puncte. La asociere, punctele și răspunsurile vor fi mutate în profilul selectat.",
+      "relink_search_placeholder": "Caută participantul original după nume sau echipă...",
+      "no_candidates": "Nu au fost găsiți participanți potriviți.",
+      "no_team": "Fără echipă",
+      "relink_confirm_btn": "Returnează la acest profil",
+      "relink_success": "Dispozitivul „{from}” a fost asociat cu „{to}”. Telefonul va comuta automat în câteva secunde.",
+      "relink_failed": "Nu s-a putut asocia participantul."
+    }
   },
   "quiz_config": {
     "load_library": "Încarcă din Librărie",
@@ -665,7 +704,11 @@
       "supply_hunt": "Vânătoarea de provizii"
     },
     "registration_notice": "A fost creată o identitate nouă. Punctele vechi rămân în înregistrarea anterioară. Cere ajutorul gazdei dacă este nevoie.",
-    "name_update_failed": "Nu s-a putut actualiza numele: {error}"
+    "name_update_failed": "Nu s-a putut actualiza numele: {error}",
+    "restore_session_btn": "Restabilește profilul",
+    "restore_sheet_title": "Restabilește profilul anterior",
+    "restore_sheet_desc": "Introdu codul de recuperare de 6 caractere de la gazdă pentru a reveni în echipa ta și a-ți recupera punctele.",
+    "recovery_restored_notice": "Profil restabilit pentru {name}. Echipa și punctele tale au revenit."
   },
   "quiz": {
     "player": {

@@ -72,6 +72,44 @@
         <p v-if="error" class="error-text">
           <AppIcon class="error-icon" name="alert" :size="16" /> {{ error }}
         </p>
+
+        <div class="restore-divider">
+          <button
+            type="button"
+            class="restore-toggle-btn"
+            :aria-expanded="restoreOpen ? 'true' : 'false'"
+            @click="toggleRestorePanel"
+          >
+            {{ $t('main.restore_toggle') }}
+          </button>
+        </div>
+
+        <form v-if="restoreOpen" class="restore-panel" @submit.prevent="handleRestoreCode">
+          <p class="restore-desc">{{ $t('main.restore_desc') }}</p>
+          <div class="restore-row">
+            <input
+              v-model="restoreCode"
+              type="text"
+              autocomplete="one-time-code"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="12"
+              :placeholder="$t('main.restore_placeholder')"
+              class="restore-input"
+              @input="handleRestoreInput"
+            />
+            <button
+              type="submit"
+              class="restore-submit-btn"
+              :disabled="restoring || restoreCode.replace(/[^A-Z0-9]/gi, '').length !== 6"
+            >
+              {{ restoring ? $t('main.restoring_btn') : $t('main.restore_btn') }}
+            </button>
+          </div>
+          <p v-if="restoreError" class="error-text">
+            <AppIcon class="error-icon" name="alert" :size="16" /> {{ restoreError }}
+          </p>
+        </form>
       </div>
 
       <div class="portal-cta-grid">
@@ -112,14 +150,102 @@ const router = useRouter()
 const pin = ref('')
 const loading = ref(false)
 const error = ref('')
+const restoreOpen = ref(false)
+const restoreCode = ref('')
+const restoring = ref(false)
+const restoreError = ref('')
 
 import * as appUtils from '../utils'
 import { API_BASE_URL } from '../utils'
+import { redeemParticipantRecovery } from '../services/participantRecovery'
 import AppIcon from '../components/AppIcon.vue'
 import AdminThemeToggle from '../components/AdminThemeToggle.vue'
 
+const storeCurrentEvent = (event) => {
+  try { sessionStorage.setItem('currentEvent', JSON.stringify(event)) } catch { }
+  try {
+    if (event?.id) localStorage.setItem('lastEvent', JSON.stringify({ id: event.id, name: event.name || '' }))
+  } catch { }
+}
+
+const completeRecovery = (result) => {
+  const event = result?.event
+  const participant = result?.participant
+  if (!event?.id || !participant?.id) {
+    throw new Error(t('main.errors.restore_failed'))
+  }
+  storeCurrentEvent(event)
+  if (typeof appUtils.applyRestoredIdentity === 'function') {
+    appUtils.applyRestoredIdentity({
+      eventId: event.id,
+      userId: participant.id,
+      joinSecret: participant.joinSecret || '',
+      displayName: participant.displayName || '',
+    })
+  } else {
+    if (typeof appUtils.setUserId === 'function') appUtils.setUserId(participant.id)
+    if (participant.joinSecret && typeof appUtils.setParticipantSecret === 'function') {
+      appUtils.setParticipantSecret(event.id, participant.joinSecret)
+    }
+    if (participant.displayName && typeof appUtils.setUserName === 'function') {
+      appUtils.setUserName(participant.displayName)
+    }
+  }
+  router.push({ path: '/event', query: { eventId: event.id, restored: '1' } })
+}
+
+const redeemTokenOnMount = async (token) => {
+  loading.value = true
+  error.value = ''
+  try {
+    const result = await redeemParticipantRecovery({ token })
+    completeRecovery(result)
+  } catch (err) {
+    error.value = err?.status === 404 ? t('main.errors.restore_invalid') : t('main.errors.restore_failed')
+  } finally {
+    loading.value = false
+  }
+}
+
+const toggleRestorePanel = () => {
+  restoreOpen.value = !restoreOpen.value
+  restoreError.value = ''
+}
+
+const handleRestoreInput = (e) => {
+  restoreCode.value = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '')
+  restoreError.value = ''
+}
+
+const handleRestoreCode = async () => {
+  restoreError.value = ''
+  const cleaned = restoreCode.value.replace(/[^A-Z0-9]/gi, '').toUpperCase()
+  if (cleaned.length !== 6) {
+    restoreError.value = t('main.errors.restore_invalid')
+    return
+  }
+  restoring.value = true
+  try {
+    const result = await redeemParticipantRecovery({ code: cleaned })
+    completeRecovery(result)
+  } catch (err) {
+    restoreError.value = err?.status === 404 ? t('main.errors.restore_invalid') : t('main.errors.restore_failed')
+  } finally {
+    restoring.value = false
+  }
+}
+
 onMounted(() => {
   const params = new URLSearchParams(window.location.search)
+  const restoreParam = params.get('restore')
+  if (restoreParam) {
+    params.delete('restore')
+    const nextSearch = params.toString()
+    const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`
+    try { window.history.replaceState({}, '', cleanUrl) } catch { }
+    void redeemTokenOnMount(restoreParam)
+    return
+  }
   const pinParam = params.get('pin')
   if (pinParam) {
     pin.value = pinParam
@@ -150,7 +276,7 @@ const registerQuickGameParticipant = async (eventId) => {
   try {
     let uid = appUtils.getUserId()
     let res = await join(uid, existingSecret)
-    if (res.status === 409 && !existingSecret && typeof appUtils.newUUID === 'function') {
+    if (res.status === 409 && typeof appUtils.newUUID === 'function') {
       uid = appUtils.newUUID()
       res = await join(uid, '')
       if (res.ok && typeof appUtils.setUserId === 'function') {
@@ -185,7 +311,7 @@ const handleConnect = async () => {
 
     if (response.ok) {
       const event = await response.json()
-      try { sessionStorage.setItem('currentEvent', JSON.stringify(event)) } catch { }
+      storeCurrentEvent(event)
 
       if (event?.kind === 'quick_game' && Array.isArray(event.modules)) {
         const gameMod = event.modules.find(m => m.isActive && (m.type === 'quiz' || m.type === 'wrong_pictures')) || event.modules[0]
@@ -711,6 +837,90 @@ const goToAdmin = () => {
 
   .portal-cta-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.restore-divider {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+  display: flex;
+  justify-content: center;
+}
+
+.restore-toggle-btn {
+  border: 0;
+  background: transparent;
+  color: var(--app-accent);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.restore-toggle-btn:hover {
+  background: var(--app-accent-soft);
+}
+
+.restore-panel {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: var(--app-radius-sm, 12px);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+
+.restore-desc {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--app-muted);
+  line-height: 1.45;
+}
+
+.restore-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.restore-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border-strong);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.restore-submit-btn {
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--app-accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.restore-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .restore-row {
+    flex-direction: column;
   }
 }
 </style>

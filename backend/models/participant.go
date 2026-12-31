@@ -9,6 +9,7 @@ const (
 	ParticipantStatusActive       ParticipantStatus = "active"
 	ParticipantStatusLeft         ParticipantStatus = "left"
 	ParticipantStatusDisqualified ParticipantStatus = "disqualified"
+	ParticipantStatusMerged       ParticipantStatus = "merged"
 )
 
 type Participant struct {

@@ -1193,6 +1193,10 @@ onMounted(async () => {
 	quizWS.on('teams:changed', () => {
 		if (teamSourceModuleId.value) void tmRefresh()
 	})
+	quizWS.on('participant:relinked', (payload) => {
+		if (payload?.displayName) nickname.value = payload.displayName
+		if (teamSourceModuleId.value) void tmRefresh()
+	})
 
     quizWS.on('state:update', (session) => {
         if (typeof session.teamSourceModuleId === 'string') teamSourceModuleId.value = session.teamSourceModuleId

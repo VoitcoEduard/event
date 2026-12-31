@@ -82,6 +82,9 @@ func (h *Handler) teamsParticipants(ctx context.Context, eventID string) ([]mode
 	}
 	out := make([]models.TeamsEntrant, 0, len(people))
 	for _, p := range people {
+		if p.Status == models.ParticipantStatusMerged {
+			continue
+		}
 		out = append(out, models.TeamsEntrant{ParticipantID: p.ID, Name: p.DisplayName, TeamID: p.TeamID})
 	}
 	return out, nil
@@ -269,7 +272,17 @@ func (h *Handler) GetTeamsActivity(w http.ResponseWriter, r *http.Request) {
 		}
 		total = scores.PlayerTotal(userID)
 	}
-	writeJSON(w, publicTeamsStateForModule(a, userID, total, r.URL.Query().Get("moduleId")))
+	w.Header().Set("Cache-Control", "private, no-store")
+	state := publicTeamsStateForModule(a, userID, total, r.URL.Query().Get("moduleId"))
+	if userID != "" && h.deps.DB != nil {
+		if relink, relinkErr := h.deps.DB.GetPendingParticipantRelink(r.Context(), e, userID); relinkErr == nil && relink != nil {
+			state["relink"] = map[string]any{
+				"relinkId":          relink.RelinkID,
+				"targetDisplayName": relink.TargetDisplayName,
+			}
+		}
+	}
+	writeJSON(w, state)
 }
 func quizPresentationFromModule(module *models.Module) *models.QuizPresentation {
 	if module == nil || module.Data == nil {

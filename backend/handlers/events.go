@@ -168,10 +168,16 @@ func (h *Handler) resolveParticipantTeam(ctx context.Context, event *models.Even
 	return snapshot.Resolve(userID), cacheable, nil
 }
 
+type ParticipantRelinkHint struct {
+	RelinkID          string `json:"relinkId"`
+	TargetDisplayName string `json:"targetDisplayName"`
+}
+
 type ParticipantStatusResponse struct {
 	DisplayName string                          `json:"displayName"`
 	TotalPoints float64                         `json:"totalPoints"`
 	Team        *services.ParticipantTeamStatus `json:"team,omitempty"`
+	Relink      *ParticipantRelinkHint          `json:"relink,omitempty"`
 }
 
 type EventWithStatus struct {

@@ -1050,3 +1050,125 @@ func (h *QuizHub) BroadcastToSessionOrEvent(moduleID, eventID string, message in
 		}
 	}
 }
+
+// SendToEventPlayer delivers a message strictly to non-host, non-projector
+// player clients belonging to (eventID, participantID), including players
+// currently connected to a SimpleQuiz session linked to participantID.
+func (h *QuizHub) SendToEventPlayer(eventID, participantID string, message interface{}) {
+	if eventID == "" || participantID == "" {
+		return
+	}
+	jsonMsg, err := json.Marshal(message)
+	if err != nil {
+		log.Println("Error marshalling player message:", err)
+		return
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for client := range h.clients {
+		if client.IsHost || client.IsProjector {
+			continue
+		}
+		matched := client.EventID == eventID && client.PlayerID == participantID
+		if !matched && client.ModuleID != "" && client.PlayerID != "" {
+			if sq := h.simpleQuizSessions[client.ModuleID]; sq != nil && sq.EventID == eventID {
+				if p := sq.Players[client.PlayerID]; p != nil && p.ParticipantID == participantID {
+					matched = true
+				}
+			}
+		}
+		if matched {
+			select {
+			case client.send <- jsonMsg:
+			default:
+				close(client.send)
+				delete(h.clients, client)
+			}
+		}
+	}
+}
+
+// MigrateSessionPlayer updates live in-memory quiz and SimpleQuiz sessions when
+// a duplicate participant device (fromID) is relinked to an existing entity (toID),
+// preventing ghost leaderboard rows and preserving live scores and streaks.
+func (h *QuizHub) MigrateSessionPlayer(eventID, fromID, toID, toName string) {
+	if eventID == "" || fromID == "" || toID == "" || fromID == toID {
+		return
+	}
+	var sqModules []string
+	h.mu.Lock()
+	for _, session := range h.sessions {
+		if session == nil || session.EventID != eventID {
+			continue
+		}
+		if fromPlayer, ok := session.Players[fromID]; ok && fromPlayer != nil {
+			if existing, exists := session.Players[toID]; exists && existing != nil {
+				if fromPlayer.Score > existing.Score {
+					existing.Score = fromPlayer.Score
+				}
+				if strings.TrimSpace(toName) != "" {
+					existing.Nickname = toName
+				}
+			} else {
+				fromPlayer.ID = toID
+				if strings.TrimSpace(toName) != "" {
+					fromPlayer.Nickname = toName
+				}
+				session.Players[toID] = fromPlayer
+			}
+			delete(session.Players, fromID)
+		}
+		if session.Streaks != nil {
+			if fromStreak, ok := session.Streaks[fromID]; ok {
+				if fromStreak > session.Streaks[toID] {
+					session.Streaks[toID] = fromStreak
+				}
+				delete(session.Streaks, fromID)
+			}
+		}
+		for i := range session.PlayerSignals {
+			if session.PlayerSignals[i].PlayerID == fromID {
+				session.PlayerSignals[i].PlayerID = toID
+			}
+		}
+	}
+	for client := range h.clients {
+		if !client.IsHost && !client.IsProjector && client.EventID == eventID && client.PlayerID == fromID {
+			client.PlayerID = toID
+			if strings.TrimSpace(toName) != "" {
+				client.Nickname = toName
+			}
+			if client.quizBinding != nil && client.quizBinding.eventID == eventID && client.quizBinding.playerID == fromID {
+				client.quizBinding.playerID = toID
+			}
+		}
+	}
+	for modID, sq := range h.simpleQuizSessions {
+		if sq != nil && sq.EventID == eventID {
+			sqModules = append(sqModules, modID)
+		}
+	}
+	h.mu.Unlock()
+
+	for _, modID := range sqModules {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		lock := h.simpleLock(modID)
+		lock.Lock()
+		_, _ = h.tryUpdateSimpleLocked(ctx, modID, func(s *models.SimpleQuizSession) error {
+			changed := false
+			for _, p := range s.Players {
+				if p != nil && p.ParticipantID == fromID {
+					p.ParticipantID = toID
+					changed = true
+				}
+			}
+			if !changed {
+				return errNoSimpleChange
+			}
+			return nil
+		})
+		lock.Unlock()
+		cancel()
+	}
+}

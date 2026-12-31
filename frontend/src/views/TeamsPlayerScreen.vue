@@ -62,7 +62,8 @@
 <script setup>
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getUserName, setUserName } from '../utils'
+import { getUserId, getParticipantSecret, getUserName, setUserName, applyRestoredIdentity } from '../utils'
+import { claimParticipantRelink } from '../services/participantRecovery'
 import { useTeamsActivity } from '../composables/useTeamsActivity'
 import { teamsActivity } from '../services/teamsActivity'
 import { DEFAULT_RESPONDER_ROLE_ID, teamAwardTracker } from '../utils/teamsActivity'
@@ -70,7 +71,7 @@ import '../styles/teams-activity.css'
 import AppIcon from '../components/AppIcon.vue'
 const route = useRoute(), router = useRouter()
 const eventId = route.params.eventId, moduleId = route.params.moduleId
-const { state, loading, disconnected, error } = useTeamsActivity(eventId, moduleId)
+const { state, loading, disconnected, error, load } = useTeamsActivity(eventId, moduleId)
 const name = ref(getUserName()), busy = ref(false), message = ref(''), celebration = ref(null)
 const myTeam = computed(() => state.value?.teams?.find(team => team.id === state.value.myTeamId))
 const hasDefaultResponderFeature = computed(() => typeof state.value?.isDefaultResponder === 'boolean')
@@ -90,8 +91,33 @@ const roleCards = computed(() => {
 const myRole = computed(() => roleCards.value.find(card => card.isMe) || null)
 const personalAwards = computed(() => [...(state.value?.awards || [])].filter(award => award.forYou).reverse())
 const track = teamAwardTracker()
-let timer, attempted = false
+let timer, attempted = false, claimingRelink = false
+const failedRelinkIds = new Set()
 watch(state, async value => {
+  if (value?.relink?.relinkId && !claimingRelink && !failedRelinkIds.has(value.relink.relinkId)) {
+    claimingRelink = true
+    try {
+      const result = await claimParticipantRelink(eventId, getUserId(), getParticipantSecret(eventId), value.relink.relinkId)
+      if (result?.participant?.id) {
+        applyRestoredIdentity({
+          eventId,
+          userId: result.participant.id,
+          joinSecret: result.participant.joinSecret || '',
+          displayName: result.participant.displayName || '',
+        })
+        if (result.participant.displayName) name.value = result.participant.displayName
+        attempted = false
+        await load()
+        return
+      }
+    } catch (err) {
+      if (err?.status === 403 || err?.status === 404) {
+        failedRelinkIds.add(value.relink.relinkId)
+      }
+    } finally {
+      claimingRelink = false
+    }
+  }
   if (!value?.initialized) return
   const awards = track(value.awards || []).filter(award => award.forYou)
   if (awards.length) {

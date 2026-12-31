@@ -42,17 +42,30 @@
         </nav>
         <section class="toolbar">
           <label>{{ t('data_library.show') }} <select v-model="target" :disabled="busy || dirty"><option value="players">{{ t('data_library.players') }}</option><option value="teams">{{ t('data_library.teams') }}</option></select></label>
+          <label v-if="target === 'players' && canEditScores" class="search-control">
+            <input
+              v-model="playerSearch"
+              type="search"
+              class="player-search-input"
+              :placeholder="t('data_library.recovery.search_placeholder')"
+              :aria-label="t('data_library.recovery.search_placeholder')"
+            />
+          </label>
+          <label v-if="target === 'players' && canEditScores && mergedCount > 0" class="merged-toggle">
+            <input v-model="showMerged" type="checkbox" />
+            <span>{{ t('data_library.recovery.show_merged', { count: mergedCount }) }}</span>
+          </label>
           <label v-if="selectedModule && canEditScores">{{ t('data_library.manual_points_for') }}
             <select :value="manualTarget(selectedModule)" :disabled="busy || dirty" @change="saveTarget($event.target.value, $event)">
               <option value="players">{{ t('data_library.players') }}</option><option value="teams">{{ t('data_library.teams') }}</option><option value="both">{{ t('data_library.players_and_teams') }}</option>
             </select>
           </label>
-          <span class="record-count">{{ t(target === 'players' ? 'data_library.players_count' : 'data_library.teams_count', { count: rows.length }, rows.length) }}</span>
+          <span class="record-count">{{ t(target === 'players' ? 'data_library.players_count' : 'data_library.teams_count', { count: visibleRows.length }, visibleRows.length) }}</span>
         </section>
         <p class="sheet-hint" v-if="!selectedModule && canEditScores">{{ t('data_library.edit_hint') }}</p>
         <p class="sheet-hint" v-else-if="canEditScores && !allowsManual(selectedModule, target)">{{ t('data_library.manual_disabled', { target: target === 'players' ? t('data_library.players') : t('data_library.teams') }) }}</p>
 
-        <template v-if="rows.length">
+        <template v-if="visibleRows.length">
           <div class="table-shell">
             <div class="table-wrap" role="region" :aria-label="t('data_library.spreadsheet')" tabindex="0">
               <table>
@@ -63,9 +76,20 @@
                     <th scope="col" class="score-heading">{{ module.name }}<span>{{ t('data_library.manual_adjustments') }}</span></th>
                   </template><th scope="col" class="total-cell">{{ t('data_library.total_points') }}</th><th v-if="canEditScores" scope="col" class="actions-cell">{{ t('data_library.actions') }}</th>
                 </tr></thead>
-                <tbody><tr v-for="(row, index) in rows" :key="row.id" :class="{ edited: hasDraft(row) }">
+                <tbody><tr v-for="(row, index) in visibleRows" :key="row.id" :class="{ edited: hasDraft(row), merged: row.status === 'merged' }">
                   <td class="row-number" data-label="#">{{ index + 1 }}</td>
-                  <th scope="row" class="name-cell" :title="row.id"><input v-if="canEditScores && target === 'players' && row.registered" maxlength="120" :aria-label="t('data_library.aria.player_name', { name: row.name })" :disabled="busy" :value="drafts[row.id]?.name ?? row.name" @input="setDraft(row, 'name', $event.target.value)" @keydown.enter.prevent="hasDraft(row) && saveRow(row)" @keydown.escape.prevent="cancelDraft(row)" /><span v-else>{{ row.name }}</span><small>{{ row.id }}</small></th>
+                  <th scope="row" class="name-cell" :title="row.id">
+                    <input v-if="canEditScores && target === 'players' && row.registered" maxlength="120" :aria-label="t('data_library.aria.player_name', { name: row.name })" :disabled="busy" :value="drafts[row.id]?.name ?? row.name" @input="setDraft(row, 'name', $event.target.value)" @keydown.enter.prevent="hasDraft(row) && saveRow(row)" @keydown.escape.prevent="cancelDraft(row)" />
+                    <span v-else>{{ row.name }}</span>
+                    <div v-if="target === 'players' && (row.teamName || row.status === 'merged')" class="player-meta-badges">
+                      <span v-if="row.teamName" class="player-team-badge">
+                        <i class="player-team-dot" :style="{ backgroundColor: row.teamColor || '#3B82F6' }" aria-hidden="true"></i>
+                        <span>{{ row.teamName }}</span>
+                      </span>
+                      <span v-if="row.status === 'merged'" class="player-merged-badge">{{ t('data_library.recovery.merged_badge') }}</span>
+                    </div>
+                    <small>{{ row.id }}</small>
+                  </th>
                   <template v-for="module in visibleModules" :key="module.id">
                     <td v-if="target === 'players' && isGame(module)" :data-label="`${module.name} · ${t('data_library.latest_game')}`">
                       <input v-if="canEditScores && selectedModule && isEditableGameScore(module) && row.game[module.id] !== undefined" :aria-label="t('data_library.aria.game_points', { name: row.name })" type="number" step="1" :disabled="busy" :value="draft(row, 'game')" @input="setDraft(row, 'game', $event.target.value)" @keydown.enter.prevent="hasDraft(row) && saveRow(row)" @keydown.escape.prevent="cancelDraft(row)" />
@@ -80,6 +104,23 @@
                       <button type="button" :disabled="busy" @click="saveRow(row)">{{ t('data_library.save') }}</button>
                       <button type="button" :disabled="busy" @click="cancelDraft(row)">{{ t('common.cancel') }}</button>
                     </template>
+                    <div v-else-if="target === 'players' && row.registered && row.status !== 'merged'" class="row-recovery-actions">
+                      <button
+                        type="button"
+                        class="recovery-action-btn"
+                        :disabled="busy || dirty"
+                        :title="t('data_library.recovery.restore_btn_title')"
+                        @click="openRecoveryModal(row)"
+                      >{{ t('data_library.recovery.restore_btn') }}</button>
+                      <button
+                        v-if="relinkCandidateCount > 1"
+                        type="button"
+                        class="recovery-action-btn"
+                        :disabled="busy || dirty"
+                        :title="t('data_library.recovery.relink_btn_title')"
+                        @click="openRelinkModal(row)"
+                      >{{ t('data_library.recovery.relink_btn') }}</button>
+                    </div>
                     <span v-else class="actions-idle">—</span>
                   </td>
                 </tr></tbody>
@@ -113,14 +154,142 @@
           </article>
         </section>
       </template>
+
+      <div
+        v-if="recoveryModalRow"
+        class="recovery-modal-overlay"
+        @click.self="closeRecoveryModal"
+      >
+        <div
+          class="recovery-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="recovery-modal-title"
+        >
+          <div class="recovery-modal-header">
+            <div>
+              <h2 id="recovery-modal-title">{{ t('data_library.recovery.restore_modal_title') }}</h2>
+              <p class="recovery-modal-subtitle">
+                <strong>{{ recoveryModalRow.name }}</strong>
+                <span v-if="recoveryModalRow.teamName"> · {{ recoveryModalRow.teamName }}</span>
+                <span> · {{ recoveryModalRow.total }} {{ t('data_library.recovery.pts_short') }}</span>
+              </p>
+            </div>
+            <button type="button" class="modal-close-btn" :aria-label="t('common.close')" @click="closeRecoveryModal">✕</button>
+          </div>
+
+          <p class="recovery-modal-desc">{{ t('data_library.recovery.restore_modal_desc') }}</p>
+
+          <p v-if="recoveryLoading" class="recovery-modal-status">{{ t('data_library.recovery.generating') }}</p>
+          <p v-else-if="recoveryError" class="error" role="alert">{{ recoveryError }}</p>
+          <div v-else-if="recoveryTokenData" class="recovery-code-body">
+            <div class="recovery-qr-box">
+              <QRCodeVue :value="recoveryUrl" :size="184" level="M" />
+            </div>
+            <div class="recovery-code-details">
+              <span class="recovery-code-label">{{ t('data_library.recovery.code_label') }}</span>
+              <code class="recovery-code-value">{{ formattedRecoveryCode }}</code>
+              <p class="recovery-expiry-hint">{{ t('data_library.recovery.expiry_hint') }}</p>
+              <div class="recovery-copy-actions">
+                <button type="button" @click="copyRecoveryCode">{{ t('data_library.recovery.copy_code') }}</button>
+                <button type="button" @click="copyRecoveryLink">{{ t('data_library.recovery.copy_link') }}</button>
+              </div>
+              <p v-if="recoveryCopyNotice" class="recovery-copy-notice" role="status">{{ recoveryCopyNotice }}</p>
+            </div>
+          </div>
+
+          <div class="recovery-modal-footer">
+            <button type="button" :disabled="recoveryLoading" @click="generateRecoveryToken">{{ t('data_library.recovery.regenerate_btn') }}</button>
+            <button type="button" class="modal-primary-btn" @click="closeRecoveryModal">{{ t('common.close') }}</button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="relinkSourceRow"
+        class="recovery-modal-overlay"
+        @click.self="closeRelinkModal"
+      >
+        <form
+          class="recovery-modal recovery-modal--relink"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="relink-modal-title"
+          @submit.prevent="confirmRelink"
+        >
+          <div class="recovery-modal-header">
+            <div>
+              <h2 id="relink-modal-title">{{ t('data_library.recovery.relink_modal_title') }}</h2>
+              <p class="recovery-modal-subtitle">
+                {{ t('data_library.recovery.relink_source_label', { name: relinkSourceRow.name }) }}
+              </p>
+            </div>
+            <button type="button" class="modal-close-btn" :aria-label="t('common.close')" @click="closeRelinkModal">✕</button>
+          </div>
+
+          <p class="recovery-modal-desc">{{ t('data_library.recovery.relink_modal_desc') }}</p>
+
+          <p v-if="relinkSourceRow.total !== 0" class="relink-warning" role="alert">
+            {{ t('data_library.recovery.relink_nonzero_warning', { points: relinkSourceRow.total }) }}
+          </p>
+
+          <input
+            v-model="relinkSearch"
+            type="search"
+            class="relink-search-input"
+            :placeholder="t('data_library.recovery.relink_search_placeholder')"
+            :aria-label="t('data_library.recovery.relink_search_placeholder')"
+          />
+
+          <div class="relink-candidate-list" role="radiogroup" :aria-label="t('data_library.recovery.relink_modal_title')">
+            <p v-if="!relinkCandidates.length" class="recovery-modal-status">{{ t('data_library.recovery.no_candidates') }}</p>
+            <label
+              v-for="candidate in relinkCandidates"
+              :key="candidate.id"
+              class="relink-candidate-row"
+              :class="{ selected: relinkTargetId === candidate.id }"
+            >
+              <input
+                v-model="relinkTargetId"
+                type="radio"
+                name="relink-target"
+                :value="candidate.id"
+              />
+              <span class="relink-candidate-main">
+                <span class="relink-candidate-name">{{ candidate.name }}</span>
+                <span class="relink-candidate-meta">
+                  <span v-if="candidate.teamName" class="player-team-badge">
+                    <i class="player-team-dot" :style="{ backgroundColor: candidate.teamColor || '#3B82F6' }" aria-hidden="true"></i>
+                    <span>{{ candidate.teamName }}</span>
+                  </span>
+                  <span v-else class="relink-no-team">{{ t('data_library.recovery.no_team') }}</span>
+                  <span>· {{ candidate.total }} {{ t('data_library.recovery.pts_short') }}</span>
+                </span>
+              </span>
+            </label>
+          </div>
+
+          <p v-if="relinkError" class="error" role="alert">{{ relinkError }}</p>
+
+          <div class="recovery-modal-footer">
+            <button type="button" :disabled="relinkBusy" @click="closeRelinkModal">{{ t('common.cancel') }}</button>
+            <button type="submit" class="modal-primary-btn" :disabled="relinkBusy || !relinkTargetId">
+              {{ relinkBusy ? t('data_library.saving') : t('data_library.recovery.relink_confirm_btn') }}
+            </button>
+          </div>
+        </form>
+      </div>
     </main>
   </AdminLayout>
 </template>
 
 <script setup>
-import { ref, computed, watch, getCurrentInstance } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, getCurrentInstance } from 'vue'
 import { useRoute, onBeforeRouteUpdate } from 'vue-router'
+import QRCodeVue from 'qrcode.vue'
 import { API_BASE_URL, getAuthHeaders } from '../utils'
+import { copyTextToClipboard } from '../utils/clipboard'
+import { createParticipantRecovery, relinkParticipant, formatRecoveryCode } from '../services/participantRecovery'
 import { session, isHostOrAbove, isAdminOrAbove } from '../session'
 import AdminLayout from '../components/AdminLayout.vue'
 import { extractLabel } from '../utils/labelExtractor'
@@ -147,9 +316,48 @@ const eventId = computed(() => {
 
 const event = ref(null), participants = ref([]), teams = ref([]), scores = ref({}), responses = ref([])
 const loading = ref(false), busy = ref(false), error = ref(''), notice = ref(''), activeTab = ref('unified'), target = ref('players'), drafts = ref({})
+const playerSearch = ref(''), showMerged = ref(false)
+const recoveryModalRow = ref(null), recoveryTokenData = ref(null), recoveryLoading = ref(false), recoveryError = ref(''), recoveryCopyNotice = ref('')
+const relinkSourceRow = ref(null), relinkTargetId = ref(''), relinkSearch = ref(''), relinkBusy = ref(false), relinkError = ref('')
 const selectedModule = computed(() => event.value?.modules?.find(m => m.id === activeTab.value))
 const visibleModules = computed(() => selectedModule.value ? [selectedModule.value] : event.value?.modules || [])
 const rows = computed(() => event.value ? scoreRows(event.value, participants.value, teams.value, scores.value, target.value, activeTab.value) : [])
+const mergedCount = computed(() => target.value === 'players' ? rows.value.filter(r => r.status === 'merged' && r.total === 0).length : 0)
+const visibleRows = computed(() => {
+  if (target.value !== 'players') return rows.value
+  const q = playerSearch.value.trim().toLowerCase()
+  return rows.value.filter(row => {
+    if (!showMerged.value && row.status === 'merged' && row.total === 0) return false
+    if (!q) return true
+    return (
+      String(row.name || '').toLowerCase().includes(q) ||
+      String(row.teamName || '').toLowerCase().includes(q) ||
+      String(row.id || '').toLowerCase().includes(q)
+    )
+  })
+})
+const relinkCandidateCount = computed(() => rows.value.filter(r => r.registered && r.status !== 'merged').length)
+const relinkCandidates = computed(() => {
+  if (!relinkSourceRow.value) return []
+  const q = relinkSearch.value.trim().toLowerCase()
+  return rows.value
+    .filter(r => r.registered && r.status !== 'merged' && r.id !== relinkSourceRow.value.id)
+    .filter(r => !q || String(r.name || '').toLowerCase().includes(q) || String(r.teamName || '').toLowerCase().includes(q) || String(r.id || '').toLowerCase().includes(q))
+    .sort((a, b) => {
+      const aHasTeam = a.teamName ? 1 : 0
+      const bHasTeam = b.teamName ? 1 : 0
+      if (aHasTeam !== bHasTeam) return bHasTeam - aHasTeam
+      if (a.total !== b.total) return b.total - a.total
+      return a.name.localeCompare(b.name)
+    })
+})
+const recoveryUrl = computed(() => {
+  if (!recoveryTokenData.value?.token || typeof window === 'undefined') return ''
+  const qs = new URLSearchParams()
+  qs.set('restore', recoveryTokenData.value.token)
+  return `${window.location.origin}/?${qs.toString()}`
+})
+const formattedRecoveryCode = computed(() => formatRecoveryCode(recoveryTokenData.value?.code || ''))
 const dirty = computed(() => Object.keys(drafts.value).length > 0)
 
 const breadcrumbs = computed(() => [
@@ -299,6 +507,96 @@ const { confirmLeave } = useUnsavedChanges(computed(() => busy.value || dirty.va
 onBeforeRouteUpdate(async () => confirmLeave())
 watch(target, () => { drafts.value = {}; notice.value = '' })
 watch(eventId, load, { immediate: true })
+
+async function generateRecoveryToken() {
+  if (!recoveryModalRow.value || !eventId.value) return
+  recoveryLoading.value = true
+  recoveryError.value = ''
+  recoveryCopyNotice.value = ''
+  try {
+    recoveryTokenData.value = await createParticipantRecovery(eventId.value, recoveryModalRow.value.id)
+  } catch (err) {
+    recoveryError.value = err?.message || t('data_library.recovery.generate_failed')
+  } finally {
+    recoveryLoading.value = false
+  }
+}
+
+function openRecoveryModal(row) {
+  recoveryModalRow.value = row
+  recoveryTokenData.value = null
+  recoveryError.value = ''
+  recoveryCopyNotice.value = ''
+  void generateRecoveryToken()
+}
+
+function closeRecoveryModal() {
+  recoveryModalRow.value = null
+  recoveryTokenData.value = null
+  recoveryError.value = ''
+  recoveryCopyNotice.value = ''
+}
+
+async function copyRecoveryCode() {
+  if (!formattedRecoveryCode.value) return
+  const ok = await copyTextToClipboard(formattedRecoveryCode.value)
+  recoveryCopyNotice.value = ok ? t('data_library.recovery.copied_code') : t('data_library.recovery.copy_failed')
+}
+
+async function copyRecoveryLink() {
+  if (!recoveryUrl.value) return
+  const ok = await copyTextToClipboard(recoveryUrl.value)
+  recoveryCopyNotice.value = ok ? t('data_library.recovery.copied_link') : t('data_library.recovery.copy_failed')
+}
+
+function openRelinkModal(row) {
+  relinkSourceRow.value = row
+  relinkTargetId.value = ''
+  relinkSearch.value = ''
+  relinkError.value = ''
+}
+
+function closeRelinkModal() {
+  relinkSourceRow.value = null
+  relinkTargetId.value = ''
+  relinkSearch.value = ''
+  relinkError.value = ''
+}
+
+async function confirmRelink() {
+  if (!relinkSourceRow.value || !relinkTargetId.value || relinkBusy.value) return
+  relinkBusy.value = true
+  relinkError.value = ''
+  const sourceName = relinkSourceRow.value.name
+  const targetRow = rows.value.find(r => r.id === relinkTargetId.value)
+  try {
+    await relinkParticipant(eventId.value, relinkSourceRow.value.id, relinkTargetId.value)
+    closeRelinkModal()
+    await refreshScores()
+    notice.value = t('data_library.recovery.relink_success', {
+      from: sourceName,
+      to: targetRow?.name || relinkTargetId.value,
+    })
+  } catch (err) {
+    relinkError.value = err?.message || t('data_library.recovery.relink_failed')
+  } finally {
+    relinkBusy.value = false
+  }
+}
+
+function onModalKeydown(evt) {
+  if (evt.key !== 'Escape') return
+  if (recoveryModalRow.value) closeRecoveryModal()
+  else if (relinkSourceRow.value) closeRelinkModal()
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined') window.addEventListener('keydown', onModalKeydown)
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') window.removeEventListener('keydown', onModalKeydown)
+})
 </script>
 
 <style scoped>
@@ -498,7 +796,7 @@ thead th { position: sticky; top: 0; z-index: 3; height: 52px; background: var(-
 .name-cell small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; color: var(--muted); font-size: 10.5px; margin-top: 1px; }
 thead .row-number, thead .name-cell { z-index: 4; background: var(--admin-surface-subtle, var(--app-surface)); }
 .total-cell { width: 130px; background: var(--admin-surface-subtle, var(--app-surface)); font-weight: 700; }
-.actions-cell { width: 152px; text-align: left; white-space: nowrap; }
+.actions-cell { width: 176px; text-align: left; white-space: nowrap; }
 .actions-idle { color: var(--admin-text-dim, var(--app-dim)); font-size: 13px; }
 .data-page .actions-cell button { min-height: 28px; font-size: 12px; padding: 4px 10px; margin-right: 5px; }
 tbody tr:nth-child(even) > td:not(.row-number):not(.total-cell), tbody tr:nth-child(even) > .name-cell { background: color-mix(in srgb, var(--admin-surface-subtle, var(--app-surface)) 55%, var(--sheet)); }
@@ -871,5 +1169,300 @@ article label { margin: 4px 16px 4px 0; }
     align-items: center;
     min-block-size: 44px;
   }
+}
+
+.player-search-input {
+  width: 220px;
+  max-width: 100%;
+}
+
+.merged-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.merged-toggle input[type="checkbox"] {
+  min-height: auto;
+  min-inline-size: auto;
+  padding: 0;
+}
+
+.player-meta-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.player-team-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-team-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.player-merged-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px dashed var(--admin-border-strong, var(--app-border-strong));
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+tbody tr.merged > td:not(.row-number),
+tbody tr.merged > .name-cell {
+  opacity: 0.65;
+}
+
+.row-recovery-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recovery-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.recovery-modal {
+  width: min(520px, 100%);
+  max-height: min(88vh, 720px);
+  overflow-y: auto;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--admin-border-strong, var(--app-border-strong));
+  border-radius: var(--admin-radius-md, 12px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  padding: 20px;
+}
+
+.recovery-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recovery-modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.recovery-modal-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.recovery-modal-desc {
+  margin: 12px 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.recovery-modal-status {
+  margin: 16px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.modal-close-btn {
+  min-width: 32px;
+  padding: 4px 8px;
+}
+
+.recovery-code-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 14px;
+  border-radius: var(--admin-radius-sm, 10px);
+  background: var(--admin-surface-subtle, var(--app-surface));
+  border: 1px solid var(--line);
+}
+
+.recovery-qr-box {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recovery-code-details {
+  flex: 1;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recovery-code-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.recovery-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.recovery-expiry-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recovery-copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.recovery-copy-notice {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--admin-success, var(--app-mint-ink));
+}
+
+.relink-warning {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: var(--admin-radius-sm, 8px);
+  background: var(--app-amber-bg, #fef3c7);
+  color: var(--app-amber-ink, #92400e);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.relink-search-input {
+  width: 100%;
+  margin-bottom: 10px !important;
+}
+
+.relink-candidate-list {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--admin-radius-sm, 8px);
+  background: var(--admin-surface-subtle, var(--app-surface));
+  display: flex;
+  flex-direction: column;
+}
+
+.relink-candidate-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  margin: 0;
+  width: 100%;
+}
+
+.relink-candidate-row:last-child {
+  border-bottom: 0;
+}
+
+.relink-candidate-row:hover {
+  background: var(--admin-surface-hover, var(--app-surface-hover));
+}
+
+.relink-candidate-row.selected {
+  background: var(--admin-primary-soft, var(--app-accent-soft));
+}
+
+.relink-candidate-row input[type="radio"] {
+  min-height: auto;
+  min-inline-size: auto;
+  padding: 0;
+}
+
+.relink-candidate-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.relink-candidate-name {
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relink-candidate-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.relink-no-team {
+  font-style: italic;
+}
+
+.recovery-modal-footer {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.data-page .modal-primary-btn {
+  background: var(--admin-primary, var(--app-accent));
+  border-color: var(--admin-primary, var(--app-accent));
+  color: #ffffff;
+}
+
+.data-page .modal-primary-btn:hover:not(:disabled) {
+  opacity: 0.92;
+  background: var(--admin-primary, var(--app-accent));
 }
 </style>

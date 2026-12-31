@@ -44,13 +44,20 @@
       "not_found": "Event not found. Check your PIN.",
       "not_active": "Event is not yet started, tell admin to start it.",
       "failed": "Failed to connect to event.",
-      "network": "Network error. Please try again."
+      "network": "Network error. Please try again.",
+      "restore_invalid": "Recovery code is invalid or expired. Ask the host for a new code.",
+      "restore_failed": "Could not restore your session. Please try again."
     },
     "host_cta": "Host a Live Quiz",
     "host_desc": "Launch a ready-made game or create your own for a group",
     "solo_cta": "Play Solo Games",
     "solo_desc": "Play quizzes and visual challenges anytime, no PIN needed",
-    "admin_link_short": "Admin"
+    "admin_link_short": "Admin",
+    "restore_toggle": "Lost your team? Restore session with a code",
+    "restore_desc": "Enter the 6-character recovery code from the host to return to your previous profile, team, and points.",
+    "restore_placeholder": "ABC-123",
+    "restore_btn": "Restore",
+    "restoring_btn": "Restoring..."
   },
   "login": {
     "title": "Admin Access",
@@ -351,7 +358,39 @@
       "manual_target_saved": "Manual entry setting saved. Existing points are preserved.",
       "response_saved": "Response saved."
     },
-    "back_to_event": "Back to event"
+    "back_to_event": "Back to event",
+    "recovery": {
+      "search_placeholder": "Search by name or team...",
+      "show_merged": "Show linked duplicates ({count})",
+      "merged_badge": "Linked",
+      "restore_btn": "QR / Code",
+      "restore_btn_title": "Generate a one-time QR code or recovery code for this participant",
+      "relink_btn": "Link",
+      "relink_btn_title": "Switch this newly connected device back to an existing participant",
+      "restore_modal_title": "Restore participant login",
+      "restore_modal_desc": "Have the player scan this QR code or enter the 6-character code to reconnect directly to this profile, team, and score.",
+      "generating": "Generating recovery code...",
+      "generate_failed": "Could not generate recovery code.",
+      "code_label": "One-time recovery code",
+      "expiry_hint": "Valid for 15 minutes · single-use",
+      "copy_code": "Copy code",
+      "copy_link": "Copy link",
+      "copied_code": "Code copied to clipboard",
+      "copied_link": "Recovery link copied to clipboard",
+      "copy_failed": "Could not copy to clipboard",
+      "regenerate_btn": "New code",
+      "pts_short": "pts",
+      "relink_modal_title": "Return device to previous player",
+      "relink_source_label": "New device: {name}",
+      "relink_modal_desc": "Choose the original participant from earlier modules. This device will automatically switch to that profile and restore their team and points.",
+      "relink_nonzero_warning": "This device already has {points} points. When linked, its points and responses will be merged into the selected participant.",
+      "relink_search_placeholder": "Search original participant by name or team...",
+      "no_candidates": "No matching participants found.",
+      "no_team": "No team",
+      "relink_confirm_btn": "Return to this profile",
+      "relink_success": "Device \"{from}\" linked to \"{to}\". Their phone will switch automatically within a few seconds.",
+      "relink_failed": "Could not link participant."
+    }
   },
   "quiz_config": {
     "load_library": "Load from Library",
@@ -665,7 +704,11 @@
       "supply_hunt": "Supply Hunt"
     },
     "registration_notice": "A new player identity was created. Earlier points remain on your previous record. Ask the host for help if needed.",
-    "name_update_failed": "Could not update your name: {error}"
+    "name_update_failed": "Could not update your name: {error}",
+    "restore_session_btn": "Restore profile",
+    "restore_sheet_title": "Restore your previous profile",
+    "restore_sheet_desc": "Enter the 6-character recovery code from the host to reconnect to your team and event points.",
+    "recovery_restored_notice": "Profile restored for {name}. Your team and points are back."
   },
   "quiz": {
     "player": {
