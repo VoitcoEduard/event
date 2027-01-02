@@ -95,6 +95,11 @@ test('DataLibraryScreen.vue uses container-driven stacked cards and locales defi
   assert.match(styles, /@container\s+data-table\s*\(/)
   assert.match(styles, /thead\s*\{\s*display:\s*none\s*;?\s*\}/)
   assert.match(styles, /attr\(data-label\)/)
+  // Firefox renders blank tables when table-layout: fixed is combined with min-width: max-content.
+  assert.doesNotMatch(
+    styles,
+    /\btable\s*\{[^}]*(min-width:\s*max-content[^}]*table-layout:\s*fixed|table-layout:\s*fixed[^}]*min-width:\s*max-content)/s
+  )
 
   for (const loc of ['en', 'ru', 'ro']) {
     const messages = JSON.parse(src(`src/locales/${loc}.json`))

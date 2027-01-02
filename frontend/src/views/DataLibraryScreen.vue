@@ -784,19 +784,19 @@ label { display: inline-flex; align-items: center; gap: 9px; color: var(--muted)
   border-radius: var(--admin-radius-md, 10px) var(--admin-radius-md, 10px) 0 0;
   scrollbar-color: var(--admin-border-strong, var(--app-border-strong)) transparent;
 }
-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: max-content; table-layout: fixed; font-variant-numeric: tabular-nums; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: auto; font-variant-numeric: tabular-nums; }
 th, td { height: 42px; padding: 5px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: right; background: var(--sheet); color: var(--ink); vertical-align: middle; }
 th:last-child, td:last-child { border-right: 0; }
 thead th { position: sticky; top: 0; z-index: 3; height: 52px; background: var(--admin-surface-subtle, var(--app-surface)); color: var(--ink); font-size: 12px; font-weight: 700; border-bottom-color: var(--admin-border-strong, var(--app-border-strong)); }
-.score-heading { width: 166px; overflow-wrap: anywhere; }
+.score-heading { width: 166px; min-width: 166px; overflow-wrap: anywhere; }
 .score-heading span { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
-.row-number { width: 42px; min-width: 42px; padding: 5px 8px; text-align: center; position: sticky; left: 0; z-index: 2; background: var(--admin-surface-subtle, var(--app-surface)); color: var(--muted); font-size: 11px; font-weight: 600; }
-.name-cell { position: sticky; left: 42px; z-index: 2; width: 210px; text-align: left; border-right-color: var(--admin-border-strong, var(--app-border-strong)); font-weight: 600; }
+.row-number { width: 42px; min-width: 42px; max-width: 42px; padding: 5px 8px; text-align: center; position: sticky; left: 0; z-index: 2; background: var(--admin-surface-subtle, var(--app-surface)); color: var(--muted); font-size: 11px; font-weight: 600; }
+.name-cell { position: sticky; left: 42px; z-index: 2; width: 210px; min-width: 210px; max-width: 240px; text-align: left; border-right-color: var(--admin-border-strong, var(--app-border-strong)); font-weight: 600; }
 .name-cell > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .name-cell small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; color: var(--muted); font-size: 10.5px; margin-top: 1px; }
 thead .row-number, thead .name-cell { z-index: 4; background: var(--admin-surface-subtle, var(--app-surface)); }
-.total-cell { width: 130px; background: var(--admin-surface-subtle, var(--app-surface)); font-weight: 700; }
-.actions-cell { width: 176px; text-align: left; white-space: nowrap; }
+.total-cell { width: 130px; min-width: 130px; background: var(--admin-surface-subtle, var(--app-surface)); font-weight: 700; }
+.actions-cell { min-width: 176px; text-align: left; white-space: nowrap; }
 .actions-idle { color: var(--admin-text-dim, var(--app-dim)); font-size: 13px; }
 .data-page .actions-cell button { min-height: 28px; font-size: 12px; padding: 4px 10px; margin-right: 5px; }
 tbody tr:nth-child(even) > td:not(.row-number):not(.total-cell), tbody tr:nth-child(even) > .name-cell { background: color-mix(in srgb, var(--admin-surface-subtle, var(--app-surface)) 55%, var(--sheet)); }
@@ -939,8 +939,8 @@ article label { margin: 4px 16px 4px 0; }
   h1 {
     font-size: clamp(18px, 4.8vw, 22px);
   }
-  .name-cell { width: 155px; }
-  .score-heading { width: 135px; }
+  .name-cell { width: 155px; min-width: 155px; max-width: 185px; }
+  .score-heading { width: 135px; min-width: 135px; }
   .sheet-status { flex-wrap: wrap; }
   article label {
     display: grid;
@@ -1015,6 +1015,7 @@ article label { margin: 4px 16px 4px 0; }
     left: auto;
     width: 100%;
     min-width: 0;
+    max-width: none;
     height: auto;
     border-right: 0;
     border-bottom: 1px solid var(--line);
@@ -1055,6 +1056,7 @@ article label { margin: 4px 16px 4px 0; }
     z-index: auto;
     width: 100%;
     min-width: 0;
+    max-width: none;
     justify-content: flex-start;
     gap: 2px;
     min-height: 0;
@@ -1075,6 +1077,8 @@ article label { margin: 4px 16px 4px 0; }
     left: auto;
     z-index: auto;
     width: 100%;
+    min-width: 0;
+    max-width: none;
     padding: 4px 14px 12px;
     text-align: left;
     background: var(--admin-surface-subtle, var(--app-surface));
@@ -1108,6 +1112,8 @@ article label { margin: 4px 16px 4px 0; }
   }
   .total-cell {
     width: 100%;
+    min-width: 0;
+    max-width: none;
     background: var(--admin-surface-subtle, var(--app-surface));
   }
   :global(html[data-admin-appearance="true"] main.data-page .table-wrap tbody tr > td.total-cell),
@@ -1136,6 +1142,8 @@ article label { margin: 4px 16px 4px 0; }
   }
   .actions-cell {
     width: 100%;
+    min-width: 0;
+    max-width: none;
     white-space: normal;
     flex-wrap: wrap;
     justify-content: flex-end;
