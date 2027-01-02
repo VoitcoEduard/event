@@ -270,7 +270,7 @@ describe('Library preset import & creation flows', () => {
     })
   })
 
-  it('GamesLibraryScreen shows Add to Event for admins and hides it for non-admin hosts', async () => {
+  it('GamesLibraryScreen does not show Add to Event for admins or non-admin hosts', async () => {
     const router = await makeRouter('/games')
     const fetchMock = vi.fn((url) => {
       if (url === '/templates') {
@@ -291,7 +291,7 @@ describe('Library preset import & creation flows', () => {
       global: { plugins: [i18n, router] }
     }))
     await flushPromises()
-    expect(adminWrapper.find('.card-add-event-btn').exists()).toBe(true)
+    expect(adminWrapper.find('.card-add-event-btn').exists()).toBe(false)
 
     session.user = { id: 'host-1', role: 'host', status: 'active' }
     const hostWrapper = track(mount(GamesLibraryScreen, {

@@ -300,17 +300,6 @@
               </button>
 
               <button
-                v-if="isAdmin"
-                type="button"
-                class="card-util-btn card-add-event-btn"
-                :aria-label="`${$t('library_import.add_to_event_btn')} ${tpl.name}`"
-                @click="addToEventTemplate = tpl"
-              >
-                <AppIcon name="plus" :size="15" aria-hidden="true" />
-                <span>{{ $t('library_import.add_to_event_btn') }}</span>
-              </button>
-
-              <button
                 v-if="canEditTemplate(tpl)"
                 type="button"
                 class="card-util-btn"
@@ -412,15 +401,6 @@
 
           <div class="preview-footer">
             <button
-              v-if="isAdmin"
-              type="button"
-              class="secondary-action-btn"
-              @click="openAddToEventFromPreview(previewTemplate)"
-            >
-              <AppIcon name="plus" :size="15" aria-hidden="true" />
-              <span>{{ $t('library_import.add_to_event_btn') }}</span>
-            </button>
-            <button
               v-if="previewTemplate.visibility !== 'private'"
               type="button"
               class="secondary-action-btn"
@@ -443,13 +423,6 @@
         </div>
       </div>
     </Teleport>
-
-    <AddToEventModal
-      v-if="isAdmin"
-      :visible="Boolean(addToEventTemplate)"
-      :template="addToEventTemplate"
-      @close="addToEventTemplate = null"
-    />
   </AdminLayout>
 </template>
 
@@ -458,7 +431,6 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
-import AddToEventModal from '../components/AddToEventModal.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { API_BASE_URL, getAuthHeaders, normalizeTemplates } from '../utils'
 import { sanitizeTemplateQuestions } from '../utils/templateLibrary'
@@ -496,12 +468,6 @@ const duplicatingId = ref('')
 const endingGameId = ref('')
 const openOverflowId = ref('')
 const previewTemplate = ref(null)
-const addToEventTemplate = ref(null)
-
-const openAddToEventFromPreview = (tpl) => {
-  previewTemplate.value = null
-  addToEventTemplate.value = tpl
-}
 const importInputRef = ref(null)
 
 watch(
